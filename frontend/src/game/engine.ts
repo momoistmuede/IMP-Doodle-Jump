@@ -1,3 +1,4 @@
+import { mixSeed, seededRandom, type Random } from './seed';
 import { impSkin, PIXELS_PER_METER, ZONES, zoneIndexAtPx, zoneParams, type MonsterKind } from './zones';
 
 export type { MonsterKind } from './zones';
@@ -7,7 +8,7 @@ export type { MonsterKind } from './zones';
  *
  * World coordinates: x to the right, y downwards (like the canvas). The player climbs towards
  * negative y; `cameraY` is the world y shown at the top edge of the screen. The camera only moves
- * up, except while the player floats down on the parachute and during the intro.
+ * up, except while the player floats down on the parachute, during the intro and in cheat mode.
  * `update` mutates the state in place, once per animation frame.
  */
 
@@ -296,7 +297,17 @@ export interface GameState {
   /** y of the last power-up per kind, for the minimum distance between them. */
   lastPowerUpY: Record<PowerUpKind, number>;
   nextId: number;
-  random: () => number;
+  /** The world comes from this seed (seed.ts): each step of the chain gets its own random numbers from it. */
+  seed: number;
+  /** Steps of the climbable chain generated so far. */
+  chainSteps: number;
+  /** Ways back up from a rescue platform generated so far (`fillRange`). */
+  fills: number;
+  /**
+   * Platforms, imps and power-ups that left the screen at the bottom, as they were then. Only the
+   * cheat mode, which can fly back down to the start, brings them back.
+   */
+  leftBehind: { platforms: Platform[]; monsters: Monster[]; powerUps: PowerUp[] };
   events: GameEvent[];
 }
 
@@ -356,7 +367,8 @@ export function createInput(): Input {
   return { left: false, right: false, jump: false, fire: false, skip: false, up: false, down: false };
 }
 
-export function createGame(random: () => number = Math.random, options: { intro?: boolean } = {}): GameState {
+/** A new round; its world comes from `seed`, the same seed gives the same platforms and imps. */
+export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), options: { intro?: boolean } = {}): GameState {
   const startPlatform: Platform = {
     id: 1,
     x: (WORLD_WIDTH - PLATFORM_WIDTH) / 2,
@@ -389,11 +401,9 @@ export function createGame(random: () => number = Math.random, options: { intro?
       hit: false,
       shootPose: 0,
     },
-    platforms: [startPlatform],
-    monsters: [],
+    ...startOfWorld(startPlatform),
     enemyBullets: [],
     bullets: [],
-    powerUps: [],
     cameraY: 0,
     startY: playerY,
     maxHeight: 0,
@@ -410,14 +420,12 @@ export function createGame(random: () => number = Math.random, options: { intro?
     over: false,
     time: 0,
     fireCooldown: 0,
-    chainTopY: startPlatform.y,
-    chainTop: [startPlatform],
     cheat: false,
     cheated: false,
-    lastMonsterY: 0,
-    lastPowerUpY: { jetpack: Infinity, heart: Infinity, points: Infinity },
     nextId: 2,
-    random,
+    seed,
+    fills: 0,
+    leftBehind: { platforms: [], monsters: [], powerUps: [] },
     events: [],
   };
   generatePlatforms(state);
@@ -426,8 +434,24 @@ export function createGame(random: () => number = Math.random, options: { intro?
     state.player.standingOn = null;
     state.events.push({ type: 'introStart' }, { type: 'introZone', zone: state.introZone });
     updateIntro(state, createInput(), 0);
+    // The way down shows the map of this seed, from the boss chair to the start (updateIntro).
+    generatePlatforms(state);
   }
   return state;
+}
+
+/** The world before its first generated step: only the start platform. */
+function startOfWorld(startPlatform: Platform) {
+  return {
+    platforms: [startPlatform],
+    monsters: [] as Monster[],
+    powerUps: [] as PowerUp[],
+    chainTopY: startPlatform.y,
+    chainTop: [startPlatform],
+    chainSteps: 0,
+    lastMonsterY: 0,
+    lastPowerUpY: { jetpack: Infinity, heart: Infinity, points: Infinity },
+  };
 }
 
 /** Height of the player above the start, in pixels. */
@@ -482,6 +506,10 @@ export function update(state: GameState, input: Input, dt: number): void {
   if (state.parachute) {
     // The camera follows the player down, for the first time; eased, so it does not jump.
     state.cameraY += (player.y - VIEW_HEIGHT * 0.4 - state.cameraY) * Math.min(1, dt * 6);
+  } else if (state.cheat && state.jetpack === 0) {
+    // Up and down with the player, but down only as far as the start (cameraY 0) at most.
+    const followed = clamp(state.cameraY, player.y - VIEW_HEIGHT * 0.6, player.y - VIEW_HEIGHT * 0.4);
+    state.cameraY = Math.min(followed, Math.max(state.cameraY, 0));
   } else if (!player.hit) {
     state.cameraY = Math.min(state.cameraY, player.y - VIEW_HEIGHT * 0.4);
   }
@@ -496,6 +524,9 @@ export function update(state: GameState, input: Input, dt: number): void {
   state.score = Math.floor(state.maxHeight / PIXELS_PER_POINT) + state.killPoints + state.bonus;
 
   generatePlatforms(state);
+  if (state.cheat) {
+    bringBack(state);
+  }
   removeBelowScreen(state);
 
   if (!state.parachute && player.y > state.cameraY + VIEW_HEIGHT) {
@@ -504,9 +535,8 @@ export function update(state: GameState, input: Input, dt: number): void {
 }
 
 /**
- * The intro: the camera glides from the boss's chair down to the start (ease-in-out), the player
- * hangs on the parachute. No physics, no input except skipping, no score; the world above the start
- * area is only generated later while climbing.
+ * The intro: the camera glides from the boss's chair down to the start (ease-in-out) over the map of
+ * the seed, the player hangs on the parachute. No physics, no input except skipping, no score.
  */
 function updateIntro(state: GameState, input: Input, dt: number) {
   state.introTime += dt;
@@ -536,6 +566,10 @@ function updateIntro(state: GameState, input: Input, dt: number) {
   if (state.introTime >= INTRO_DURATION) {
     state.phase = 'playing';
     state.cameraY = 0;
+    // The world starts over and is generated again while climbing: the same platforms and imps as
+    // shown on the way down, but the power-ups now depend on the hearts the player has then.
+    Object.assign(state, startOfWorld(state.platforms[0]));
+    generatePlatforms(state);
     player.y = state.startY;
     player.vy = 0;
     player.standingOn = state.platforms[0].id;
@@ -717,6 +751,13 @@ function fellOff(state: GameState) {
   player.standingOn = null;
   player.vy = PARACHUTE_SPEED;
 
+  // The way back up replaces what was left behind there, so the cheat mode does not bring back both.
+  const deeper = (thing: { y: number }) => thing.y > rescue.y;
+  const left = state.leftBehind;
+  left.platforms = left.platforms.filter(deeper);
+  left.monsters = left.monsters.filter(deeper);
+  left.powerUps = left.powerUps.filter(deeper);
+
   // The way back up: the platforms below the old screen were removed, fill the gap again.
   // Broken platforms fall away and do not count.
   const lowest = Math.max(...state.platforms.filter((p) => supports(p) && !p.broken && p !== rescue && p.y < oldBottom + 100).map(lowestPoint));
@@ -747,8 +788,8 @@ function fly(state: GameState, input: Input, dt: number) {
 
 /**
  * Switches the cheat mode (debug mode) on or off: the player flies freely with the arrow keys and
- * Space, passes through monsters and exceptions and cannot fall off the screen. Only while playing
- * and alive. Marks the round as cheated, so its score is not saved.
+ * Space, up and back down to the start, passes through monsters and exceptions and cannot fall off
+ * the screen. Only while playing and alive. Marks the round as cheated, so its score is not saved.
  */
 export function toggleCheat(state: GameState): void {
   if (state.phase !== 'playing' || state.over || state.player.hit) {
@@ -769,8 +810,8 @@ function cheatFly(state: GameState, input: Input, dt: number) {
   wrap(player);
   player.vy = (Number(input.down) - Number(input.up || input.jump)) * CHEAT_FLY_SPEED;
   player.y += player.vy * dt;
-  // The camera only moves up: the bottom edge of the screen is the floor.
-  player.y = Math.min(player.y, state.cameraY + VIEW_HEIGHT - PLAYER_HEIGHT);
+  // The camera follows down to the start at most (update): the bottom edge of that screen is the floor.
+  player.y = Math.min(player.y, Math.max(state.cameraY, 0) + VIEW_HEIGHT - PLAYER_HEIGHT);
 }
 
 /** Sinking slowly on the parachute; steerable, but no jumping and no shooting. */
@@ -974,7 +1015,8 @@ function overlaps(ax: number, ay: number, aw: number, ah: number, bx: number, by
 /** Fills the area up to one screen above the camera with platforms (and the odd monster or power-up). */
 function generatePlatforms(state: GameState) {
   while (state.chainTopY > state.cameraY - VIEW_HEIGHT) {
-    const link = addChainPlatform(state, { y: state.chainTopY, platforms: state.chainTop }, true);
+    const random = stepRandom(state.seed, CHAIN_STREAM, state.chainSteps++);
+    const link = addChainPlatform(state, { y: state.chainTopY, platforms: state.chainTop }, random, true);
     state.chainTopY = link.y;
     state.chainTop = link.platforms;
   }
@@ -985,10 +1027,33 @@ function generatePlatforms(state: GameState) {
  * platform at `toY`, without monsters, e.g. the way back up from the rescue platform.
  */
 export function fillRange(state: GameState, fromY: number, toY: number, below: Platform | null = null) {
+  const fill = state.fills++;
   let link: ChainLink = { y: fromY, platforms: below ? [below] : [] };
-  while (link.y - toY > gapRange(state.startY - link.y).max) {
-    link = addChainPlatform(state, link, false, toY);
+  for (let step = 0; link.y - toY > gapRange(state.startY - link.y).max; step++) {
+    link = addChainPlatform(state, link, stepRandom(state.seed, FILL_STREAM, fill, step), false, toY);
   }
+}
+
+const CHAIN_STREAM = 1;
+const FILL_STREAM = 2;
+
+/**
+ * The random numbers of one step of the chain: derived from the seed and the step's number, one
+ * stream per purpose. What depends on the course of the round (a heart is likelier when one is
+ * missing, the way back up after a fall) never shifts the numbers of another step or purpose, so a
+ * seed always gives the same platforms and imps.
+ */
+interface StepRandom {
+  /** The step's platform and its alternative. */
+  layout: Random;
+  decoy: Random;
+  monster: Random;
+  powerUp: Random;
+}
+
+function stepRandom(...keys: number[]): StepRandom {
+  const stream = (purpose: number) => seededRandom(mixSeed(...keys, purpose));
+  return { layout: stream(1), decoy: stream(2), monster: stream(3), powerUp: stream(4) };
 }
 
 /**
@@ -1021,8 +1086,8 @@ function gapRange(height: number): { min: number; max: number } {
  * Vanishing and crumbling platforms may be part of the chain, but never alone: they carry only once,
  * so a permanent platform at the same height stays as the second way up.
  */
-function addChainPlatform(state: GameState, below: ChainLink, withMonsters: boolean, limitY = -Infinity): ChainLink {
-  const random = state.random;
+function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRandom, withMonsters: boolean, limitY = -Infinity): ChainLink {
+  const random = randoms.layout;
   const belowY = below.y;
   const height = state.startY - belowY;
   const params = zoneParams(height);
@@ -1051,30 +1116,32 @@ function addChainPlatform(state: GameState, below: ChainLink, withMonsters: bool
       platform.vx = (random() < 0.5 ? -1 : 1) * params.movingSpeed * (special === 'short' ? SHORT_SPEED_FACTOR : 1);
     } else {
       platform.spring = random() < params.springChance;
-      maybeAddPowerUp(state, platform);
+      maybeAddPowerUp(state, platform, randoms.powerUp);
     }
   }
   state.platforms.push(platform);
   const step = [platform];
   if (special === 'vanishing' || special === 'crumbling') {
-    step.push(addAlternative(state, platform));
+    step.push(addAlternative(state, platform, random));
   }
 
   // Decoys between chain platforms, never needed to climb on: breaking, or from zone 5 on spiked.
-  if (belowY - y > 60 && random() < DECOY_CHANCE) {
+  const decoy = randoms.decoy;
+  if (belowY - y > 60 && decoy() < DECOY_CHANCE) {
     const decoyY = y + (belowY - y) / 2;
-    const spiked = zone.params.spikeShare > 0 && withSpikes(state, below.platforms) && random() < params.spikeShare;
-    const decoyX = spiked ? spikeX(state, below.platforms, step) : null;
-    state.platforms.push(newPlatform(state, decoyX ?? random() * (WORLD_WIDTH - PLATFORM_WIDTH), decoyY, decoyX !== null ? 'spiked' : 'breaking'));
+    const spiked = zone.params.spikeShare > 0 && withSpikes(state, below.platforms) && decoy() < params.spikeShare;
+    const decoyX = spiked ? spikeX(below.platforms, step, decoy) : null;
+    state.platforms.push(newPlatform(state, decoyX ?? decoy() * (WORLD_WIDTH - PLATFORM_WIDTH), decoyY, decoyX !== null ? 'spiked' : 'breaking'));
   }
 
-  if (withMonsters && height > MONSTER_START_HEIGHT && state.lastMonsterY - y > VIEW_HEIGHT && random() < params.monsterChance) {
+  const monsterRandom = randoms.monster;
+  if (withMonsters && height > MONSTER_START_HEIGHT && state.lastMonsterY - y > VIEW_HEIGHT && monsterRandom() < params.monsterChance) {
     const zoneIndex = zoneIndexAtPx(height);
-    const kind = ZONES[zoneIndex].monsters[Math.floor(random() * ZONES[zoneIndex].monsters.length)];
-    const monster = newMonster(state, kind, 30 + random() * (WORLD_WIDTH - MONSTER_WIDTH - 60), y - MONSTER_HEIGHT - 30, impSkin(zoneIndex, kind));
-    monster.phase = random() * Math.PI * 2;
-    monster.vx = (random() < 0.5 ? -1 : 1) * FLYER_SPEED;
-    monster.reload = SHOOT_INTERVAL * (0.5 + random() * 0.5);
+    const kind = ZONES[zoneIndex].monsters[Math.floor(monsterRandom() * ZONES[zoneIndex].monsters.length)];
+    const monster = newMonster(state, kind, 30 + monsterRandom() * (WORLD_WIDTH - MONSTER_WIDTH - 60), y - MONSTER_HEIGHT - 30, impSkin(zoneIndex, kind));
+    monster.phase = monsterRandom() * Math.PI * 2;
+    monster.vx = (monsterRandom() < 0.5 ? -1 : 1) * FLYER_SPEED;
+    monster.reload = SHOOT_INTERVAL * (0.5 + monsterRandom() * 0.5);
     state.monsters.push(monster);
     state.lastMonsterY = monster.y;
   }
@@ -1086,11 +1153,11 @@ function addChainPlatform(state: GameState, below: ChainLink, withMonsters: bool
  * just as reachable from below and reaches the next step just as well. It sits beside the one-time
  * platform with room to spare, so the two read as separate ways.
  */
-function addAlternative(state: GameState, oneTime: Platform): Platform {
+function addAlternative(state: GameState, oneTime: Platform, random: Random): Platform {
   const leftRoom = Math.max(0, oneTime.x - ALTERNATIVE_SPACING - PLATFORM_WIDTH);
   const rightStart = oneTime.x + oneTime.width + ALTERNATIVE_SPACING;
   const rightRoom = Math.max(0, WORLD_WIDTH - PLATFORM_WIDTH - rightStart);
-  const r = state.random() * (leftRoom + rightRoom);
+  const r = random() * (leftRoom + rightRoom);
   const x = r < leftRoom ? r : rightStart + (r - leftRoom);
   const alternative = newPlatform(state, x, oneTime.y, 'normal');
   state.platforms.push(alternative);
@@ -1107,13 +1174,13 @@ function withSpikes(state: GameState, below: Platform[]): boolean {
  * overlap any neighbour horizontally (with a player's width to spare), otherwise a player hopping on
  * a platform below would land on the spikes. Next to moving neighbours: no spikes.
  */
-function spikeX(state: GameState, below: Platform[], above: Platform[]): number | null {
+function spikeX(below: Platform[], above: Platform[], random: Random): number | null {
   const neighbours = [...below, ...above];
   if (below.length === 0 || neighbours.some((p) => p.vx !== 0 || p.kind === 'vertical')) {
     return null;
   }
   for (let attempt = 0; attempt < 8; attempt++) {
-    const x = state.random() * (WORLD_WIDTH - PLATFORM_WIDTH);
+    const x = random() * (WORLD_WIDTH - PLATFORM_WIDTH);
     if (neighbours.every((p) => !spikeOverlaps(x, p))) {
       return x;
     }
@@ -1126,20 +1193,21 @@ export function spikeOverlaps(x: number, neighbour: Platform): boolean {
 }
 
 /** Power-ups float above standing chain platforms, so they can always be reached. */
-function maybeAddPowerUp(state: GameState, platform: Platform) {
+function maybeAddPowerUp(state: GameState, platform: Platform, random: Random) {
   if (platform.spring) {
     return;
   }
   const height = state.startY - platform.y;
   for (const kind of Object.keys(POWER_UPS) as PowerUpKind[]) {
     const type = POWER_UPS[kind];
+    const roll = random(); // for every kind, so skipping one does not shift the others
     if (height < type.minHeight || Math.abs(state.lastPowerUpY[kind] - platform.y) < type.minDistance) {
       continue;
     }
     if (kind === 'jetpack' && state.parachute) {
       continue; // not on the way back up from the rescue platform
     }
-    if (state.random() < type.chance(state)) {
+    if (roll < type.chance(state)) {
       const powerUp: PowerUp = {
         id: state.nextId++,
         kind,
@@ -1164,15 +1232,53 @@ function newPlatform(state: GameState, x: number, y: number, kind: PlatformKind,
   return { id: state.nextId++, x, y, width, kind, vx: 0, dx: 0, spring: false, broken: false, fallVelocity: 0, crumble: -1, baseY: y, phase: 0, omega: 0 };
 }
 
+/** Lowest y that still counts as on screen: below it things are left behind. */
+function bottomLimit(state: GameState): number {
+  return state.cameraY + VIEW_HEIGHT + 100;
+}
+
+/** Moves what is below the screen to `leftBehind`; broken platforms and exceptions are gone for good. */
 function removeBelowScreen(state: GameState) {
   if (state.parachute) {
     return; // the camera is on its way down to the rescue platform and the way back up
   }
-  const limit = state.cameraY + VIEW_HEIGHT + 100;
-  state.platforms = state.platforms.filter((p) => p.y < limit);
-  state.monsters = state.monsters.filter((m) => m.y < limit);
-  state.enemyBullets = state.enemyBullets.filter((b) => b.y < limit);
-  state.powerUps = state.powerUps.filter((p) => p.y < limit);
+  const limit = bottomLimit(state);
+  const onScreen = (thing: { y: number }) => thing.y < limit;
+  const left = state.leftBehind;
+  let gone: Platform[];
+  [state.platforms, gone] = split(state.platforms, onScreen);
+  left.platforms.push(...gone.filter((p) => !p.broken));
+  let goneMonsters: Monster[];
+  [state.monsters, goneMonsters] = split(state.monsters, onScreen);
+  left.monsters.push(...goneMonsters);
+  let gonePowerUps: PowerUp[];
+  [state.powerUps, gonePowerUps] = split(state.powerUps, onScreen);
+  left.powerUps.push(...gonePowerUps);
+  state.enemyBullets = state.enemyBullets.filter(onScreen);
+}
+
+/** Cheat mode, flying down: what was left behind comes back once the screen reaches it again. */
+function bringBack(state: GameState) {
+  const limit = bottomLimit(state);
+  const back = <T extends { y: number }>(left: T[], into: T[]): T[] => {
+    const [returning, staying] = split(left, (thing) => thing.y < limit);
+    into.push(...returning);
+    return staying;
+  };
+  const left = state.leftBehind;
+  left.platforms = back(left.platforms, state.platforms);
+  left.monsters = back(left.monsters, state.monsters);
+  left.powerUps = back(left.powerUps, state.powerUps);
+}
+
+/** The items that pass `test`, and the others. */
+function split<T>(items: T[], test: (item: T) => boolean): [T[], T[]] {
+  const passed: T[] = [];
+  const failed: T[] = [];
+  for (const item of items) {
+    (test(item) ? passed : failed).push(item);
+  }
+  return [passed, failed];
 }
 
 function clamp(value: number, min: number, max: number): number {

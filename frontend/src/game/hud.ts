@@ -67,11 +67,13 @@ export interface Hud {
   paused: boolean;
   /** Zone banner or GO! in the middle of the screen. */
   banner: Banner | null;
+  /** The round's seed (seed.ts), small at the top right: whoever notes it can play the same map again. */
+  seed: string;
   time: number;
 }
 
-export function createHud(top: readonly number[]): Hud {
-  return { top, popups: [], pulse: 0, nextRank: undefined, nextBlink: 0, flash: 0, particles: [], muted: false, paused: false, banner: null, time: 0 };
+export function createHud(top: readonly number[], seed: string): Hud {
+  return { top, popups: [], pulse: 0, nextRank: undefined, nextBlink: 0, flash: 0, particles: [], muted: false, paused: false, banner: null, seed, time: 0 };
 }
 
 /**
@@ -187,6 +189,8 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
     // Under the hearts and the jetpack bar, as long as the cheat mode is on.
     text(ctx, 'CHEAT', 392, 50, 8, PALETTE.yellow, 'right');
   }
+  // Below the NEXT line, which reaches x = 320: a long seed at y = 50 would run into it.
+  text(ctx, `SEED ${hud.seed}`, 392, 78, 8, PALETTE.white, 'right');
 
   if (hud.banner) {
     const { title, subtitle } = hud.banner;

@@ -34,6 +34,8 @@ import { backgroundAt, PIXELS_PER_METER, ZONES } from './zones';
 export const ART_PIXEL = 2;
 const BACKGROUND_WIDTH = WORLD_WIDTH / ART_PIXEL;
 const BACKGROUND_HEIGHT = VIEW_HEIGHT / ART_PIXEL;
+/** Things this far above or below the screen are still drawn: springs, smoke and hit points stick out. */
+const DRAW_MARGIN = 100;
 /** Spacing of the notepad grid, in art pixels. */
 const GRID = 10;
 /** Imp shirt: centre of the logo relative to the monster position. */
@@ -73,14 +75,22 @@ export class Renderer {
     ctx.imageSmoothingEnabled = true;
 
     ctx.translate(0, -state.cameraY);
+    // Only what is near the screen: after the cheat mode flew back down, the whole climb above is still there.
+    const near = (thing: { y: number }) => thing.y > state.cameraY - DRAW_MARGIN && thing.y < state.cameraY + VIEW_HEIGHT + DRAW_MARGIN;
     for (const platform of state.platforms) {
-      this.drawPlatform(platform, state.time, scale);
+      if (near(platform)) {
+        this.drawPlatform(platform, state.time, scale);
+      }
     }
     for (const monster of state.monsters) {
-      this.drawMonster(monster, state.time, scale);
+      if (near(monster)) {
+        this.drawMonster(monster, state.time, scale);
+      }
     }
     for (const powerUp of state.powerUps) {
-      this.drawPowerUp(powerUp, state.time, scale);
+      if (near(powerUp)) {
+        this.drawPowerUp(powerUp, state.time, scale);
+      }
     }
     for (const bullet of state.enemyBullets) {
       this.drawEnemyBullet(bullet, state.time);
