@@ -6,6 +6,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchHighscores, fetchSkin, saveSkin, type Highscore, type SubmitResult } from './api';
 import { sound } from './audio/sound';
+import { randomSeed } from './game/seed';
 import { DEFAULT_SKIN, sanitizeSkin, type Skin } from './game/skin';
 import { GameOverScreen } from './ui/GameOverScreen';
 import { GameScreen } from './ui/GameScreen';
@@ -26,13 +27,15 @@ type Screen =
   | { kind: 'highscores'; lastResult: SubmitResult | null }
   | { kind: 'name' }
   | { kind: 'skin'; returning: boolean }
-  | { kind: 'playing'; round: number }
-  | { kind: 'gameOver'; score: number; cheated: boolean };
+  | { kind: 'playing'; round: number; seed: string }
+  | { kind: 'gameOver'; score: number; cheated: boolean; seed: string };
 
-/** Who is playing; stays until "Spieler wechseln". */
+/** Who is playing, and on which map; stays until "Spieler wechseln". */
 interface PlayerInfo {
   name: string;
   skin: Skin;
+  /** Entered on the name screen: every round has this map. null = a random seed per round (the default). */
+  seed: string | null;
 }
 
 /** The top 10, shared by the start screen, the HUD (HI and NEXT) and the game-over screen. */
@@ -44,26 +47,28 @@ export interface HighscoreList {
 export function App() {
   const [screen, setScreen] = useState<Screen>({ kind: 'highscores', lastResult: null });
   const [highscores, setHighscores] = useState<HighscoreList>({ entries: null, error: null });
-  const [player, setPlayer] = useState<PlayerInfo>({ name: '', skin: DEFAULT_SKIN });
+  const [player, setPlayer] = useState<PlayerInfo>({ name: '', skin: DEFAULT_SKIN, seed: null });
   const [loadingSkin, setLoadingSkin] = useState(false);
   const lastResult = useRef<SubmitResult | null>(null);
   // A new round number remounts GameScreen, which starts a fresh game.
   const round = useRef(0);
-  const play = useCallback(() => {
+  const startRound = useCallback((seed: string) => {
     sound.unlock();
     sound.play('insertCoin');
-    setScreen({ kind: 'playing', round: ++round.current });
+    setScreen({ kind: 'playing', round: ++round.current, seed });
   }, []);
+  /** A new round: with the seed entered on the name screen, otherwise with a random one. */
+  const play = useCallback(() => startRound(player.seed ?? randomSeed()), [startRound, player.seed]);
 
   /** Name entered: preselect the skin saved for this name (if loading fails, the default skin). */
-  const enterName = (name: string) => {
+  const enterName = (name: string, seed: string | null) => {
     saveLastName(name);
     setLoadingSkin(true);
     fetchSkin(name)
       .catch(() => null)
       .then((stored) => {
         setLoadingSkin(false);
-        setPlayer({ name, skin: sanitizeSkin(stored) });
+        setPlayer({ name, skin: sanitizeSkin(stored), seed });
         setScreen({ kind: 'skin', returning: stored !== null });
       });
   };
@@ -120,10 +125,11 @@ export function App() {
         <GameScreen
           key={screen.round}
           skin={player.skin}
+          seed={screen.seed}
           highscores={highscores.entries ?? []}
           onGameOver={(score, cheated) => {
             lastResult.current = null;
-            setScreen({ kind: 'gameOver', score, cheated });
+            setScreen({ kind: 'gameOver', score, cheated, seed: screen.seed });
           }}
         />
       );
@@ -134,12 +140,14 @@ export function App() {
           name={player.name}
           score={screen.score}
           cheated={screen.cheated}
+          seed={screen.seed}
           highscores={highscores.entries ?? []}
           onSaved={(result) => {
             lastResult.current = result;
             reload();
           }}
           onReplay={play}
+          onReplaySeed={player.seed === null ? () => startRound(screen.seed) : undefined}
           onChangePlayer={() => setScreen({ kind: 'name' })}
           onHighscores={() => setScreen({ kind: 'highscores', lastResult: lastResult.current })}
         />

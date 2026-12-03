@@ -11,9 +11,12 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    Plätze laden zum Mitmachen ein) → **Leertaste**, **Enter** oder **Play**
 2. **Name** eingeben (vorausgefüllt mit dem zuletzt benutzten), dann die **Spielfigur gestalten**: Farbe
    von Körper, T-Shirt und Tentakeln, dazu Hut und Brille (↑ ↓ Zeile, ← → Auswahl, R Zufall, Enter Los).
-   Der Skin wird pro Name gespeichert und beim nächsten Mal vorausgewählt.
+   Der Skin wird pro Name gespeichert und beim nächsten Mal vorausgewählt. Wer eine bestimmte Map spielen
+   will, gibt unter dem Namen über **Seed eingeben** einen Seed ein (Buchstaben und Ziffern); ohne Eingabe
+   bekommt jede Runde einen zufälligen.
 3. Jede Runde beginnt mit einem **Abstieg am Fallschirm** vom Chefsessel bis zum Start (10 s, mit
-   **Leertaste**/**Enter** überspringbar).
+   **Leertaste**/**Enter** überspringbar). Unterwegs sieht man schon die Map der Runde mit ihren Plattformen
+   und Imps.
 4. Spielen: **← →** oder **A D** bewegen, **Leertaste**, **↑** oder **W** springen (gedrückt halten = nach
    jeder Landung sofort weiterspringen), **F** schießen, **M** Ton an/aus. Lautstärke von Musik und Effekten
    über das Lautsprecher-Symbol oben links, auf dem Startbildschirm wie im Spiel; im Spiel pausiert die
@@ -24,16 +27,22 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    und ab 300 m selten ein **Raketenrucksack**: 3 s steil nach oben (etwa 270 m), lenkbar und unverwundbar.
 6. Mit dem letzten Herz ist **Game Over**. Der Score wird automatisch unter dem Namen gespeichert (es zählt
    nur das beste Ergebnis pro Name). **Leertaste** = nochmal mit derselben Figur, außerdem **Spieler
-   wechseln** oder zurück zur **Bestenliste**.
+   wechseln** oder zurück zur **Bestenliste**. Darunter steht der Seed der Runde; **Gleicher Seed** spielt
+   diese Map noch einmal (mit eingegebenem Seed macht das schon **Nochmal**).
+
+**Seed:** Gleicher Seed, gleiche Map: dieselben Plattformen und Imps an denselben Stellen, auch nach einem
+Sturz. Nur die Fundstücke können abweichen, weil Herzen häufiger kommen, wenn welche fehlen. Runden mit
+eingegebenem Seed zählen ganz normal für die Bestenliste.
 
 **Debug-Modus (Cheat):** Im Spiel dreimal hintereinander **Ü** drücken (höchstens 1 s Abstand). Dann
 fliegt die Figur frei: **↑**/**W** oder **Leertaste** hoch, **↓**/**S** runter, **← →** oder **A D** zur
-Seite. Sie fliegt durch Imps und Exceptions, verliert keine Herzen und kann nicht unten aus dem Bild fallen.
+Seite. Nach unten geht es bis zurück zum Start; Plattformen, Imps und Fundstücke liegen dort so, wie man sie
+verlassen hat. Sie fliegt durch Imps und Exceptions, verliert keine Herzen und kann nicht unten aus dem Bild fallen.
 Noch einmal dreimal **Ü** schaltet ihn wieder aus. Eine Runde, in der der Cheat an war, wird **nicht
 gespeichert**.
 
 Anzeige im Spiel: der Score groß in einem Reiter auf der oberen Rahmenkante, darunter `HI` (Platz 1) und `NEXT` (der nächste Platz der Top 10,
-den man noch überholen kann). Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
+den man noch überholen kann). Oben rechts, unter den Herzen, steht klein der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
 (10 px = 1 m).
 
 Alle 1000 m beginnt eine neue **Zone**, benannt nach den Abteilungen: Hotline, Professional Service,

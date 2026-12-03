@@ -1,5 +1,6 @@
 import ListIcon from '@mui/icons-material/List';
 import PersonIcon from '@mui/icons-material/Person';
+import RepeatIcon from '@mui/icons-material/Repeat';
 import ReplayIcon from '@mui/icons-material/Replay';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -20,11 +21,16 @@ interface Props {
   score: number;
   /** The cheat mode was on in this round: nothing is saved and there is no new highscore. */
   cheated: boolean;
+  /** The round's seed: noted down, it brings back the same map. */
+  seed: string;
   /** The top 10 before this round, for "NEUER HIGHSCORE – PLATZ 3!". */
   highscores: Highscore[];
   /** The score was saved; the caller reloads the top list. */
   onSaved: (result: SubmitResult) => void;
+  /** Again: with an entered seed on the same map, otherwise on a new random one. */
   onReplay: () => void;
+  /** Only with a random seed: this map once more. */
+  onReplaySeed?: () => void;
   onChangePlayer: () => void;
   onHighscores: () => void;
 }
@@ -36,7 +42,7 @@ type SaveState = { kind: 'saving' } | { kind: 'saved'; result: SubmitResult } | 
  * the best one, so a bad round does no harm), unless the cheat mode was on. No "Continue?": whoever
  * dies starts again.
  */
-export function GameOverScreen({ name, score, cheated, highscores, onSaved, onReplay, onChangePlayer, onHighscores }: Props) {
+export function GameOverScreen({ name, score, cheated, seed, highscores, onSaved, onReplay, onReplaySeed, onChangePlayer, onHighscores }: Props) {
   const [state, setState] = useState<SaveState>({ kind: 'saving' });
   const place = cheated
     ? null
@@ -106,6 +112,9 @@ export function GameOverScreen({ name, score, cheated, highscores, onSaved, onRe
               {formatScore(score)}
             </Typography>
             {place !== null && <Typography sx={{ color: PALETTE.yellow, textAlign: 'center' }}>NEUER HIGHSCORE – PLATZ {place}!</Typography>}
+            <Typography variant="body2" color="text.secondary">
+              SEED {seed}
+            </Typography>
           </Stack>
 
           {cheated && (
@@ -149,6 +158,11 @@ export function GameOverScreen({ name, score, cheated, highscores, onSaved, onRe
             <Button startIcon={<ListIcon />} color="secondary" onClick={click(onHighscores)}>
               Bestenliste
             </Button>
+            {onReplaySeed && (
+              <Button startIcon={<RepeatIcon />} color="secondary" onClick={onReplaySeed}>
+                Gleicher Seed
+              </Button>
+            )}
           </Stack>
           <Typography variant="body2" color="text.secondary">
             LEERTASTE = NOCHMAL

@@ -48,17 +48,6 @@ import {
 
 const DT = 1 / 60;
 
-/** Deterministic pseudo random numbers (mulberry32). */
-function seeded(seed: number) {
-  return () => {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 function run(state: GameState, input: Input, seconds: number) {
   for (let t = 0; t < seconds; t += DT) {
     update(state, input, DT);
@@ -68,7 +57,7 @@ function run(state: GameState, input: Input, seconds: number) {
 
 /** A game with only the start platform, so tests control what is in the world. */
 function emptyGame(): GameState {
-  const state = createGame(seeded(1));
+  const state = createGame(1);
   state.platforms = state.platforms.slice(0, 1);
   state.monsters = [];
   state.powerUps = [];
@@ -78,7 +67,7 @@ function emptyGame(): GameState {
 
 describe('engine', () => {
   it('starts standing on a platform and stays there without input', () => {
-    const state = createGame(seeded(1));
+    const state = createGame(1);
     const y = state.player.y;
     run(state, createInput(), 2);
     expect(state.player.standingOn).not.toBeNull();
@@ -176,7 +165,7 @@ describe('engine', () => {
   });
 
   it('generates a climbable chain of platforms', () => {
-    const state = createGame(seeded(42));
+    const state = createGame(42);
     // Climb artificially: move the camera up and let the generator fill the screen.
     for (let i = 0; i < 400; i++) {
       state.player.standingOn = null;
@@ -205,7 +194,7 @@ describe('engine', () => {
     }
 
     it('starts with three hearts', () => {
-      expect(createGame(seeded(1)).lives).toBe(MAX_LIVES);
+      expect(createGame(1).lives).toBe(MAX_LIVES);
     });
 
     it('touching a monster costs one heart, knocks back and makes invulnerable', () => {
@@ -257,7 +246,7 @@ describe('engine', () => {
     });
 
     it('builds a climbable way back up from the rescue platform, without monsters', () => {
-      const state = createGame(seeded(7));
+      const state = createGame(7);
       for (let i = 0; i < 200; i++) {
         state.player.standingOn = null;
         state.player.y = state.cameraY + VIEW_HEIGHT * 0.3;
@@ -312,7 +301,7 @@ describe('engine', () => {
 
     it('spawns hearts above chain platforms, at least 80 m apart, more often when hearts are missing', () => {
       const count = (lives: number) => {
-        const state = createGame(seeded(3));
+        const state = createGame(3);
         state.lives = lives;
         const hearts = new Set<number>();
         const ys: number[] = [];
@@ -342,7 +331,7 @@ describe('engine', () => {
     });
 
     it('a heart floats reachable above its platform', () => {
-      const state = createGame(seeded(11));
+      const state = createGame(11);
       state.lives = 1;
       const hearts = () => state.powerUps.filter((p) => p.kind === 'heart');
       for (let i = 0; i < 2000 && hearts().length === 0; i++) {
@@ -419,7 +408,7 @@ describe('engine', () => {
   describe('zones', () => {
     it('keeps the chain climbable in every zone and at the cap', () => {
       for (let zone = 0; zone <= 8; zone++) {
-        const state = createGame(seeded(zone + 1));
+        const state = createGame(zone + 1);
         state.platforms = [];
         const fromY = state.startY - zone * 10000;
         const toY = fromY - 4000;
@@ -452,7 +441,7 @@ describe('engine', () => {
     });
 
     it('gives the points power-up the motif of its zone', () => {
-      const state = createGame(seeded(5));
+      const state = createGame(6);
       state.platforms = [];
       state.powerUps = [];
       const fromY = state.startY - 2000 * 10 - 100; // zone 3, project management
@@ -466,7 +455,7 @@ describe('engine', () => {
 
   describe('intro', () => {
     function introGame() {
-      return createGame(seeded(2), { intro: true });
+      return createGame(2, { intro: true });
     }
 
     it('starts high up in the boss chair, on the parachute', () => {
@@ -492,9 +481,19 @@ describe('engine', () => {
       expect(state.maxHeight).toBe(0);
       expect(state.player.standingOn).toBe(state.platforms[0].id);
       expect(zones).toEqual([6, 5, 4, 3, 2, 1, 0]);
+      // The world starts over with the start area and is generated again while climbing.
+      expect(Math.min(...state.platforms.map((p) => p.y))).toBeGreaterThan(-VIEW_HEIGHT - MAX_GAP);
+      expect(state.monsters).toHaveLength(0);
     });
 
-    it('ignores all input but skipping, and generates nothing above the start area', () => {
+    it('shows the map on the way down, from the boss chair to the start', () => {
+      const state = introGame();
+      const heights = state.platforms.map((p) => (state.startY - p.y) / 10);
+      expect(Math.max(...heights)).toBeGreaterThan(INTRO_START_M);
+      expect(state.monsters.length).toBeGreaterThan(20);
+    });
+
+    it('ignores all input but skipping, and the map stays as it is', () => {
       const state = introGame();
       const platforms = state.platforms.length;
       const input = createInput();
@@ -591,7 +590,7 @@ describe('engine', () => {
       const oneTime = (p: Platform) => p.kind === 'vanishing' || p.kind === 'crumbling';
       let total = 0;
       for (let zone = 1; zone <= 8; zone++) {
-        const state = createGame(seeded(60 + zone));
+        const state = createGame(60 + zone);
         state.platforms = [];
         const fromY = state.startY - zone * 10000;
         const toY = fromY - 9000;
@@ -616,7 +615,7 @@ describe('engine', () => {
 
     it('brings the special platforms of each zone', () => {
       const kinds = (zone: number) => {
-        const state = createGame(seeded(20 + zone));
+        const state = createGame(20 + zone);
         state.platforms = [];
         const fromY = state.startY - zone * 10000;
         fillRange(state, fromY, fromY - 9000);
@@ -680,7 +679,7 @@ describe('engine', () => {
     it('never makes the chain need a spike and never sits right above or below its neighbours', () => {
       let total = 0;
       for (let zone = 4; zone <= 8; zone++) {
-        const state = createGame(seeded(40 + zone));
+        const state = createGame(40 + zone);
         state.platforms = [];
         const fromY = state.startY - zone * 10000;
         fillRange(state, fromY, fromY - 9900);
@@ -704,7 +703,7 @@ describe('engine', () => {
     });
 
     it('does not appear in the parachute area', () => {
-      const state = createGame(seeded(9));
+      const state = createGame(9);
       state.player.y = state.startY - 60000; // in operations
       state.maxHeight = 60000;
       state.cameraY = state.player.y - VIEW_HEIGHT * 0.4;
@@ -835,7 +834,7 @@ describe('engine', () => {
 
     it('brings the behaviours of each zone with the zone look', () => {
       const seenWith = (zone: number, seed: number) => {
-        const state = createGame(seeded(seed));
+        const state = createGame(seed);
         state.monsters = [];
         const all = new Map<number, Monster>();
         for (let i = 0; i < 4000 && all.size < 40; i++) {
@@ -886,7 +885,7 @@ describe('engine', () => {
     });
 
     it('cannot be switched on during the intro or after death', () => {
-      const intro = createGame(seeded(1), { intro: true });
+      const intro = createGame(1, { intro: true });
       toggleCheat(intro);
       expect(intro.cheat).toBe(false);
       const dead = emptyGame();
@@ -949,6 +948,58 @@ describe('engine', () => {
       run(state, createInput(), 0.3);
       expect(state.player.vy).toBeGreaterThan(0);
     });
+
+    function fly(state: GameState, direction: 'up' | 'down', seconds: number) {
+      const input = createInput();
+      input[direction] = true;
+      run(state, input, seconds);
+    }
+
+    it('flies back down to the start, where everything is as it was left', () => {
+      const state = createGame(3);
+      toggleCheat(state);
+      const onStartScreen = () =>
+        state.platforms
+          .filter((p) => p.y >= 0 && p.y < VIEW_HEIGHT)
+          .map((p) => p.id)
+          .sort((a, b) => a - b);
+      const start = onStartScreen();
+      fly(state, 'up', 4);
+      expect(state.platforms.filter((p) => start.includes(p.id))).toHaveLength(0); // left behind
+      fly(state, 'down', 6);
+      expect(state.cameraY).toBe(0); // the start, not lower
+      expect(state.player.y).toBe(VIEW_HEIGHT - PLAYER_HEIGHT); // the bottom edge is the floor
+      expect(onStartScreen()).toEqual(start);
+    });
+
+    it('flying down and up again loses nothing and doubles nothing', () => {
+      const state = createGame(4);
+      toggleCheat(state);
+      fly(state, 'up', 5);
+      const everything = () =>
+        [...state.platforms, ...state.leftBehind.platforms, ...state.monsters, ...state.leftBehind.monsters, ...state.powerUps, ...state.leftBehind.powerUps]
+          .map((thing) => thing.id)
+          .sort((a, b) => a - b);
+      const before = everything();
+      expect(state.monsters.length + state.leftBehind.monsters.length).toBeGreaterThan(0);
+      fly(state, 'down', 3);
+      fly(state, 'up', 2.9); // not as high as before, so nothing new is generated
+      expect(everything()).toEqual(before);
+    });
+
+    it('a fall replaces what was left behind where the way back up is built', () => {
+      const state = createGame(5);
+      toggleCheat(state);
+      fly(state, 'up', 3);
+      toggleCheat(state);
+      state.player.y = state.cameraY + VIEW_HEIGHT + 1; // just fell off
+      state.player.vy = 500;
+      update(state, createInput(), DT);
+      expect(state.parachute).toBe(true);
+      const rescue = state.platforms.find((p) => p.kind === 'rescue')!;
+      expect(state.leftBehind.platforms.length).toBeGreaterThan(0);
+      expect(state.leftBehind.platforms.every((p) => p.y > rescue.y)).toBe(true);
+    });
   });
 
   describe('jetpack', () => {
@@ -1009,7 +1060,7 @@ describe('engine', () => {
     });
 
     it('appears from 300 m on, at least 500 m apart', () => {
-      const state = createGame(seeded(77));
+      const state = createGame(77);
       state.platforms = [];
       state.powerUps = [];
       fillRange(state, state.startY, state.startY - 400000);
@@ -1022,7 +1073,7 @@ describe('engine', () => {
     });
 
     it('never appears in the parachute area', () => {
-      const state = createGame(seeded(78));
+      const state = createGame(78);
       state.platforms = [];
       state.powerUps = [];
       state.parachute = true;
@@ -1031,11 +1082,96 @@ describe('engine', () => {
     });
 
     it('leaves a climbable chain behind after the flight', () => {
-      const state = createGame(seeded(79));
+      const state = createGame(79);
       state.powerUps.push({ id: 900, kind: 'jetpack', x: state.player.x, y: state.player.y });
       run(state, createInput(), JETPACK_DURATION + 0.05);
       const visible = state.platforms.filter((p) => p.y > state.cameraY - VIEW_HEIGHT && p.y < state.cameraY + VIEW_HEIGHT);
       expectClimbable(visible, Math.max(...visible.filter(supports).map(lowestPoint)), state.cameraY - VIEW_HEIGHT + MAX_GAP, 'after the jetpack');
+    });
+  });
+
+  describe('seed', () => {
+    /** Everything generated so far, each described as it was when generated (moving things move later). */
+    interface World {
+      seen: Set<object>;
+      entries: { type: 'platform' | 'monster' | 'powerUp'; height: number; key: string }[];
+    }
+    const newWorld = (): World => ({ seen: new Set(), entries: [] });
+
+    function note(state: GameState, world: World) {
+      const add = (thing: object, type: World['entries'][number]['type'], y: number, key: string) => {
+        if (!world.seen.has(thing)) {
+          world.seen.add(thing);
+          world.entries.push({ type, height: state.startY - y, key: `${type} ${key}` });
+        }
+      };
+      for (const p of state.platforms) add(p, 'platform', p.baseY, `${p.kind} ${p.x.toFixed(3)} ${p.y.toFixed(3)} ${p.width} ${p.spring} ${p.vx}`);
+      for (const m of state.monsters) add(m, 'monster', m.baseY, `${m.kind} ${m.baseX.toFixed(3)} ${m.baseY.toFixed(3)}`);
+      for (const p of state.powerUps) add(p, 'powerUp', p.y, `${p.kind} ${p.x.toFixed(3)} ${p.y.toFixed(3)}`);
+    }
+
+    /** Climbs artificially to `height` (pixels above the start) and notes everything generated on the way. */
+    function climbTo(state: GameState, height: number, world: World) {
+      note(state, world);
+      for (let i = 0; i < 5000 && state.maxHeight < height; i++) {
+        state.player.standingOn = null;
+        state.player.hit = false; // monsters are not the point here
+        state.invulnerable = 10;
+        state.player.y = state.cameraY + VIEW_HEIGHT * 0.3;
+        state.player.vy = -JUMP_VELOCITY;
+        update(state, createInput(), DT);
+        note(state, world);
+      }
+      expect(state.maxHeight).toBeGreaterThanOrEqual(height);
+    }
+
+    const keys = (world: World, from = -Infinity, to = Infinity, types = ['platform', 'monster', 'powerUp']) =>
+      world.entries
+        .filter((e) => types.includes(e.type) && e.height >= from && e.height < to)
+        .map((e) => e.key)
+        .sort();
+
+    it('the same seed gives the same world, another seed another one', () => {
+      const worlds = [5, 5, 6].map((seed) => {
+        const world = newWorld();
+        climbTo(createGame(seed), 8000, world);
+        return keys(world, 0, 8000);
+      });
+      expect(worlds[0].length).toBeGreaterThan(50);
+      expect(worlds[1]).toEqual(worlds[0]);
+      expect(worlds[2]).not.toEqual(worlds[0]);
+    });
+
+    it('the intro shows the map that is climbed later', () => {
+      const shown = newWorld();
+      note(createGame(8, { intro: true }), shown);
+      const climbed = newWorld();
+      climbTo(createGame(8), 8000, climbed);
+      expect(keys(shown, 0, 8000).length).toBeGreaterThan(50);
+      expect(keys(shown, 0, 8000)).toEqual(keys(climbed, 0, 8000));
+    });
+
+    it('a fall does not change the platforms and imps above it', () => {
+      const straight = newWorld();
+      climbTo(createGame(12), 9000, straight);
+
+      const fallen = newWorld();
+      const state = createGame(12);
+      climbTo(state, 3000, fallen);
+      const fallTop = state.startY - state.cameraY; // height of the top edge of the screen when falling
+      state.invulnerable = 100;
+      state.player.y = state.cameraY + VIEW_HEIGHT + 1; // just fell off
+      state.player.vy = 500;
+      update(state, createInput(), DT);
+      expect(state.parachute).toBe(true);
+      run(state, createInput(), 4); // the way back up is generated, then the landing
+      expect(state.parachute).toBe(false);
+      expect(state.lives).toBe(MAX_LIVES - 1);
+      climbTo(state, 9000, fallen);
+
+      const above = (world: World) => keys(world, fallTop, 9000, ['platform', 'monster']);
+      expect(above(straight).length).toBeGreaterThan(50);
+      expect(above(fallen)).toEqual(above(straight));
     });
   });
 });

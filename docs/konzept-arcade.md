@@ -244,14 +244,26 @@ Namenseingabe (neuer Bildschirm `NameScreen.tsx`):
 - Regeln wie heute: 1–20 Zeichen, Leerzeichen am Rand werden entfernt, mehrere Leerzeichen innen zu einem
   zusammengefasst.
 - Der Name gilt, bis der Spieler auf **Spieler wechseln** drückt.
+- Hinter **Seed eingeben** (neben „Zur Bestenliste“, bewusst unauffällig) lässt sich ein Seed eingeben:
+  Buchstaben A–Z und Ziffern, höchstens 10 Zeichen, Kleinbuchstaben werden groß. Er gilt wie der Name bis
+  **Spieler wechseln**. Ohne Eingabe bekommt jede Runde einen zufälligen Seed aus 6 Zeichen ohne
+  Verwechsler (kein 0/O, 1/I/L).
+
+Seed (`seed.ts`): Gleicher Seed, gleiche Map. Jeder Schritt der Plattformkette zieht seine Zufallszahlen
+aus Seed und Schrittnummer, getrennt nach Plattform, Köder, Imp und Fundstück. Was vom Verlauf der Runde
+abhängt (der Rückweg nach einem Sturz, Herzen häufiger bei fehlenden Herzen), verschiebt so nichts an den
+anderen Schritten: Plattformen und Imps bleiben gleich, nur Fundstücke können abweichen. Der Seed steht im
+Spiel klein unter den Herzen und auf dem Game-Over-Screen.
 
 Game Over ohne Namensabfrage:
 
 - Der Score wird am Ende der Runde **automatisch** unter dem Namen gespeichert (`POST /api/v1/highscores`
   wie heute). Das Backend behält wie bisher nur das beste Ergebnis pro Name, eine schlechte Runde schadet
   also nicht. „Nicht speichern“ entfällt.
-- Der Game-Over-Screen zeigt Score und Platz und bietet **Nochmal** (Leertaste), **Spieler wechseln**
-  (zurück zur Namenseingabe) und **Bestenliste** (zurück zum Startbildschirm).
+- Der Game-Over-Screen zeigt Score, Platz und Seed und bietet **Nochmal** (Leertaste), **Spieler wechseln**
+  (zurück zur Namenseingabe) und **Bestenliste** (zurück zum Startbildschirm). **Nochmal** behält einen
+  eingegebenen Seed, sonst gibt es einen neuen zufälligen; dann bietet **Gleicher Seed** die Map der Runde
+  noch einmal.
 - Schlägt das Speichern fehl, etwa weil das Backend nicht erreichbar ist, zeigt der Screen einen Hinweis und
   **Erneut versuchen**.
 - `App.tsx`: Der `Screen`-Typ bekommt `'name'` und `'skin'`, außerdem hält `App` den aktuellen Spieler
@@ -425,9 +437,10 @@ Ablauf:
    120 px/s wären es fast 10 Minuten). Die Kamera beschleunigt am Anfang und bremst am Ende
    (Ease-in-out). So sind oben der Chefsessel und unten die Landung gut zu sehen. Die Spielfigur pendelt
    leicht am Schirm.
-4. Unterwegs gibt es keine Plattformen und keine Monster, nur Hintergründe. Die Welt oberhalb des
-   Startbereichs entsteht erst beim Klettern per Zufall, im Intro gezeigte Plattformen wären später also
-   nicht mehr da. Sichtbar sind nur die Plattformen von Zone 1, die `createGame` schon heute erzeugt.
+4. Unterwegs sieht man die Map der Runde: Plattformen, Imps und Fundstücke, wie sie der Seed (2.3)
+   erzeugt. Sie stehen still, das Intro ist zu schnell für Bewegung. Weil gleicher Seed gleiche Map heißt,
+   liegen Plattformen und Imps später beim Klettern genau dort; Fundstücke können abweichen, wenn Herzen
+   fehlen.
 5. Landung auf der Startplattform bei 0 m → Fallschirm weg, Sound „Landung“, kurz `GO!` in der Bildmitte.
    Ab jetzt reagiert die Spielfigur auf Eingaben.
 
@@ -452,10 +465,13 @@ Auswirkungen auf die Engine:
 - `update` arbeitet in `'intro'` nur die Zeitleiste ab: `cameraY` ergibt sich aus `introCameraY(introTime)`
   (Ease-in-out von 7100 m bis zur Startposition `cameraY = 0`), der Spieler hängt mittig im Bild. Keine
   Physik, keine Eingaben, keine Score-Berechnung.
-- `generatePlatforms` und `removeBelowScreen` laufen im Intro **nicht**. Beide richten sich nach `cameraY`:
-  das eine würde die Welt bis 7100 m erzeugen, das andere die Plattformen von Zone 1 löschen.
-- Nach `INTRO_DURATION` wechselt `phase` auf `'playing'`. Ab dann ist der Zustand derselbe wie heute direkt
-  nach `createGame`, der Spieler steht auf der Startplattform.
+- `createGame` erzeugt für das Intro die Map einmal bis 7100 m (etwa 1000 Plattformen, rund 1 ms).
+  Während des Intros laufen `generatePlatforms` und `removeBelowScreen` **nicht**, Plattformen und Imps
+  bewegen sich nicht.
+- Nach `INTRO_DURATION` wechselt `phase` auf `'playing'`. Die Welt beginnt neu mit der Startplattform und
+  entsteht wie ohne Intro erst beim Klettern: dieselben Plattformen und Imps, aber die Fundstücke richten
+  sich dann nach den Herzen. Ab dann ist der Zustand derselbe wie direkt nach `createGame` ohne Intro, der
+  Spieler steht auf der Startplattform.
 - `Input` bekommt `skip: boolean`, einmalig wie `fire` (der Aufrufer setzt es nach `update` zurück).
   `GameScreen` setzt es bei Leertaste/Enter ohne `event.repeat`. Im Intro setzt `skip` die Zeit auf
   `max(introTime, INTRO_DURATION - 1)`, die Kamera springt also auf die Höhe der letzten Sekunde.

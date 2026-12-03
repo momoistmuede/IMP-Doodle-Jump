@@ -9,6 +9,7 @@ import { createGame, createInput, toggleCheat, update, VIEW_HEIGHT, WORLD_WIDTH 
 import { createHud, FONT_FAMILY, updateHud } from '../game/hud';
 import { Renderer, viewBackground } from '../game/render';
 import { formatScore } from '../game/scoreboard';
+import { seedNumber } from '../game/seed';
 import { Sprites } from '../game/sprites';
 import { PALETTE } from '../game/palette';
 import { sanitizeSkin, skinColors, type Skin } from '../game/skin';
@@ -73,13 +74,15 @@ function loadAssets(): Promise<Sprites> {
 interface Props {
   /** The player's look; the sprites are recoloured once per round. */
   skin: Skin;
+  /** The round's world comes from this seed (seed.ts); it is shown in the HUD. */
+  seed: string;
   /** The top 10 for HI and NEXT in the HUD. */
   highscores: Highscore[];
   /** `cheated`: the cheat mode was on in this round. */
   onGameOver: (score: number, cheated: boolean) => void;
 }
 
-export function GameScreen({ skin, highscores, onGameOver }: Props) {
+export function GameScreen({ skin, seed, highscores, onGameOver }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tabRef = useRef<HTMLDivElement>(null);
   /** The sound settings are open: the game stands still (the music keeps playing, to hear the volume). */
@@ -88,18 +91,19 @@ export function GameScreen({ skin, highscores, onGameOver }: Props) {
   onGameOverRef.current = onGameOver;
   const topRef = useRef(highscores.map((h) => h.score));
   const skinRef = useRef(skin);
+  const seedRef = useRef(seed);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext('2d')!;
     const tab = tabRef.current!;
-    const state = createGame(Math.random, { intro: true });
+    const state = createGame(seedNumber(seedRef.current), { intro: true });
     const input = createInput();
     /** Control keys held right now (event.code). */
     const held = new Set<string>();
     const cheatCode = createCheatCode();
-    const hud = createHud(topRef.current);
+    const hud = createHud(topRef.current, seedRef.current);
     let renderer: Renderer | undefined;
     let frame = 0;
     let last = 0;
