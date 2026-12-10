@@ -395,7 +395,8 @@ API:
 | Unten aus dem Bild fallen mit **Rückruf-Telefon** (5.6) | kein Herz weg: Die Telefonschnur zieht den Spieler zurück ins Bild | wie links, rettet also auch das letzte Herz |
 | Herz einsammeln | +1 Herz (max. 3) | +1 Herz |
 
-Während des Raketenrucksack-Flugs (5.4) ist der Spieler unverwundbar.
+Während des Raketenrucksack-Flugs (5.4) ist der Spieler unverwundbar, ebenso im Agent-Modus von Claude Code
+(5.15); fällt er dort unten aus dem Bild, springt er ohne Herzverlust vom unteren Rand zurück.
 
 Der Spieler startet mit 3 Herzen. Bei 0 Herzen stirbt er. Die Punkte bleiben in jedem Fall erhalten,
 denn der Score hängt an der maximal erreichten Höhe.
@@ -508,7 +509,7 @@ Zonenwechsel gibt es einen deutlichen Sprung.
 | 1 | Hotline | 0–1000 m | Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife (fertig, siehe „Grafik“) | normal, bewegt, brechend, Feder, **„Bitte warten“-Wolke** (4.5) | **Telefon-Imp** (schwingt einen klingelnden Hörer) · wackelt auf der Stelle (wie der heutige Blob), ab 150 m, selten | Pub-Rock in d-Moll, 16 Takte: Strophe (d – C – B – A, gesungene Phrase, Antwort als Gitarrenlauf) – gezupfte Licks – Strophe höher – Bridge (B – C – d – A); gedämpfte Achtel, wandernder Bass. 148 BPM, als einzige Zone schneller als die folgenden (2–4), weil das treibende Tempo zum Stil gehört |
 | 2 | Professional Service | 1000–2000 m | Metallplatten zwischen gelb-schwarzen Warnstreifen, Kritzeleien (Zahnrad, Bug, Drucker) und Sprechblasen aus dem Ticketsystem: „Störung #1023“, „In Bearbeitung …“, „Ersatzteil bestellt“ (fertig, `professional-service.png`) | **verschwindend** (trägt nur einmal), **Förderband** (zieht zur Seite, 4.7) | Telefon-Imp, **Flieger-Imp** (reitet einen Papierflieger mit Änderungswunsch) · fliegt quer durchs Bild | Reisetempo, 130 BPM |
 | 3 | Projektmanagement | 2000–3000 m | Gantt-Diagramm auf Millimeterpapier: Vorgänge von Konzept bis Go-Live als Balken mit Pfeilen, Rauten für Meilensteine, eine rot gestrichelte „Heute“-Linie (fertig, `projektmanagement.png`) | **zerbröselnd** (bricht 1 s nach Landung), **vertikal bewegt**, **Kalender** (Meeting, 3 s festsitzen, 4.8) | Flieger-Imp, **Deadline-Imp** (hält eine tickende Uhr hoch) · folgt dem Spieler langsam, 2 Treffer | Treibend, Moll, 140 BPM |
-| 4 | Development | 3000–4000 m | Dunkler Editor, scrollender Code, blinkender Terminal-Cursor | **kurze** Plattformen (48 px), schneller bewegt | Deadline-Imp, **Bug-Imp** (Käferflügel und Fühler) · wirft Exceptions nach unten | Synth, 145 BPM |
+| 4 | Development | 3000–4000 m | Git-Graph auf dunklem Grund: farbige Branches (blau, rot, lila, grün) mit Commit-Kreisen, die sich in S-Kurven abspalten und wieder zusammenlaufen, gelbe Release-Tags (`v4.2.1`) und Commit-Messages (`fix: Barcode-Scanner Timeout`, `hotfix: Freitag 16:59`) (Entwurf, noch nicht im Repo) | **kurze** Plattformen (48 px), schneller bewegt, **Branch-Kurve** (fährt eine S-Kurve, 4.9), **Merge-Plattform** (zwei Hälften laufen zusammen, 4.10) | Deadline-Imp, **Bug-Imp** (Käferflügel und Fühler) · wirft Exceptions nach unten | Synth, 145 BPM |
 | 5 | Operations | 4000–5000 m | Rechenzentrum: Serverracks, blinkende LEDs, Kabelstränge | Mix aller Typen, **Stachelplattform** (−1 Herz bei Landung) | Alle vier Verhalten als Operations-Imps, z. B. **Pager-Imp** statt Telefon-Imp | Pulsierend, 150 BPM |
 | 6 | Vertrieb | 5000–6000 m | Messestand, Umsatzkurven, Pokalvitrine | Mix aller Typen inkl. Stacheln | Alle vier als Vertriebs-Imps, z. B. **Quartalsziel-Imp** statt Deadline-Imp | Upbeat, 155 BPM |
 | 7 | Produktmanagement | 6000–7000 m | Roadmap-Wand, Post-it-Cluster, Persona-Steckbriefe | Mix aller Typen inkl. Stacheln | Alle vier als Produkt-Imps, z. B. **Feature-Request-Imp** statt Flieger-Imp | Hektisch, 160 BPM |
@@ -544,7 +545,8 @@ Zonenwechsel:
 
 - An der Zonengrenze pausiert das Spiel kurz für die **Terminal-Animation** (4.6); nach der Hotline zeigt
   sie zuerst die Kundenzufriedenheit (5.5), nach Professional Service die Ticket-Bilanz (5.7), nach
-  Projektmanagement die Meilensteine (5.11). Danach geht es am Start der neuen Zone weiter.
+  Projektmanagement die Meilensteine (5.11), nach Development die Commits (5.13). Danach geht es am Start
+  der neuen Zone weiter.
 - **Der Hintergrund der neuen Zone erscheint erst nach dem Terminal:** Bis sich das Fenster schließt, bleibt
   der alte stehen, auch wenn die Grenze schon im Bild ist. Während es sich schließt (0,35 s, der Spieler
   steht dann schon am Start der neuen Zone), blenden Farbe und Bild über. Beim Spielen zeigt der
@@ -711,7 +713,10 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
    „Bericht“. **Nur nach Projektmanagement: Meilensteine** (3,5 s): `PROJEKTMANAGEMENT` / `GESCHAFFT!`,
    `7 / 10` zählt hoch, darunter `MEILENSTEINE ERREICHT` und der Projektfortschritt als Balken, der sich
    füllt (siehe 5.11, Sound „Bericht“); mit allen zehn danach `PROJEKT ABGESCHLOSSEN!` in Gold (Sound
-   „Projekt abgeschlossen“). Ohne ein Sammelstück, an dem man vorbeigekommen ist, entfällt die Stufe.
+   „Projekt abgeschlossen“). **Nur nach Development: Commits** (3,5 s): `DEVELOPMENT` / `GESCHAFFT!`,
+   `23 / 30` zählt hoch, darunter `COMMITS GEMERGT` und ein Git-Graph, der sich zeichnet (siehe 5.13,
+   Sound „Bericht“); mit allen fünf Release-Tags danach `RELEASE AUSGELIEFERT!` in Gold (Sound „Release“).
+   Ohne ein Sammelstück, an dem man vorbeigekommen ist, entfällt die Stufe.
 3. **Terminal öffnet sich** (0,35 s): ein dunkles Fenster mit Titelleiste (drei Punkte, Titel
    `<name>@jump:~`) wächst aus der Bildmitte.
 4. **Tippen:** nach dem Prompt `<name>@jump:~>` erscheint Zeichen für Zeichen `jump <zone>`, z. B.
@@ -728,7 +733,7 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
    nächste Stufe ist also erreichbar. Mit Raketenrucksack fliegt er von dort weiter, ebenso im Cheat-Modus.
 7. Danach Zonenbanner, Fanfare und Musik der neuen Zone (Ereignis `zoneEnter`).
 
-Ohne Bilanz dauert die Pause etwa 3–4 s, nach der Hotline, Professional Service und Projektmanagement etwa 6–7 s. **Leertaste** oder **Enter**
+Ohne Bilanz dauert die Pause etwa 3–4 s, nach der Hotline, Professional Service, Projektmanagement und Development etwa 6–7 s. **Leertaste** oder **Enter**
 überspringen sie (erst nach 0,5 s, damit ein Sprung an der Grenze nicht aus Versehen überspringt) und gehen
 direkt zum Schließen des Fensters; übersprungene Tasten klicken nicht.
 
@@ -779,6 +784,84 @@ Eine Plattform nur für Projektmanagement: ein Kalenderblatt. Wer darauf landet,
 - **Tests:** 3 s kein Sprung und kein Schritt, dann `meetingEnd` und der Sprung; jede Landung ein neues
   Meeting; ein Treffer beendet es; nur in Projektmanagement, die Kette bleibt kletterbar.
 
+### 4.9 Branch-Kurve (Development)
+
+Eine Plattform nur für Development: Sie fährt wie ein Branch im Hintergrundbild in einer S-Kurve von einer
+Spur zur anderen und wieder zurück.
+
+- **Typ:** `PlatformKind` bekommt `'branch'`, `Platform` die Felder `fromX` und `toX` (die beiden Spuren,
+  linke Kante der Plattform) und `rise` (um wie viel px die zweite Spur höher liegt). `phase` ist wie bei der
+  Wolke die Stelle im Takt (s).
+- **Takt:** Sie wartet `BRANCH_HOLD = 1,2 s` an einem **Commit-Knoten**, fährt in `BRANCH_TRAVEL = 1,4 s`
+  auf ihrer Kurve zum anderen Knoten, wartet dort und fährt zurück; ein Takt dauert 5,2 s. Die Spuren liegen
+  `BRANCH_SHIFT = 100–160 px` auseinander, der zweite Knoten `BRANCH_RISE = 36 px` höher. Abstand, Richtung
+  (nach links oder rechts) und Versatz im Takt kommen aus dem Seed, damit nicht alle gleichzeitig fahren.
+- **Die Kurve:** Unterwegs steigt sie gleichmäßig, seitlich fährt sie sanft an und bremst sanft
+  (`smoothstep`). So entsteht dieselbe S-Kurve wie im Bild: senkrecht aus dem Knoten heraus, in der Mitte
+  schräg, senkrecht in den anderen hinein. Am schnellsten ist sie in der Mitte, bei 160 px Weg mit etwa
+  170 px/s (die kurzen bewegten Plattformen fahren beim eingefrorenen Stand 117 px/s, 4.2). Beide Spuren
+  liegen ganz im Bild, sie fährt nicht um den Rand herum.
+- **Mitnehmen:** Wer auf ihr steht, fährt mit, seitlich wie auf einer bewegten Plattform (`dx`) und in der
+  Höhe wie auf der vertikalen. Wer mit gedrückter Sprungtaste gleich weiterspringt, merkt davon kaum etwas.
+- **Erzeugung:** eine Sonderplattform der Kette nur für Development, wie Förderband und Kalender in ihren
+  Zonen. Development bekommt dafür statt `ALL_SPECIALS` die Liste `['vanishing', 'crumbling', 'vertical',
+  'short', 'branch', 'branch', 'merge', 'merge']`: Branch-Kurve und Merge-Plattform (4.10) stehen doppelt
+  darin und kommen damit bei 25 % Sonderplattformen je in gut 6 % der Kettenschritte, etwas seltener als
+  der Kalender (8 %). Wie viele das pro Zone sind, wird beim Umsetzen über viele Seeds gemessen und hier
+  nachgetragen. Sie trägt immer und darf deshalb allein stehen. Der Abstand von der Stufe darunter wird um
+  `BRANCH_RISE` kleiner, damit auch der obere Knoten erreichbar ist (wie bei der vertikalen Plattform um
+  ihre Amplitude); die nächste Stufe misst von ihrem unteren Knoten (`lowestPoint`). Wie jede bewegte
+  Plattform trägt sie keine Feder und kein Power-up.
+- **Darstellung:** Hinter der Plattform liegt ihre Bahn als Linie in ihrer Branch-Farbe (rot, lila oder
+  grün aus dem Seed; Blau bleibt `main` vorbehalten, wie im Bild), an beiden Enden ein Commit-Kreis als
+  Knoten. Die Linie ist 4 px breit, voll deckend und dunkel umrandet, damit man sie nicht für eine Linie des
+  Hintergrunds hält; das wird geprüft, sobald das Bild im Spiel ist. Die Plattform ist dunkel wie der Editor,
+  mit einer Kante in der Branch-Farbe und einem Commit-Kreis in der Mitte (`platform-branch-red.svg`,
+  `-violet`, `-green`, 68 × 14). 0,3 s bevor sie losfährt, leuchtet der Zielknoten auf.
+- **Sound:** keiner. Die Linie zeigt, wohin sie fährt.
+- **Teamkollege und Claude Code (5.12, 5.15):** Ihre Sprungplanung rechnet mit der Stelle, an der die
+  Plattform bei der Landung ist. Dafür liefert die Engine für jeden bewegten Typ die Lage zu einer späteren
+  Zeit (`platformAt(platform, t)`): bewegt, vertikal, Branch-Kurve, Merge-Plattform.
+- **Tests:** wartet am Knoten, fährt in 1,4 s zum anderen und wieder zurück, die Bahn bleibt im Bild; nimmt
+  den stehenden Spieler seitlich und in der Höhe mit; nur in Development; beide Knoten sind von der Stufe
+  darunter erreichbar, die Kette bleibt kletterbar; `platformAt` sagt die Lage richtig voraus.
+
+### 4.10 Merge-Plattform (Development)
+
+Die zweite Plattform nur für Development: zwei Hälften in zwei Branch-Farben, die auseinanderlaufen und wieder
+zusammenfinden, ein Merge.
+
+- **Typ:** `PlatformKind` bekommt `'merge'`. Eine Merge-Plattform sind zwei Plattformen, die linke und die
+  rechte Hälfte, je `MERGE_HALF = 40 px` breit. Sie teilen sich eine Mitte (`Platform.centre`) und wissen,
+  auf welcher Seite sie liegen (`Platform.side`, −1 links, +1 rechts). Für die Kollision ist jede Hälfte eine
+  eigene Plattform.
+- **Takt:** Zusammen bleiben sie `MERGE_HOLD = 1 s` stehen. Dann laufen sie in `MERGE_MOVE = 1,2 s` sanft
+  auseinander, bis zwischen ihnen `MERGE_SPREAD = 110 px` frei sind, warten dort `MERGE_APART = 0,6 s` und
+  laufen in 1,2 s wieder zusammen; ein Takt dauert 4 s, der Versatz kommt aus dem Seed. Jede Hälfte fährt
+  dabei 55 px, am schnellsten mit etwa 70 px/s.
+- **Trägt immer:** Beide Hälften tragen in jeder Lage und nehmen den Stehenden mit (`dx`). Zusammen sind sie
+  80 px breit, breiter als eine normale Plattform (68 px); auseinander sind es zwei schmale Ziele, schmaler
+  als die kurzen Plattformen (40 statt 48 px). Wer den richtigen Moment abpasst, landet leichter.
+- **Merge-Bonus:** Steht der Spieler auf einer Hälfte, wenn beide zusammenstoßen, gibt es
+  `MERGE_BONUS = +25` mit Popup `MERGED +25`, einmal pro Merge-Plattform. Warten kostet Zeit, bringt aber
+  Punkte; ob es sich lohnt, entscheidet der Spieler.
+- **Erzeugung:** eine Sonderplattform der Kette (Liste und Anteil in 4.9). Beide Hälften liegen auf
+  derselben Höhe und bilden zusammen eine Stufe, wie eine einmalige Plattform mit ihrem zweiten Weg; weil
+  beide immer tragen, braucht sie keinen. Die Mitte liegt so, dass auch auseinander beide ganz im Bild sind
+  (zusammen 190 px, Mitte also zwischen 95 und 305 px). Keine Feder, kein Power-up.
+- **Darstellung:** links eine Branch-Farbe (rot, lila oder grün aus dem Seed), rechts Blau wie `main`.
+  Jede Hälfte hat an ihrem inneren Ende einen halben Commit-Kreis; zusammen ergeben sie einen ganzen, den
+  Merge-Commit (`platform-merge-left-red.svg`, `-violet`, `-green`, `platform-merge-right.svg`, je 40 × 14).
+  Stoßen sie zusammen, blitzt der Kreis weiß auf, und klein steigt `MERGED` auf. Auseinander zeigt eine
+  dünne gestrichelte Linie zwischen den Hälften, wo sie wieder zusammenkommen.
+- **Ereignisse und Sound:** `{ type: 'merged', x, y, points }` nur beim Bonus: „Klick-Klack“ zweier
+  einrastender Teile und ein heller Ton. Ohne Spieler darauf stoßen sie lautlos zusammen, sonst klänge es bei
+  mehreren im Bild ständig. Der Teamkollege bekommt den Bonus nicht, der Spieler unter Claude Code (5.15)
+  schon.
+- **Tests:** zusammen, auseinander, wieder zusammen im Takt; beide Hälften tragen in jeder Lage und nehmen
+  den Spieler mit; der Bonus kommt genau einmal pro Merge-Plattform und nur, wenn der Spieler beim
+  Zusammenstoßen darauf steht; auseinander ganz im Bild; nur in Development; die Kette bleibt kletterbar.
+
 ## 5. Power-ups
 
 ### 5.1 Allgemeines Konzept
@@ -788,14 +871,14 @@ durch Berührung. Es gibt zwei Arten:
 
 | Art | Wirkung | Power-ups |
 |---|---|---|
-| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 4), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement) |
-| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service), Teamkollege (5.12, nur Projektmanagement); später weitere (siehe Abschnitt 9) |
+| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 5), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement), Commit und Release-Tag (5.13, 5.14, nur Development) |
+| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service), Teamkollege (5.12, nur Projektmanagement), Claude Code (5.15, nur Development); später weitere (siehe Abschnitt 9) |
 | Auf Vorrat | Wirkt beim nächsten passenden Ereignis, bis dahin als Symbol im HUD | Rückruf-Telefon (5.6) |
 
 Datenmodell:
 
 ```ts
-export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy' | 'agent' | 'tag' | 'commit';
 
 export interface PowerUp {
   id: number;
@@ -810,6 +893,10 @@ export interface PowerUp {
   tunnel?: number;
   /** Nummer des Meilensteins im Projektplan, 1 bis 10 (5.11). */
   milestone?: number;
+  /** Nummer des Release-Tags, 1 bis 5: v4.3.0 bis v4.3.4 (5.14). */
+  tag?: number;
+  /** Kurz-Hash des Commits, 7 Zeichen aus dem Seed (5.13). */
+  hash?: string;
 }
 ```
 
@@ -817,18 +904,19 @@ Erzeugt werden Power-ups in `generatePlatforms`, eingesammelt in einer neuen Fun
 `collectPowerUps(state)`. Jeder neue Typ braucht nur einen Eintrag in einer Tabelle (Größe, Spawn-Chance,
 Mindestabstand, Wirkung, Ereignis für den Sound), keine Änderung an der Spielschleife. Pro Kettenplattform
 entsteht höchstens ein Power-up. Die Prüfung läuft in der Reihenfolge Raketenrucksack, Herz,
-Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
+Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, Claude Code, Release-Tag, Commit, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
 
 **Feste Plätze:** Alles außer Herz, Raketenrucksack und Punkten kommt nicht per Zufall, sondern garantiert
 in fester Zahl (`FIXED_SPAWNS`): in der Hotline das Telefon dreimal und `STAR_COUNT = 15` Sterne, in
 Professional Service der Laptop zweimal, `TICKET_COUNT = 25` Tickets und `PRIO_COUNT = 5` Prio-Tickets, in
-Projektmanagement 10 Meilensteine und die Ressource zweimal, in Operations der Koffer zweimal. So steht
-die Gesamtzahl der Sammelstücke schon am Anfang fest, und das HUD zählt `3/15`, `5/30`, `3/10`. Die Zone
+Projektmanagement 10 Meilensteine und die Ressource zweimal, in Development `COMMIT_COUNT = 25` Commits,
+`TAG_COUNT = 5` Release-Tags und Claude Code zweimal, in Operations der Koffer zweimal. So steht
+die Gesamtzahl der Sammelstücke schon am Anfang fest, und das HUD zählt `3/15`, `5/30`, `3/10`, `5/30`. Die Zone
 (von `start` bis `span`) wird dafür in so viele gleich große Teile geteilt; in jedem wird es ab einer Höhe
 aus dem Seed fällig (`fixedHeights`, mit eigenem Zufallsstrom) und liegt dann auf der nächsten
 Kettenplattform, die ein Power-up tragen kann (auch die normale Plattform, die als zweiter Weg neben einer einmaligen liegt,
-4.2). Bis zum Ende seines Teils bleiben dafür 150 m Luft (`slack`; Sterne 20 m, Tickets 10 m, Prio-Tickets
-und Meilensteine 30 m), und die 50 m an den Zonengrenzen bleiben frei. Die Teile der Sterne und Tickets
+4.2). Bis zum Ende seines Teils bleiben dafür 150 m Luft (`slack`; Sterne 20 m, Tickets und Commits 10 m, Prio-Tickets,
+Meilensteine und Release-Tags 30 m), und die 50 m an den Zonengrenzen bleiben frei. Die Teile der Sterne, Tickets, Commits und Release-Tags
 reichen von 50 m bis 850 m der Zone, die der Meilensteine von 0 bis 850 m (der Projektplan): So hat auch
 ein spätes letztes Stück noch Platz vor dem Rand. Fällig ist eins, solange weniger gelegt sind, als bis zu
 dieser Höhe fällig waren (`powerUpsPlaced` zählt mit): Kommt eins spät, weil keine passende Plattform kam,
@@ -842,7 +930,7 @@ erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Sc
 | Power-up | Wirkung | Chance pro Kettenplattform | Mindestabstand | Ab Höhe |
 |---|---|---|---|---|
 | Herz | +1 Herz, bei vollen Leben +100 Punkte | 0,5–3 % (siehe 5.2) | 80 m | 0 m |
-| Punkte | +200 Punkte | 2 % | 30 m | 3000 m (ab Zone 4) |
+| Punkte | +200 Punkte | 2 % | 30 m | 4000 m (ab Zone 5) |
 | Raketenrucksack | 3 s Flug nach oben | 0,4 % | 500 m | 300 m |
 | Rückruf-Telefon | Extra-Leben für einen Sturz (5.6); man trägt höchstens zwei, jedes weitere: +100 Punkte | fest dreimal, ab einer Höhe aus dem Seed | 150 m | 0 m, nur bis 1000 m |
 | Stern | +50 Punkte, ein zufriedener Kunde (5.5) | fest 15-mal, ab einer Höhe aus dem Seed | 20 m | 50 m, nur bis 850 m (spät bis 950 m) |
@@ -852,6 +940,9 @@ erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Sc
 | Ticket | +50 Punkte, eine behobene Störung (5.7) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 1050 m, nur bis 1850 m (spät bis 1950 m) |
 | Meilenstein | +100 Punkte, ein erreichter Meilenstein (5.11) | fest zehnmal, ab einer Höhe aus dem Seed | 30 m | 2000 m, nur bis 3000 m |
 | Ressource | 30 s Teamkollege: spielt mit, schießt Imps, sammelt ein (5.12) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 2000 m, nur bis 3000 m |
+| Commit | +50 Punkte, ein gemergter Commit (5.13) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 3050 m, nur bis 3850 m (spät bis 3950 m) |
+| Release-Tag | +150 Punkte, ein Release; verpasst −100 (5.14) | fest fünfmal, ab einer Höhe aus dem Seed | 30 m | 3050 m, nur bis 3850 m (spät bis 3950 m) |
+| Claude Code | 12 s Agent-Modus: die Figur spielt sich selbst, abbrechbar (5.15) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 3000 m, nur bis 4000 m |
 
 ### 5.2 Herz
 
@@ -877,11 +968,12 @@ erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Sc
   allen Zonen gleich und steht als Startwert im Eintrag `points` der Power-up-Tabelle.
 - Spawn: 2 % pro Kettenplattform, mindestens 30 m Abstand zum letzten Punkte-Power-up. Es ist damit das
   häufigste Power-up und belohnt Spieler, die nicht nur stur nach oben springen.
-- **Erst ab Zone 4.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
+- **Erst ab Zone 5.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
   Stelle steht dort das Rückruf-Telefon (5.6). In Professional Service auch nicht (keinen Kreis mit der
   „2“): Dort sammelt man Tickets (5.7, 5.8), und der Remote-Laptop (5.10) ist das Fundstück der Zone. In
   Projektmanagement ebenso wenig (keinen Kreis mit der „3“): Dort sind es Meilensteine (5.11) und die
-  Ressource (5.12).
+  Ressource (5.12). In Development auch nicht (keinen Kreis mit der „4“, der grüne Build entfällt): Dort
+  sammelt man Commits und Release-Tags (5.13, 5.14), und Claude Code (5.15) ist das Fundstück der Zone.
 - **Jede Zone hat ein eigenes Motiv.** Es hängt wie beim Monster (4.3) an der Zone, in der das Power-up
   entsteht (`skin` aus `ZONES`). Die Wirkung ist überall gleich.
 - **Zunächst nur Platzhalter:** ein Kreis mit 24 Weltpixeln Durchmesser in der Platzhalterfarbe der Zone,
@@ -894,7 +986,7 @@ erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Sc
   | 1 | Hotline | – (stattdessen Rückruf-Telefon, 5.6) | – | – |
   | 2 | Professional Service | – (stattdessen Tickets und Remote-Laptop, 5.7–5.10) | – | – |
   | 3 | Projektmanagement | – (stattdessen Meilensteine und Ressource, 5.11, 5.12) | – | – |
-  | 4 | Development | Grüner Build (Haken im Terminal) | `green-build` | `#50fa7b` Neongrün |
+  | 4 | Development | – (stattdessen Commits, Release-Tags und Claude Code, 5.13–5.15) | – | – |
   | 5 | Operations | Status-LED „99,9 % Uptime“ | `uptime` | `#f1c40f` Gelb |
   | 6 | Vertrieb | Unterschriebener Vertrag mit Münze | `contract` | `#1d3557` Marineblau |
   | 7 | Produktmanagement | Glühbirne (gute Idee) | `idea` | `#fefae0` Cremeweiß |
@@ -903,7 +995,7 @@ erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Sc
   Die Platzhalterfarben heben sich vom Platzhalter-Hintergrund der jeweiligen Zone (4.1) ab. Beim
   Festlegen der Palette („Name und Stil“) werden sie wie die Hintergrundfarben auf die nächste
   Palettenfarbe gesetzt.
-- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service und Projektmanagement haben keine.
+- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service, Projektmanagement und Development haben keine.
 
 ### 5.4 Raketenrucksack
 
@@ -1222,6 +1314,129 @@ bekommt Verstärkung.
   Angezogenes liegen; geht nach 30 s; Zonenwechsel nimmt ihn mit. `buddyLook`: Platz 1, Platz 2 wenn man
   selbst Platz 1 ist (Namensvergleich wie im Backend), ohne Skin die Standardfigur, sonst zufällig.
 
+### 5.13 Commit: Git-Graph (Development)
+
+Das Sammelstück von Development, wie Sterne, Tickets und Meilensteine. Jeder eingesammelte Commit ist
+gemergt; am Ende der Zone zeichnet sich daraus ein Git-Graph.
+
+- **Wirkung:** `COMMIT_BONUS = +50` mit Popup, darunter klein der Kurz-Hash des Commits (`a743c91`,
+  `PowerUp.hash`, 7 Hex-Zeichen aus dem Seed), ein **gemergter Commit**.
+- **Verpasst:** Ein Commit, der unten aus dem Bild verschwindet, ist **nicht gepusht**. `state.commits`
+  zählt `merged` und `missed`, die Release-Tags (5.14) eingeschlossen; im Cheat-Modus zurückgeholte gelten
+  wieder als offen, nicht als verpasst.
+- **Spawn:** nur in Development, fest `COMMIT_COUNT = 25`, dazu die 5 Release-Tags, zusammen
+  `COMMIT_TOTAL = 30`: einer in jedem Fünfundzwanzigstel von 3050 m bis 3850 m, wo genau aus dem Seed
+  (feste Plätze, 5.1), mindestens 10 m auseinander. Auch Raketenrucksack, Teamkollege und Claude Code (5.15)
+  sammeln sie ein.
+- **Darstellung:** ein Ring wie die Knoten im Hintergrund, 18 px, in einer Branch-Farbe (blau, rot, lila
+  oder grün aus dem Seed; `commit-blue.svg`, `-red`, `-violet`, `-green`). Damit man ihn nicht für einen
+  Knoten des Bilds hält, hat er anders als diese einen weißen Kern und einen hellen Schein und wippt wie
+  jedes Power-up; das wird geprüft, sobald das Bild im Spiel ist.
+- **HUD:** In Development steht unter den Herzen ein Ring mit `5/30`, an der Stelle der Sterne: gemergt
+  von allen 30, Release-Tags eingeschlossen.
+- **Bilanz bei 4000 m:** Was dann noch nicht eingesammelt ist, zählt als nicht gepusht, Release-Tags als
+  verpasst (mit Abzug, 5.14); danach ist der Stand fest (`final`). Die Pause (4.6) zeigt `DEVELOPMENT` /
+  `GESCHAFFT!`, `23 / 30` (zählt hoch) und `COMMITS GEMERGT` (bei einem `COMMIT GEMERGT`), darunter den
+  **Git-Graph** der Zone: eine waagrechte blaue Linie `main`, darüber von links nach rechts alle 30
+  Sammelstücke in der Reihenfolge, in der sie lagen (Commits als Ringe, 8 px, etwa 11 px Abstand;
+  Release-Tags als kleine gelbe Schilder). Er zeichnet sich in 1,2 s von links: Gemergte sitzen in ihrer
+  Farbe auf einem kurzen Branch, der in einer S-Kurve in `main` zurückläuft; nicht gepushte bleiben grau auf
+  einem Branch, der abbricht; ein verpasstes Release-Tag wird zum roten Schild `hotfix`. Darunter die Legende
+  `23 GEMERGT · 7 NICHT GEPUSHT`. Mit allen fünf Release-Tags kommt danach in Gold
+  `RELEASE AUSGELIEFERT!` und setzt sich wie ein Stempel (wie `PROJEKT ABGESCHLOSSEN!`, 5.11). Bei
+  „Bewegung reduzieren“ steht der Graph sofort fertig da.
+- **Game Over:** Der Screen zeigt dasselbe, auch wenn die Runde in Development endet (Stand bis dahin). Der
+  Teil des Graphen für die Stücke, an denen man noch nicht vorbei war, bleibt dunkel.
+- **Ereignisse:** `{ type: 'commit', x, y, points, hash }` beim Einsammeln, `{ type: 'commitReport',
+  report }` bei 4000 m (`report = { merged, total, items }`; `items` je Stück in der Reihenfolge der Höhe:
+  Commit oder Tag, gemergt, verpasst oder noch offen).
+- **Sound:** Einsammeln: trockenes Tastatur-„Klack“ und ein heller Blip („committed“), kürzer als die
+  Punkte. Bilanz: „Bericht“ wie die Ticket-Bilanz; mit allen Release-Tags danach „Release“.
+- **Tests:** genau 25 Commits und 5 Release-Tags, nur in Development außerhalb der Ränder, mindestens 10 m
+  bzw. 30 m auseinander, über viele Seeds; gleicher Seed, gleiche Hashes. +50 und gezählt; unten aus dem
+  Bild nicht gepusht, im Cheat-Modus zurückgeholt wieder offen. Die Bilanz entsteht einmal bei 4000 m, zählt
+  Übriges als nicht gepusht und ändert sich danach nicht mehr; `items` stimmt mit der Reihenfolge überein.
+
+### 5.14 Release-Tag (Development)
+
+Ein seltenes Sammelstück zwischen den Commits, wie das Prio-Ticket zwischen den Tickets: ein gelbes
+Versionsschild wie die Tags im Hintergrund.
+
+- **Wirkung:** `TAG_BONUS = +150` mit Popup, zählt als gemergt (eins der 30).
+- **Nummeriert:** von unten nach oben `v4.3.0` bis `v4.3.4` (`PowerUp.tag`, 1 bis 5); die Version steht
+  auf dem Schild.
+- **Verpasst: Hotfix.** Verschwindet ein Tag unten aus dem Bild, muss ein Hotfix her: `TAG_PENALTY = −100`
+  vom `bonus`, genau wie die Eskalation des Prio-Tickets (5.8). Der Score-Reiter wird kurz rot und wackelt,
+  aus ihm fällt rot `HOTFIX -100`; mehrere im selben Moment ergeben die Summe. Der Score sinkt nie unter 0;
+  holt der Cheat-Modus das Tag zurück, gibt es die Punkte zurück. Ereignis `hotfix`.
+- **Spawn:** fest `TAG_COUNT = 5`, eins in jedem Fünftel von 3050 m bis 3850 m, wo genau aus dem Seed
+  (feste Plätze, 5.1), mindestens 30 m auseinander. Sind ein Commit und ein Tag zugleich fällig, bekommt das
+  Tag die Plattform.
+- **Darstellung:** gelbes Schild mit abgerundeten Ecken und dunkler Schrift (`v4.3.1`), 40 × 18, wie die
+  Tags im Bild, aber mit einem Glanz, der alle 1,5 s darüberläuft, und wippend wie jedes Power-up
+  (`tag.svg`, die Version zeichnet `render.ts` darauf). Die Trefferbox ist so groß wie das Schild.
+- **Sound:** Einsammeln: Sektkorken-„Plopp“ und ein kurzer heller Akkord. Hotfix: zwei tiefe, kratzige Töne
+  wie ein gescheiterter Build.
+- **Tests:** +150 beim Einsammeln; nummeriert 1 bis 5 von unten nach oben; unten aus dem Bild −100 und genau
+  ein `hotfix`-Ereignis; der Score bleibt ≥ 0; im Cheat-Modus zurückgeholt gibt es die Punkte zurück; mit
+  allen fünf meldet die Bilanz `RELEASE AUSGELIEFERT!`.
+
+### 5.15 Claude Code: Agent-Modus (Development)
+
+Das Power-up mit Dauer von Development: Wer **Claude Code** einsammelt, lässt eine Weile den Agenten spielen.
+
+- **Wirkung:** `AGENT_DURATION = 12 s` lang steuert das Spiel die Figur (`state.agent`, Restsekunden).
+  Laufen, Springen und Schießen übernimmt der Agent, der Spieler sieht zu. Was der Agent einsammelt und
+  abschießt, zählt wie immer. Ein zweites Claude Code füllt die Zeit wieder auf 12 s.
+- **Abbrechen:** Ein neuer Druck auf eine Taste der Steuerung (Laufen, Springen, Schießen) oder auf **Esc**
+  beendet den Agent-Modus sofort und gibt die Steuerung zurück; die Restzeit verfällt. Eine Taste, die beim
+  Einsammeln schon gehalten war, zählt nicht, sonst bräche er sofort wieder ab.
+- **Wie der Agent spielt:** mit der Wegfindung des Teamkollegen (5.12): dieselbe Sprungplanung (nur auf
+  Plattformen, auf denen man stehen bleiben kann, eine bewegte dort, wo sie bei der Landung ist,
+  `platformAt`, 4.9), dasselbe Laufen und Fallenlassen über die Kante, dasselbe Zielen. Heute hängt sie am
+  Objekt des Kollegen (`buddyGoal`, `buddyJump`, `buddyFly`, `steerBuddy` in `engine.ts`); sie wird davon
+  gelöst, sodass sie für beide arbeitet. Ziele der Reihe nach:
+  1. das Power-up im Bild, das ihm am nächsten ist, sobald es ganz unter dem Score-Overlay ist;
+     Release-Tags zuerst, denn verpasst kosten sie Punkte;
+  2. sonst **nach oben**: die höchste Plattform, die er mit einem Sprung erreicht.
+
+  Imps jagt er nicht. Er schießt aber jeden ab, der über ihm ist und höchstens 18 px neben ihm (mit der
+  normalen Schussrate, `FIRE_COOLDOWN`), und springt einen platt, wenn er von oben auf ihn fällt.
+- **Unverwundbar:** Wie beim Raketenrucksack wirken Imps, Exceptions und Stacheln nicht. Danach ist die
+  Figur 1 s unverwundbar (`LANDING_INVULNERABILITY`), damit die Übergabe fair ist.
+- **Sturz:** Fällt die Figur trotzdem unten aus dem Bild, kostet das nichts: Sie springt wie der
+  Teamkollege vom unteren Rand zurück, unter ihr Ziel, mit einem „Boing“. Kein Herz, kein Rückruf-Telefon,
+  kein Fallschirm. So bezahlt der Spieler nie für einen Fehler des Agenten.
+- **Mit anderen Power-ups:** Mit Raketenrucksack fliegt die Figur wie gewohnt, der Agent lenkt zum nächsten
+  Power-up, seine Zeit läuft weiter. Der Teamkollege spielt daneben wie sonst. Beim Zonenwechsel läuft der
+  Agent-Modus weiter, in der Pause steht seine Zeit still. Im Cheat-Modus (Fliegen) steuert der Spieler
+  selbst; die Zeit läuft trotzdem ab.
+- **Darstellung:**
+  - Power-up: ein kleines Terminalfenster mit `>_` und einem orangen Funken (`agent.svg`). Ein eigenes
+    Motiv, nicht das Logo von Anthropic.
+  - Beim Einsammeln steigt `CLAUDE CODE` als Popup auf, darunter steht 1 s lang ein kleines Terminalfeld:
+    `Darf Claude springen?` / `> Ja, nicht mehr fragen` (die Auswahl blinkt einmal). Das Spiel läuft dabei
+    weiter.
+  - Solange er läuft, steht über der Figur eine Statuszeile im Terminal-Stil, im Bild gehalten wie die
+    Meeting-Blase (4.8): ein oranger Stern, der sich dreht (`✻`), ein Verb mit `…`, das alle 2 s wechselt
+    (`Committing…`, `Refactoring…`, `Debugging…`, `Pondering…`, `Shipping…`), und klein
+    `(esc zum Abbrechen)`. Die Figur hat einen dünnen orangen Schein. Ob die Arcade-Schrift `✻` und `…`
+    hat, wird beim Umsetzen geprüft; sonst zeichnet `render.ts` den Stern selbst und schreibt `...`.
+  - Unter den Herzen läuft ein oranger Balken mit dem Terminal-Symbol ab; in den letzten
+    `AGENT_WARNING = 3 s` blinken Balken und Statuszeile.
+  - Am Ende steigt `FERTIG!` auf, nach einem Abbruch `ABGEBROCHEN`.
+- **Spawn:** nur in Development, **garantiert zweimal**, einmal in jeder Hälfte der Zone, ab einer Höhe aus
+  dem Seed (feste Plätze, 5.1). Auch Raketenrucksack und Teamkollege sammeln es ein.
+- **Ereignisse und Sound:** `{ type: 'agent', x, y }`: schnelles Tippen und ein weiches „Pling“. Solange er
+  läuft, leises, unregelmäßiges Tippen unter der Musik. `{ type: 'agentEnd', interrupted }`: nach Ablauf
+  zwei aufsteigende Töne („Done“), nach Abbruch ein kurzer Klick.
+- **Tests:** 12 s ab dem Einsammeln, ein zweites füllt auf; ohne Eingabe steigt die Höhe; der Agent holt ein
+  Power-up im Bild, ein Release-Tag vor einem Commit, und schießt einen Imp über sich ab; Imps, Exceptions
+  und Stacheln schaden nicht; ein Sturz kostet weder Herz noch Rückruf-Telefon; ein neuer Tastendruck oder
+  Esc bricht ab (`interrupted: true`), eine beim Einsammeln gehaltene Taste nicht; nach Ablauf `agentEnd`
+  und 1 s Unverwundbarkeit; nur in Development, genau zwei, eins pro Hälfte; der Teamkollege spielt mit der
+  gelösten Wegfindung wie bisher (seine Tests bleiben grün).
+
 ## 6. Sound
 
 Sound ist für das Spielgefühl zentral. Jede Aktion des Spielers und jedes wichtige Ereignis bekommt einen
@@ -1275,6 +1490,13 @@ eigenen, kurzen 8-Bit-Retro-Effekt, dazu ein Chiptune-Loop pro Zone (Klangvorgab
 | Remote-Laptop eingesammelt | Modem-Handshake, „Verbunden“-Ping | |
 | VPN-Tunnel (Fernwartung) | aufsteigendes Zappen, Datenrauschen | je Tunnel |
 | Fernwartung läuft ab | zwei fallende Pieptöne | |
+| Commit eingesammelt | trockenes Tastatur-„Klack“, heller Blip | Kürzer als die Punkte |
+| Release-Tag eingesammelt | Sektkorken-„Plopp“, kurzer heller Akkord | |
+| Release-Tag verpasst (Hotfix) | zwei tiefe, kratzige Töne wie ein gescheiterter Build | Dazu wird der Score-Reiter rot und wackelt |
+| Commit-Bilanz | wie Ticket-Bilanz; mit allen Release-Tags danach „Release“: Stempel und kurze Fanfare | In der Pause nach Development |
+| Merge-Bonus | „Klick-Klack“ einrastender Teile, heller Ton | Nur wenn der Spieler beim Zusammenstoßen darauf steht |
+| Claude Code eingesammelt | schnelles Tippen, weiches „Pling“ | Danach leises, unregelmäßiges Tippen, solange der Agent spielt |
+| Claude Code fertig / abgebrochen | zwei aufsteigende Töne / kurzer Klick | |
 | Werkzeugkoffer eingesammelt | Klappern, Ratsche nach oben | |
 | Plattform repariert | zwei Ratschen-Klicks und „Kling“ | |
 | Werkzeugkoffer läuft ab | Deckel fällt zu | |
@@ -1365,6 +1587,8 @@ Zu jeder Etappe gehören: Engine-Tests (vitest) für die neue Logik, Aktualisier
 | Gehört die „Bitte warten“-Wolke zum garantierten Weg? | Ja, als Sonderplattform der Kette ohne Ausweichplattform; nie zwei übereinander, damit Warten immer reicht | 4.5 |
 | Was passiert an einer Zonengrenze? | Kurze Pause: nach der Hotline die Kundenzufriedenheit, dann ein Terminal, das `jump <zone>` tippt; weiter am Start der Zone | 4.6 |
 | Was macht das Rückruf-Telefon? | Ein Sturz kostet kein Herz, die Telefonschnur zieht den Spieler zurück ins Bild auf eine Plattform; sammelbar nur in der Hotline, an Stelle der Punkte-Power-ups dort | 5.6 |
+| Was bringt Development mit? | Branch-Kurve und Merge-Plattform als eigene Plattformen, Commits und Release-Tags als Sammelstücke mit Git-Graph als Bilanz, Claude Code als Power-up mit Dauer; dafür kein Punkte-Power-up (grüner Build) | 4.9, 4.10, 5.13–5.15 |
+| Was macht Claude Code? | 12 s Agent-Modus: Die Figur spielt sich selbst mit der Wegfindung des Teamkollegen, unverwundbar, Stürze kosten nichts; jede Taste oder Esc bricht ab | 5.15 |
 
 ## 9. Spätere Erweiterungen (nicht Teil dieses Konzepts)
 
