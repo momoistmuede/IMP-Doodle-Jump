@@ -15,22 +15,28 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { submitScore, type Highscore, type SubmitResult } from '../api';
 import { sound } from '../audio/sound';
 import { TICKET_TOTAL, type ZoneResults } from '../game/engine';
-import { PALETTE } from '../game/palette';
+import { GIT_COLORS, PALETTE } from '../game/palette';
 import {
+  commitLegend,
+  COMMITS_MERGED,
   fixedLabel,
+  formatCommits,
   formatCount,
   formatMilestones,
   formatSatisfaction,
   formatScore,
+  gitGraph,
   MILESTONES_REACHED,
   placeFor,
   PROJECT_DONE,
   projectDone,
   projectProgress,
+  RELEASE_SHIPPED,
+  releaseShipped,
   roundSatisfaction,
   TICKET_PARTS,
 } from '../game/scoreboard';
-import type { MilestoneReport, TicketReport } from '../game/zoneChange';
+import type { CommitReport, MilestoneReport, TicketReport } from '../game/zoneChange';
 import { KeyLegend, type KeyLegendEntry } from './Controls';
 import { blink } from './theme';
 import { Title } from './Title';
@@ -48,7 +54,7 @@ interface Props {
   /**
    * What the zones' collectibles brought (so far, if the round ended in that zone): the customer
    * satisfaction of the hotline, the tickets of Professional Service, the milestones of
-   * Projektmanagement; each null if the player passed none of them.
+   * Projektmanagement, the commits of Development; each null if the player passed none of them.
    */
   zones: ZoneResults;
   /** The top 10 before this round, for "NEUER HIGHSCORE – PLATZ 3!". */
@@ -71,7 +77,7 @@ type SaveState = { kind: 'saving' } | { kind: 'saved'; result: SubmitResult } | 
  * dies starts again.
  */
 export function GameOverScreen({ name, score, cheated, seed, zones, highscores, onSaved, onReplay, onReplaySeed, onChangePlayer, onHighscores }: Props) {
-  const { satisfaction, stars, tickets, milestones } = zones;
+  const { satisfaction, stars, tickets, milestones, commits } = zones;
   const [state, setState] = useState<SaveState>({ kind: 'saving' });
   const place = cheated
     ? null
@@ -157,6 +163,7 @@ export function GameOverScreen({ name, score, cheated, seed, zones, highscores, 
             )}
             {tickets !== null && <TicketSummary report={tickets} />}
             {milestones !== null && <MilestoneSummary report={milestones} />}
+            {commits !== null && <CommitSummary report={commits} />}
             <Typography variant="body2" color="text.secondary">
               SEED {seed}
             </Typography>
@@ -305,6 +312,71 @@ function MilestoneSummary({ report }: { report: MilestoneReport }) {
       {projectDone(report) && (
         <Typography variant="body2" sx={{ color: PALETTE.gold, animation: `${stamp} 0.25s ease-out ${MILESTONE_FILL_SECONDS}s both`, ...STILL }}>
           {PROJECT_DONE}
+        </Typography>
+      )}
+    </Stack>
+  );
+}
+
+/** The git graph of the commits: distance of two commits, of the branches from main, size of the rings (SVG units). */
+const GRAPH = { step: 10, lane: 13, ring: 3.5, height: 52 };
+const MERGE_COLORS = ['red', 'violet', 'green'] as const;
+
+/**
+ * The commits of Development, as at the end of the zone: how many of all were merged, and the round as
+ * a git graph: merged commits on branches that curve back into main, those not pushed grey on branches
+ * that break off, the release tags marked yellow (merged) or red (a hotfix). Ended within the zone, the
+ * ones not passed yet stay on main. With every release tag "RELEASE AUSGELIEFERT!" comes in below in gold.
+ */
+function CommitSummary({ report }: { report: CommitReport }) {
+  const { step, lane, ring, height } = GRAPH;
+  const { nodes, branches } = gitGraph(report, step);
+  const width = (report.total + 1) * step;
+  const y = height / 2;
+  let merges = 0;
+  return (
+    <Stack spacing={0.5} sx={{ alignItems: 'center', width: '100%', maxWidth: 300 }}>
+      <Typography variant="body2">
+        {formatCommits(report)} {COMMITS_MERGED}
+      </Typography>
+      <Box component="svg" role="img" aria-label={commitLegend(report)} viewBox={`${-step} 0 ${width} ${height}`} sx={{ width: '100%', height: 'auto', display: 'block' }}>
+        <line x1={-step} y1={y} x2={width - 2 * step} y2={y} stroke={GIT_COLORS.blue} strokeWidth={2.5} strokeLinecap="round" />
+        {branches.map((branch) => {
+          const at = y + branch.lane * lane;
+          const merged = branch.lane < 0;
+          const back = merged ? `C ${branch.to + step / 2} ${at} ${branch.to + step / 2} ${y} ${branch.to + step} ${y}` : `L ${branch.to + step / 2} ${at}`;
+          const d = `M ${branch.from - step} ${y} C ${branch.from - step / 2} ${y} ${branch.from - step / 2} ${at} ${branch.from} ${at} L ${branch.to} ${at} ${back}`;
+          const color = merged ? GIT_COLORS[MERGE_COLORS[merges++ % MERGE_COLORS.length]] : PALETTE.grey;
+          return <path key={`${branch.lane}-${branch.from}`} d={d} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" />;
+        })}
+        {nodes.map((node) => {
+          const at = y + node.lane * lane;
+          const color = node.status === 'merged' ? (GIT_COLORS[node.color] ?? PALETTE.white) : node.status === 'missed' ? PALETTE.grey : PALETTE.greyDark;
+          return (
+            <g key={node.x}>
+              {node.tag && node.status !== 'open' && (
+                <rect
+                  x={node.x - 5}
+                  y={node.status === 'merged' ? at - ring - 9 : at + ring + 3}
+                  width={10}
+                  height={6}
+                  rx={1}
+                  fill={node.status === 'merged' ? PALETTE.yellow : PALETTE.red}
+                  stroke={PALETTE.ink}
+                  strokeWidth={0.8}
+                />
+              )}
+              <circle cx={node.x} cy={at} r={ring} fill={PALETTE.night} stroke={color} strokeWidth={1.8} />
+            </g>
+          );
+        })}
+      </Box>
+      <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+        {commitLegend(report)}
+      </Typography>
+      {releaseShipped(report) && (
+        <Typography variant="body2" sx={{ color: PALETTE.gold, animation: `${stamp} 0.25s ease-out 0.3s both`, ...STILL }}>
+          {RELEASE_SHIPPED}
         </Typography>
       )}
     </Stack>

@@ -185,6 +185,56 @@ export const EFFECTS = {
     ...arpeggio(['C5', 'E5', 'G5', 'C6', 'E6'], 0.08, 'square', 0.22, 'hold'),
     { wave: 'square', freq: n('G6'), duration: 0.6, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
   ],
+  /** Commit merged (Development): the dry clack of a key, then a bright blip up a fifth, "committed". */
+  commit: [
+    { wave: 'noise', freq: 5000, duration: 0.018, volume: 0.35 },
+    { wave: 'square', freq: n('D6'), duration: 0.035, volume: 0.2, envelope: 'hold', duty: 0.25, at: 0.03 },
+    { wave: 'square', freq: n('A6'), duration: 0.12, volume: 0.18, duty: 0.25, at: 0.065 },
+  ],
+  /** Release tag collected: a champagne cork pops, then a short bright chord. */
+  tag: [
+    { wave: 'sine', freq: 300, to: 1400, duration: 0.05, volume: 0.6 },
+    { wave: 'noise', freq: 3000, duration: 0.04, volume: 0.35 },
+    ...['E6', 'G#6', 'B6'].map((note): Tone => ({ wave: 'triangle', freq: n(note), duration: 0.3, volume: 0.3, at: 0.08 })),
+  ],
+  /** A release tag missed: a hotfix, like a failed build. Two low, scratchy tones going down. */
+  hotfix: [
+    { wave: 'saw', freq: n('E3'), duration: 0.16, volume: 0.3, envelope: 'hold', vibrato: { depth: 0.4, rate: 30 } },
+    { wave: 'saw', freq: n('A#2'), duration: 0.35, volume: 0.3, at: 0.2, vibrato: { depth: 0.4, rate: 30 } },
+  ],
+  /** The halves of a merge platform met with the player on one: two tones run together into one. */
+  merged: [
+    { wave: 'square', freq: n('C5'), to: n('G5'), duration: 0.14, volume: 0.16, duty: 0.25 },
+    { wave: 'square', freq: n('C6'), to: n('G5'), duration: 0.14, volume: 0.16, duty: 0.25, at: 0 },
+    { wave: 'square', freq: n('G5'), duration: 0.05, volume: 0.2, envelope: 'hold', at: 0.15 },
+    { wave: 'square', freq: n('D6'), duration: 0.18, volume: 0.2, at: 0.2 },
+  ],
+  /** Claude Code collected: a few keystrokes, then the "pling" of a prompt. */
+  agent: [
+    ...[0, 0.07, 0.12, 0.2, 0.26].map((at): Tone => ({ wave: 'noise', freq: 6000, duration: 0.014, volume: 0.3, at })),
+    { wave: 'triangle', freq: n('E6'), duration: 0.08, volume: 0.45, envelope: 'hold', at: 0.36 },
+    { wave: 'triangle', freq: n('B6'), duration: 0.3, volume: 0.45, at: 0.44 },
+  ],
+  /** While Claude Code plays: quiet typing, a little uneven; stopped when it is done. */
+  agentLoop: Array.from({ length: 70 }, (_, i): Tone => ({ wave: 'noise', freq: 4500 + ((i * 1300) % 2400), duration: 0.014, volume: 0.08, at: i * 0.18 + ((i * 37) % 7) * 0.015 })),
+  /** Claude Code is done: a friendly "done" chime. */
+  agentDone: [
+    ...arpeggio(['C6', 'E6', 'G6'], 0.06, 'triangle', 0.45, 'hold'),
+    { wave: 'triangle', freq: n('C7'), duration: 0.35, volume: 0.45 },
+  ],
+  /** Claude Code interrupted by a key: Ctrl+C, two clicks and a falling blip. */
+  agentAbort: [
+    { wave: 'noise', freq: 4000, duration: 0.02, volume: 0.4 },
+    { wave: 'noise', freq: 4000, duration: 0.02, volume: 0.4, at: 0.06 },
+    { wave: 'square', freq: 700, to: 300, duration: 0.12, volume: 0.2, at: 0.1, duty: 0.25 },
+  ],
+  /** Every release tag collected: the release is shipped, a stamp and a fanfare. */
+  release: [
+    { wave: 'noise', freq: 600, duration: 0.07, volume: 0.5 },
+    ...arpeggio(['G4', 'C5', 'E5', 'G5', 'C6'], 0.07, 'square', 0.22, 'hold'),
+    { wave: 'square', freq: n('E6'), duration: 0.12, volume: 0.22, envelope: 'hold' },
+    { wave: 'square', freq: n('G6'), duration: 0.6, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
+  ],
   /** The customer satisfaction of the hotline is shown. */
   rating: [
     ...arpeggio(['E5', 'G5', 'B5'], 0.08, 'square', 0.22, 'hold'),

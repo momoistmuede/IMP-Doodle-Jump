@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 14" width="40" height="14">
+  <!-- Merge-Plattform (Development), linke Hälfte: der Ast violett; am inneren Ende ein halber Commit, mit der rechten Hälfte ein ganzer. -->
+  <path d="M7 1 H40 V13 H7 A6 6 0 0 1 7 1 Z" fill="#8e7cc3"/>
+  <path d="M6 10.5 H36" stroke="#6a4c93" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M8 4 H28" stroke="#c9bdf0" stroke-width="2" stroke-linecap="round"/>
+  <path d="M40 2.6 A4.4 4.4 0 0 0 40 11.4 Z" fill="#ffffff"/>
+  <path d="M40 2.6 A4.4 4.4 0 0 0 40 11.4" fill="none" stroke="#3b3a2f" stroke-width="1.4"/>
+  <path d="M40 1 H7 A6 6 0 0 0 7 13 H40" fill="none" stroke="#3b3a2f" stroke-width="2" stroke-linejoin="round"/>
+</svg>

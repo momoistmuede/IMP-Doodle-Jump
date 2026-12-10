@@ -54,6 +54,18 @@ export const PALETTE = {
 
 export type PaletteColor = (typeof PALETTE)[keyof typeof PALETTE];
 
+/**
+ * The branches of Development's git graph (branch curves, merge platforms, commits, the report): blue
+ * is main, the others are branches, yellow the release tags; as in its background picture.
+ */
+export const GIT_COLORS: Readonly<Record<string, string>> = {
+  blue: PALETTE.blue,
+  red: PALETTE.red,
+  violet: PALETTE.violet,
+  green: PALETTE.green,
+  yellow: PALETTE.yellow,
+};
+
 /** Mixes two hex colours: t = 0 gives a, t = 1 gives b. */
 export function mixColors(a: string, b: string, t: number): string {
   const ca = parseHex(a);

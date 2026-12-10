@@ -184,6 +184,11 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
       if (zoneKey && !pausedRef.current && !event.repeat) {
         jumpToZone(state, Number(zoneKey[1]) - 1); // only in cheat mode
       }
+      // A new press of a control key or Esc takes the controls back from Claude Code; a held one does
+      // not. Not the Esc that closes the sound settings (the HUD is still paused then).
+      if (!pausedRef.current && !hud.paused && !event.repeat && (CONTROL_KEYS.has(event.code) || event.code === 'Escape')) {
+        input.interrupt = true;
+      }
       setKey(event, true);
     };
     const onKeyUp = (event: KeyboardEvent) => setKey(event, false);
@@ -201,6 +206,7 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
         update(state, input, dt);
         input.fire = false;
         input.skip = false;
+        input.interrupt = false;
         if (updateHud(hud, state, dt)) {
           sound.play('overtake');
         }

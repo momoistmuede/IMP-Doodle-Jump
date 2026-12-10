@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 14" width="68" height="14">
+  <!-- Branch-Kurve (Development), Ast grün: ein Commit auf seinem Ast, "─○─". -->
+  <rect x="1" y="1" width="66" height="12" rx="6" fill="#6fbf3a"/>
+  <path d="M6 10.5 H62" stroke="#3e7d1f" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M8 4 H22 M46 4 H58" stroke="#cfe25b" stroke-width="2" stroke-linecap="round"/>
+  <path d="M12 7 H28 M40 7 H56" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="34" cy="7" r="3.6" fill="#ffffff" stroke="#3b3a2f" stroke-width="1.4"/>
+  <rect x="1" y="1" width="66" height="12" rx="6" fill="none" stroke="#3b3a2f" stroke-width="2"/>
+</svg>

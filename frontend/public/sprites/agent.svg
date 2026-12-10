@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Claude Code (Development): ein Terminal mit Prompt ">_" und einem orangen Funken (kein Logo). -->
+  <rect x="1.5" y="4" width="19" height="16" rx="2.5" fill="#1e1e2e"/>
+  <path d="M1.5 6.5 A2.5 2.5 0 0 1 4 4 H18 A2.5 2.5 0 0 1 20.5 6.5 V8 H1.5 Z" fill="#5f5f5f"/>
+  <circle cx="4.5" cy="6" r="0.9" fill="#e63946"/>
+  <circle cx="7" cy="6" r="0.9" fill="#f1c40f"/>
+  <circle cx="9.5" cy="6" r="0.9" fill="#6fbf3a"/>
+  <path d="M5 11 L8.5 13.5 L5 16" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10.5 16.5 H15.5" stroke="#f39c12" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="1.5" y="4" width="19" height="16" rx="2.5" fill="none" stroke="#3b3a2f" stroke-width="1.6"/>
+  <path d="M19.5 0.8 Q20 3.5 22.7 4 Q20 4.5 19.5 7.2 Q19 4.5 16.3 4 Q19 3.5 19.5 0.8 Z" fill="#f39c12" stroke="#3b3a2f" stroke-width="0.9" stroke-linejoin="round"/>
+</svg>

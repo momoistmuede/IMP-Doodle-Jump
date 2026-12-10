@@ -1,5 +1,5 @@
 import type { GameEvent, GameState, MonsterKind } from '../game/engine';
-import { projectDone } from '../game/scoreboard';
+import { projectDone, releaseShipped } from '../game/scoreboard';
 import { ZONES } from '../game/zones';
 import type { SoundName } from './effects';
 import { sound } from './sound';
@@ -10,9 +10,10 @@ const WARNINGS = [0.45, 0.7, 0.95];
 /** Each behaviour announces itself: phone ring, rustling paper, ticking clock, buzzing bug. */
 const NEAR_SOUNDS: Record<MonsterKind, SoundName> = { wobbler: 'ring', flyer: 'rustle', chaser: 'tick', shooter: 'buzz' };
 
-/** Stop the wind of the intro descent and the jetpack engine. */
+/** Stop the wind of the intro descent, the jetpack engine and Claude Code's typing. */
 let stopWind = () => {};
 let stopJetpack = () => {};
+let stopTyping = () => {};
 
 /** Turns the events of one `update` into sounds (the engine itself stays silent and testable). */
 export function playEventSounds(events: readonly GameEvent[], state: GameState) {
@@ -49,7 +50,26 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
       case 'buddyEnd':
       case 'meeting':
       case 'meetingEnd':
+      case 'commit':
+      case 'tag':
+      case 'hotfix':
+      case 'merged':
         sound.play(event.type);
+        break;
+      case 'agent':
+        sound.play('agent');
+        stopTyping();
+        stopTyping = sound.play('agentLoop', { delay: 0.6 });
+        break;
+      case 'agentEnd':
+        stopTyping();
+        sound.play(event.interrupted ? 'agentAbort' : 'agentDone');
+        break;
+      case 'agentReturn':
+        sound.play('spring', { detune: 200, volume: 0.7 }); // back up from below, like the team mate
+        break;
+      case 'commitReport':
+        sound.play(releaseShipped(event.report) ? 'release' : 'report');
         break;
       case 'satisfaction':
         sound.play('rating');
@@ -96,6 +116,7 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
         // The game pauses: quiet for the rating and the keys of the terminal.
         sound.stopMusic(0.6);
         stopJetpack();
+        stopTyping();
         break;
       case 'terminalKey':
         sound.play(event.enter ? 'keyEnter' : 'key', { detune: (Math.random() - 0.5) * 300 });
@@ -106,6 +127,10 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
         stopJetpack(); // after a jump of the cheat mode the flight's sound was not stopped
         if (state.jetpack > 0) {
           stopJetpack = sound.play('jetpackLoop'); // the flight goes on after the pause
+        }
+        stopTyping();
+        if (state.agent) {
+          stopTyping = sound.play('agentLoop'); // Claude Code goes on after the pause
         }
         break;
       case 'monsterNear':
@@ -133,6 +158,7 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
         sound.play(event.on ? 'insertCoin' : 'click');
         break;
       case 'death':
+        stopTyping();
         sound.stopMusic(0);
         sound.play('gameOver', { delay: 0.2 });
         break;

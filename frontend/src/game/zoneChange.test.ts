@@ -19,10 +19,12 @@ describe('zone change', () => {
     const rated = zoneChangeTimeline(1, { kind: 'satisfaction', rating: 4.2, stars: { collected: 41, total: 51 } });
     const reported = zoneChangeTimeline(2, { kind: 'tickets', report: { fixed: 42, open: 7, escalated: 2 } });
     const planned = zoneChangeTimeline(3, { kind: 'milestones', report: { reached: 7, total: 10 } });
+    const merged = zoneChangeTimeline(4, { kind: 'commits', report: { merged: 1, total: 30, tags: 5, items: [{ tag: false, color: 'red', status: 'merged' }] } });
     expect(rated.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(2.5);
     expect(reported.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(3);
     expect(planned.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(3);
-    for (const t of [plain, rated, reported, planned]) {
+    expect(merged.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(3);
+    for (const t of [plain, rated, reported, planned, merged]) {
       expect(t.keys).toHaveLength(t.command.length);
       expect(t.keys[0]).toBeGreaterThan(t.opened);
       for (let i = 1; i < t.keys.length; i++) {
@@ -37,6 +39,7 @@ describe('zone change', () => {
     expect(rated.end).toBeLessThan(8);
     expect(reported.end).toBeLessThan(8);
     expect(planned.end).toBeLessThan(8);
+    expect(merged.end).toBeLessThan(8);
   });
 
   it('counts the typed characters', () => {

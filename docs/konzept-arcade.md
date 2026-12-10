@@ -509,7 +509,7 @@ Zonenwechsel gibt es einen deutlichen Sprung.
 | 1 | Hotline | 0–1000 m | Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife (fertig, siehe „Grafik“) | normal, bewegt, brechend, Feder, **„Bitte warten“-Wolke** (4.5) | **Telefon-Imp** (schwingt einen klingelnden Hörer) · wackelt auf der Stelle (wie der heutige Blob), ab 150 m, selten | Pub-Rock in d-Moll, 16 Takte: Strophe (d – C – B – A, gesungene Phrase, Antwort als Gitarrenlauf) – gezupfte Licks – Strophe höher – Bridge (B – C – d – A); gedämpfte Achtel, wandernder Bass. 148 BPM, als einzige Zone schneller als die folgenden (2–4), weil das treibende Tempo zum Stil gehört |
 | 2 | Professional Service | 1000–2000 m | Metallplatten zwischen gelb-schwarzen Warnstreifen, Kritzeleien (Zahnrad, Bug, Drucker) und Sprechblasen aus dem Ticketsystem: „Störung #1023“, „In Bearbeitung …“, „Ersatzteil bestellt“ (fertig, `professional-service.png`) | **verschwindend** (trägt nur einmal), **Förderband** (zieht zur Seite, 4.7) | Telefon-Imp, **Flieger-Imp** (reitet einen Papierflieger mit Änderungswunsch) · fliegt quer durchs Bild | Reisetempo, 130 BPM |
 | 3 | Projektmanagement | 2000–3000 m | Gantt-Diagramm auf Millimeterpapier: Vorgänge von Konzept bis Go-Live als Balken mit Pfeilen, Rauten für Meilensteine, eine rot gestrichelte „Heute“-Linie (fertig, `projektmanagement.png`) | **zerbröselnd** (bricht 1 s nach Landung), **vertikal bewegt**, **Kalender** (Meeting, 3 s festsitzen, 4.8) | Flieger-Imp, **Deadline-Imp** (hält eine tickende Uhr hoch) · folgt dem Spieler langsam, 2 Treffer | Treibend, Moll, 140 BPM |
-| 4 | Development | 3000–4000 m | Git-Graph auf dunklem Grund: farbige Branches (blau, rot, lila, grün) mit Commit-Kreisen, die sich in S-Kurven abspalten und wieder zusammenlaufen, gelbe Release-Tags (`v4.2.1`) und Commit-Messages (`fix: Barcode-Scanner Timeout`, `hotfix: Freitag 16:59`) (Entwurf, noch nicht im Repo) | **kurze** Plattformen (48 px), schneller bewegt, **Branch-Kurve** (fährt eine S-Kurve, 4.9), **Merge-Plattform** (zwei Hälften laufen zusammen, 4.10) | Deadline-Imp, **Bug-Imp** (Käferflügel und Fühler) · wirft Exceptions nach unten | Synth, 145 BPM |
+| 4 | Development | 3000–4000 m | Git-Graph auf dunklem Grund: farbige Branches (blau, rot, lila, grün) mit Commit-Kreisen, die sich in S-Kurven abspalten und wieder zusammenlaufen, gelbe Release-Tags (`v4.2.1`) und Commit-Messages (`fix: Barcode-Scanner Timeout`, `hotfix: Freitag 16:59`) (fertig, `development.png`) | **kurze** Plattformen (48 px), schneller bewegt, **Branch-Kurve** (fährt eine S-Kurve, 4.9), **Merge-Plattform** (zwei Hälften laufen zusammen, 4.10) | Deadline-Imp, **Bug-Imp** (Käferflügel und Fühler) · wirft Exceptions nach unten | Synth, 145 BPM |
 | 5 | Operations | 4000–5000 m | Rechenzentrum: Serverracks, blinkende LEDs, Kabelstränge | Mix aller Typen, **Stachelplattform** (−1 Herz bei Landung) | Alle vier Verhalten als Operations-Imps, z. B. **Pager-Imp** statt Telefon-Imp | Pulsierend, 150 BPM |
 | 6 | Vertrieb | 5000–6000 m | Messestand, Umsatzkurven, Pokalvitrine | Mix aller Typen inkl. Stacheln | Alle vier als Vertriebs-Imps, z. B. **Quartalsziel-Imp** statt Deadline-Imp | Upbeat, 155 BPM |
 | 7 | Produktmanagement | 6000–7000 m | Roadmap-Wand, Post-it-Cluster, Persona-Steckbriefe | Mix aller Typen inkl. Stacheln | Alle vier als Produkt-Imps, z. B. **Feature-Request-Imp** statt Flieger-Imp | Hektisch, 160 BPM |
@@ -789,9 +789,10 @@ Eine Plattform nur für Projektmanagement: ein Kalenderblatt. Wer darauf landet,
 Eine Plattform nur für Development: Sie fährt wie ein Branch im Hintergrundbild in einer S-Kurve von einer
 Spur zur anderen und wieder zurück.
 
-- **Typ:** `PlatformKind` bekommt `'branch'`, `Platform` die Felder `fromX` und `toX` (die beiden Spuren,
-  linke Kante der Plattform) und `rise` (um wie viel px die zweite Spur höher liegt). `phase` ist wie bei der
-  Wolke die Stelle im Takt (s).
+- **Typ:** `PlatformKind` bekommt `'branch'`, `Platform` das Feld `branch = { fromX, toX, rise, color }`:
+  die beiden Spuren (linke Kante der Plattform), um wie viel px die zweite Spur höher liegt, und die
+  Branch-Farbe. `phase` ist wie bei der Wolke die Stelle im Takt (s); die Lage ist eine Funktion der Zeit
+  (`branchPoint`, `platformAt`).
 - **Takt:** Sie wartet `BRANCH_HOLD = 1,2 s` an einem **Commit-Knoten**, fährt in `BRANCH_TRAVEL = 1,4 s`
   auf ihrer Kurve zum anderen Knoten, wartet dort und fährt zurück; ein Takt dauert 5,2 s. Die Spuren liegen
   `BRANCH_SHIFT = 100–160 px` auseinander, der zweite Knoten `BRANCH_RISE = 36 px` höher. Abstand, Richtung
@@ -807,17 +808,19 @@ Spur zur anderen und wieder zurück.
   Zonen. Development bekommt dafür statt `ALL_SPECIALS` die Liste `['vanishing', 'crumbling', 'vertical',
   'short', 'branch', 'branch', 'merge', 'merge']`: Branch-Kurve und Merge-Plattform (4.10) stehen doppelt
   darin und kommen damit bei 25 % Sonderplattformen je in gut 6 % der Kettenschritte, etwas seltener als
-  der Kalender (8 %). Wie viele das pro Zone sind, wird beim Umsetzen über viele Seeds gemessen und hier
-  nachgetragen. Sie trägt immer und darf deshalb allein stehen. Der Abstand von der Stufe darunter wird um
+  der Kalender (8 %). Gemessen: Branch-Kurven in 5,9 %, Merge-Plattformen in 6,1 % der Kettenschritte
+  (über 5600 Schritte); pro Zone im Schnitt 9,5 Branch-Kurven (2 bis 21) und 10,1 Merge-Plattformen (3 bis
+  19, über 100 Seeds). Sie trägt immer und darf deshalb allein stehen. Der Abstand von der Stufe darunter wird um
   `BRANCH_RISE` kleiner, damit auch der obere Knoten erreichbar ist (wie bei der vertikalen Plattform um
   ihre Amplitude); die nächste Stufe misst von ihrem unteren Knoten (`lowestPoint`). Wie jede bewegte
   Plattform trägt sie keine Feder und kein Power-up.
 - **Darstellung:** Hinter der Plattform liegt ihre Bahn als Linie in ihrer Branch-Farbe (rot, lila oder
   grün aus dem Seed; Blau bleibt `main` vorbehalten, wie im Bild), an beiden Enden ein Commit-Kreis als
   Knoten. Die Linie ist 4 px breit, voll deckend und dunkel umrandet, damit man sie nicht für eine Linie des
-  Hintergrunds hält; das wird geprüft, sobald das Bild im Spiel ist. Die Plattform ist dunkel wie der Editor,
-  mit einer Kante in der Branch-Farbe und einem Commit-Kreis in der Mitte (`platform-branch-red.svg`,
-  `-violet`, `-green`, 68 × 14). 0,3 s bevor sie losfährt, leuchtet der Zielknoten auf.
+  Hintergrunds hält; im Spiel geprüft, sie hebt sich davon ab. Die Plattform ist eine Pille in der
+  Branch-Farbe mit dunkler Kante und einem weißen Commit-Kreis in der Mitte (`platform-branch-red.svg`,
+  `-violet`, `-green`, 68 × 14); dunkel wie der Editor ginge sie auf dem dunklen Bild unter. 0,3 s bevor sie
+  losfährt, leuchtet der Zielknoten weiß auf.
 - **Sound:** keiner. Die Linie zeigt, wohin sie fährt.
 - **Teamkollege und Claude Code (5.12, 5.15):** Ihre Sprungplanung rechnet mit der Stelle, an der die
   Plattform bei der Landung ist. Dafür liefert die Engine für jeden bewegten Typ die Lage zu einer späteren
@@ -832,9 +835,9 @@ Die zweite Plattform nur für Development: zwei Hälften in zwei Branch-Farben, 
 zusammenfinden, ein Merge.
 
 - **Typ:** `PlatformKind` bekommt `'merge'`. Eine Merge-Plattform sind zwei Plattformen, die linke und die
-  rechte Hälfte, je `MERGE_HALF = 40 px` breit. Sie teilen sich eine Mitte (`Platform.centre`) und wissen,
-  auf welcher Seite sie liegen (`Platform.side`, −1 links, +1 rechts). Für die Kollision ist jede Hälfte eine
-  eigene Plattform.
+  rechte Hälfte, je `MERGE_HALF = 40 px` breit, mit dem Feld `merge = { centre, side, partner, color,
+  paid }`: die gemeinsame Mitte, die Seite (−1 links, +1 rechts), die andere Hälfte, die Branch-Farbe der
+  linken und ob der Bonus schon gezahlt ist. Für die Kollision ist jede Hälfte eine eigene Plattform.
 - **Takt:** Zusammen bleiben sie `MERGE_HOLD = 1 s` stehen. Dann laufen sie in `MERGE_MOVE = 1,2 s` sanft
   auseinander, bis zwischen ihnen `MERGE_SPREAD = 110 px` frei sind, warten dort `MERGE_APART = 0,6 s` und
   laufen in 1,2 s wieder zusammen; ein Takt dauert 4 s, der Versatz kommt aus dem Seed. Jede Hälfte fährt
@@ -1331,7 +1334,7 @@ gemergt; am Ende der Zone zeichnet sich daraus ein Git-Graph.
 - **Darstellung:** ein Ring wie die Knoten im Hintergrund, 18 px, in einer Branch-Farbe (blau, rot, lila
   oder grün aus dem Seed; `commit-blue.svg`, `-red`, `-violet`, `-green`). Damit man ihn nicht für einen
   Knoten des Bilds hält, hat er anders als diese einen weißen Kern und einen hellen Schein und wippt wie
-  jedes Power-up; das wird geprüft, sobald das Bild im Spiel ist.
+  jedes Power-up; im Spiel geprüft, er ist von den Knoten gut zu unterscheiden.
 - **HUD:** In Development steht unter den Herzen ein Ring mit `5/30`, an der Stelle der Sterne: gemergt
   von allen 30, Release-Tags eingeschlossen.
 - **Bilanz bei 4000 m:** Was dann noch nicht eingesammelt ist, zählt als nicht gepusht, Release-Tags als
@@ -1348,8 +1351,9 @@ gemergt; am Ende der Zone zeichnet sich daraus ein Git-Graph.
 - **Game Over:** Der Screen zeigt dasselbe, auch wenn die Runde in Development endet (Stand bis dahin). Der
   Teil des Graphen für die Stücke, an denen man noch nicht vorbei war, bleibt dunkel.
 - **Ereignisse:** `{ type: 'commit', x, y, points, hash }` beim Einsammeln, `{ type: 'commitReport',
-  report }` bei 4000 m (`report = { merged, total, items }`; `items` je Stück in der Reihenfolge der Höhe:
-  Commit oder Tag, gemergt, verpasst oder noch offen).
+  report }` bei 4000 m (`report = { merged, total, tags, items }`; `items` je Stück in der Reihenfolge der
+  Höhe: Commit oder Tag, seine Farbe, gemergt, verpasst oder noch offen). Die Lage im Graphen rechnet
+  `gitGraph` in `scoreboard.ts`, für die Pause (`hud.ts`) und den Game-Over-Screen gleich.
 - **Sound:** Einsammeln: trockenes Tastatur-„Klack“ und ein heller Blip („committed“), kürzer als die
   Punkte. Bilanz: „Bericht“ wie die Ticket-Bilanz; mit allen Release-Tags danach „Release“.
 - **Tests:** genau 25 Commits und 5 Release-Tags, nur in Development außerhalb der Ränder, mindestens 10 m
@@ -1372,9 +1376,10 @@ Versionsschild wie die Tags im Hintergrund.
 - **Spawn:** fest `TAG_COUNT = 5`, eins in jedem Fünftel von 3050 m bis 3850 m, wo genau aus dem Seed
   (feste Plätze, 5.1), mindestens 30 m auseinander. Sind ein Commit und ein Tag zugleich fällig, bekommt das
   Tag die Plattform.
-- **Darstellung:** gelbes Schild mit abgerundeten Ecken und dunkler Schrift (`v4.3.1`), 40 × 18, wie die
-  Tags im Bild, aber mit einem Glanz, der alle 1,5 s darüberläuft, und wippend wie jedes Power-up
-  (`tag.svg`, die Version zeichnet `render.ts` darauf). Die Trefferbox ist so groß wie das Schild.
+- **Darstellung:** gelbes Schild mit abgerundeten Ecken und dunkler Schrift (`v4.3.1`), 60 × 18 (breit
+  genug für die Version in der Arcade-Schrift), wie die Tags im Bild, aber mit einem Glanz, der alle 1,5 s
+  darüberläuft, und wippend wie jedes Power-up (`tag.svg`, die Version zeichnet `render.ts` darauf). Die
+  Trefferbox ist so groß wie das Schild (`TAG_BOX`), für Spieler, Teamkollege und Agent.
 - **Sound:** Einsammeln: Sektkorken-„Plopp“ und ein kurzer heller Akkord. Hotfix: zwei tiefe, kratzige Töne
   wie ein gescheiterter Build.
 - **Tests:** +150 beim Einsammeln; nummeriert 1 bis 5 von unten nach oben; unten aus dem Bild −100 und genau
@@ -1393,15 +1398,26 @@ Das Power-up mit Dauer von Development: Wer **Claude Code** einsammelt, lässt e
   Einsammeln schon gehalten war, zählt nicht, sonst bräche er sofort wieder ab.
 - **Wie der Agent spielt:** mit der Wegfindung des Teamkollegen (5.12): dieselbe Sprungplanung (nur auf
   Plattformen, auf denen man stehen bleiben kann, eine bewegte dort, wo sie bei der Landung ist,
-  `platformAt`, 4.9), dasselbe Laufen und Fallenlassen über die Kante, dasselbe Zielen. Heute hängt sie am
-  Objekt des Kollegen (`buddyGoal`, `buddyJump`, `buddyFly`, `steerBuddy` in `engine.ts`); sie wird davon
-  gelöst, sodass sie für beide arbeitet. Ziele der Reihe nach:
+  `platformAt`, 4.9), dasselbe Laufen und Fallenlassen über die Kante, dasselbe Zielen. Sie ist dafür vom
+  Objekt des Kollegen gelöst: `bestLanding`, `landingOn` und `impAbove` in `engine.ts` arbeiten für beide.
+  Ziele der Reihe nach:
   1. das Power-up im Bild, das ihm am nächsten ist, sobald es ganz unter dem Score-Overlay ist;
      Release-Tags zuerst, denn verpasst kosten sie Punkte;
   2. sonst **nach oben**: die höchste Plattform, die er mit einem Sprung erreicht.
 
   Imps jagt er nicht. Er schießt aber jeden ab, der über ihm ist und höchstens 18 px neben ihm (mit der
   normalen Schussrate, `FIRE_COOLDOWN`), und springt einen platt, wenn er von oben auf ihn fällt.
+
+  Beim Umsetzen dazugekommen, damit er nirgends hängen bleibt:
+  - **Geduld:** Steht er `AGENT_PATIENCE = 1 s` auf einer Plattform, ohne ein Power-up als Ziel
+    erreichen zu können (etwa eins, an das nur eine Feder heranbringt), lässt er es für den Rest seiner
+    Zeit liegen (`Agent.ignored`) und nimmt das nächste Ziel.
+  - **Im Sprung** hält er an seiner geplanten Landung fest, solange sie noch erreichbar ist (ohne den
+    Sicherheitsabstand der Planung, sonst verlöre er sie durch die Zeitschritte); erst sonst plant er neu.
+  - **Nach unten** springt er nicht auf eine Plattform direkt unter seiner eigenen, sondern läuft zur
+    näheren Kante und lässt sich fallen.
+
+  Gemessen über 40 Seeds: In 12 s steigt er mindestens 206 m, im Mittel etwa 240 m.
 - **Unverwundbar:** Wie beim Raketenrucksack wirken Imps, Exceptions und Stacheln nicht. Danach ist die
   Figur 1 s unverwundbar (`LANDING_INVULNERABILITY`), damit die Übergabe fair ist.
 - **Sturz:** Fällt die Figur trotzdem unten aus dem Bild, kostet das nichts: Sie springt wie der
@@ -1414,22 +1430,26 @@ Das Power-up mit Dauer von Development: Wer **Claude Code** einsammelt, lässt e
 - **Darstellung:**
   - Power-up: ein kleines Terminalfenster mit `>_` und einem orangen Funken (`agent.svg`). Ein eigenes
     Motiv, nicht das Logo von Anthropic.
-  - Beim Einsammeln steigt `CLAUDE CODE` als Popup auf, darunter steht 1 s lang ein kleines Terminalfeld:
-    `Darf Claude springen?` / `> Ja, nicht mehr fragen` (die Auswahl blinkt einmal). Das Spiel läuft dabei
-    weiter.
+  - Beim Einsammeln steigt `CLAUDE CODE` als Popup auf, darüber steht 1 s lang ein kleines Terminalfeld:
+    `Darf Claude springen?`, nach 0,5 s kommt die Antwort `> Ja, nicht mehr fragen` dazu. Das Spiel läuft
+    dabei weiter.
   - Solange er läuft, steht über der Figur eine Statuszeile im Terminal-Stil, im Bild gehalten wie die
     Meeting-Blase (4.8): ein oranger Stern, der sich dreht (`✻`), ein Verb mit `…`, das alle 2 s wechselt
     (`Committing…`, `Refactoring…`, `Debugging…`, `Pondering…`, `Shipping…`), und klein
-    `(esc zum Abbrechen)`. Die Figur hat einen dünnen orangen Schein. Ob die Arcade-Schrift `✻` und `…`
-    hat, wird beim Umsetzen geprüft; sonst zeichnet `render.ts` den Stern selbst und schreibt `...`.
+    `(esc zum Abbrechen)`. Die Figur hat einen dünnen orangen Schein. Die Arcade-Schrift hat weder `✻`
+    noch `…`: `render.ts` zeichnet den Stern selbst (sechs Strahlen) und schreibt `...`.
   - Unter den Herzen läuft ein oranger Balken mit dem Terminal-Symbol ab; in den letzten
     `AGENT_WARNING = 3 s` blinken Balken und Statuszeile.
   - Am Ende steigt `FERTIG!` auf, nach einem Abbruch `ABGEBROCHEN`.
 - **Spawn:** nur in Development, **garantiert zweimal**, einmal in jeder Hälfte der Zone, ab einer Höhe aus
   dem Seed (feste Plätze, 5.1). Auch Raketenrucksack und Teamkollege sammeln es ein.
 - **Ereignisse und Sound:** `{ type: 'agent', x, y }`: schnelles Tippen und ein weiches „Pling“. Solange er
-  läuft, leises, unregelmäßiges Tippen unter der Musik. `{ type: 'agentEnd', interrupted }`: nach Ablauf
-  zwei aufsteigende Töne („Done“), nach Abbruch ein kurzer Klick.
+  läuft, leises, unregelmäßiges Tippen unter der Musik (`agentLoop`, etwa 12,5 s; es endet mit ihm, beim
+  Zonenwechsel und beim Tod und beginnt nach der Pause neu). `{ type: 'agentEnd', interrupted }`: nach
+  Ablauf ein kurzer Dreiklang („Done“), nach Abbruch ein kurzer Klick. `{ type: 'agentReturn', x }`: der
+  Sprung von unten zurück, mit dem „Boing“ der Feder. Den Abbruch meldet `GameScreen.tsx` als
+  `Input.interrupt`: ein neuer Tastendruck der Steuerung oder Esc, keine Wiederholung einer gehaltenen
+  Taste und nicht, solange das Lautstärke-Menü offen ist.
 - **Tests:** 12 s ab dem Einsammeln, ein zweites füllt auf; ohne Eingabe steigt die Höhe; der Agent holt ein
   Power-up im Bild, ein Release-Tag vor einem Commit, und schießt einen Imp über sich ab; Imps, Exceptions
   und Stacheln schaden nicht; ein Sturz kostet weder Herz noch Rückruf-Telefon; ein neuer Tastendruck oder

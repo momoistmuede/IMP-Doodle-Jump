@@ -1,7 +1,10 @@
 import { CORD_TOP, drawHandsetOnCord, HANDSET_ON_HEAD, HANDSET_SIZE, ringAngle } from './cord';
 import {
+  AGENT_DURATION,
+  AGENT_WARNING,
   BUDDY_DURATION,
   BUDDY_WARNING,
+  COMMIT_TOTAL,
   heightOf,
   JETPACK_DURATION,
   MAX_LIVES,
@@ -13,22 +16,30 @@ import {
   TOOLBOX_DURATION,
   TOOLBOX_WARNING,
   WORLD_WIDTH,
+  mergedCommits,
   type GameState,
 } from './engine';
-import { PALETTE } from './palette';
+import { GIT_COLORS, PALETTE } from './palette';
 import {
+  commitLegend,
+  COMMITS_MERGED,
   fixedLabel,
+  formatCommits,
   formatCount,
   formatMilestones,
   formatSatisfaction,
   formatScore,
+  gitGraph,
   hiScore,
   MILESTONES_REACHED,
   nextTarget,
   PROJECT_DONE,
   projectDone,
   projectProgress,
+  RELEASE_SHIPPED,
+  releaseShipped,
   roundSatisfaction,
+  tagVersion,
   TICKET_PARTS,
 } from './scoreboard';
 import type { SpriteName, Sprites } from './sprites';
@@ -40,6 +51,7 @@ import {
   ZONE_CHANGE_DIM,
   ZONE_CHANGE_SKIP_GRACE,
   zoneChangeTimeline,
+  type CommitReport,
   type MilestoneReport,
   type TicketReport,
   type ZoneChange,
@@ -94,6 +106,12 @@ const REPORT_BAR = { x: 50, y: 272, width: 300, height: 18 };
 /** On the project's progress bar a diamond marks each milestone, like the milestones of a Gantt chart. */
 const MILESTONE_DIAMOND = 5;
 /**
+ * The git graph of the commit report: main's height on the screen, how far the branches are above and
+ * below it, the distance of two commits, the size of their rings.
+ */
+const GIT_GRAPH = { y: 304, lane: 16, step: 11, ring: 4 };
+const MERGE_COLORS = ['red', 'violet', 'green'] as const;
+/**
  * The "Rückruf" phone the player holds: at the top left beside the speaker, the only free corner (the
  * score tab and NEXT fill the middle, the hearts and their lines the right).
  */
@@ -125,12 +143,15 @@ interface Popup {
   x: number;
   y: number;
   age: number;
+  /** A small line below, e.g. a commit's hash. */
+  sub?: string;
 }
 
-/** Points deducted (negative), dropping out of the score tab. */
+/** Points deducted (negative), dropping out of the score tab; `label` says why, e.g. HOTFIX. */
 interface Penalty {
   points: number;
   age: number;
+  label?: string;
 }
 
 /** Deductions this close together show as one, e.g. two priority tickets leaving the screen at once. */
@@ -244,6 +265,24 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
         hud.popups.push({ text: `+${event.points}`, x: event.x, y: event.y, age: 0 });
         hud.pulse = PULSE_SECONDS;
         break;
+      case 'commit':
+        hud.popups.push({ text: `+${event.points}`, sub: event.hash, x: event.x, y: event.y, age: 0 });
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'tag':
+        hud.popups.push({ text: `+${event.points}`, sub: tagVersion(event.number), x: event.x, y: event.y, age: 0 });
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'merged':
+        hud.popups.push(label(`MERGED +${event.points}`, event.x, event.y));
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'agent':
+        hud.popups.push(label('CLAUDE CODE', event.x, event.y));
+        break;
+      case 'agentEnd':
+        hud.popups.push(label(event.interrupted ? 'ABGEBROCHEN' : 'FERTIG!', event.x, event.y));
+        break;
       // A label rises where it happened, inside the screen.
       case 'laptop':
         hud.popups.push(label('FERNWARTUNG', event.x, event.y));
@@ -254,13 +293,15 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
       case 'buddyEnd':
         hud.popups.push(label('TSCHÜSS!', event.x, event.y));
         break;
-      case 'escalation': {
+      case 'escalation':
+      case 'hotfix': {
+        const why = event.type === 'hotfix' ? 'HOTFIX' : undefined;
         const last = hud.penalties.at(-1);
-        if (last && last.age < PENALTY_MERGE_SECONDS) {
+        if (last && last.age < PENALTY_MERGE_SECONDS && last.label === why) {
           last.points += event.points;
           last.age = 0;
         } else {
-          hud.penalties.push({ points: event.points, age: 0 });
+          hud.penalties.push({ points: event.points, age: 0, label: why });
         }
         hud.alarm = SCORE_ALARM_SECONDS;
         break;
@@ -303,7 +344,11 @@ function label(text: string, x: number, y: number): Popup {
 export function drawPopups(ctx: CanvasRenderingContext2D, hud: Hud) {
   for (const popup of hud.popups) {
     ctx.globalAlpha = 1 - popup.age / POPUP_SECONDS;
-    text(ctx, popup.text, popup.x, popup.y - (popup.age / POPUP_SECONDS) * POPUP_RISE, 16, PALETTE.yellow, 'center');
+    const y = popup.y - (popup.age / POPUP_SECONDS) * POPUP_RISE;
+    text(ctx, popup.text, popup.x, y, 16, PALETTE.yellow, 'center');
+    if (popup.sub) {
+      text(ctx, popup.sub, popup.x, y + 20, 8, PALETTE.white, 'center');
+    }
   }
   ctx.globalAlpha = 1;
 }
@@ -368,6 +413,8 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
     drawCount(ctx, 'ticket', `${state.tickets.fixed}/${TICKET_TOTAL}`, sprites, scale);
   } else if (state.phase === 'playing' && state.zone === 2 && !state.milestones.final) {
     drawCount(ctx, 'milestone', `${state.milestones.reached}/${MILESTONE_COUNT}`, sprites, scale);
+  } else if (state.phase === 'playing' && state.zone === 3 && !state.commits.final) {
+    drawCount(ctx, 'commit-blue', `${mergedCommits(state)}/${COMMIT_TOTAL}`, sprites, scale);
   }
   // Below the NEXT line, which reaches x = 320: a long seed at y = 50 would run into it.
   text(ctx, `SEED ${hud.seed}`, 392, 78, 8, PALETTE.white, 'right');
@@ -412,8 +459,9 @@ function drawCallback(ctx: CanvasRenderingContext2D, hud: Hud, sprites: Sprites,
 
 /**
  * The zone change (zoneChange.ts): the screen dims; after the hotline its customer satisfaction, after
- * Professional Service its ticket report, after Projektmanagement its milestones; then the terminal
- * opens, the command is typed and the window closes again over the start of the zone.
+ * Professional Service its ticket report, after Projektmanagement its milestones, after Development its
+ * commits; then the terminal opens, the command is typed and the window closes again over the start of
+ * the zone.
  */
 function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneChange, sprites: Sprites, scale: number) {
   const timeline = zoneChangeTimeline(change.zone, change.summary);
@@ -436,8 +484,10 @@ function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneCha
       text(ctx, `${formatCount(summary.stars.collected, summary.stars.total)} STERNE`, center, 352, 16, PALETTE.white, 'center');
     } else if (summary.kind === 'tickets') {
       drawTicketReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
-    } else {
+    } else if (summary.kind === 'milestones') {
       drawMilestoneReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
+    } else {
+      drawCommitReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
     }
   }
   ctx.globalAlpha = 1;
@@ -581,7 +631,8 @@ function drawHearts(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
 /**
  * What the current zone collects, small under the hearts (between CHEAT and SEED), as collected of all
  * so far: the rating stars of the hotline and the tickets of Professional Service of those passed
- * (collected and missed, "12/15"), the milestones of Projektmanagement of the plan ("3/10").
+ * (collected and missed, "12/15"), the milestones of Projektmanagement of the plan ("3/10"), the
+ * merged commits of Development of all ("12/30").
  */
 function drawCount(ctx: CanvasRenderingContext2D, sprite: SpriteName, value: string, sprites: Sprites, scale: number) {
   const right = 392;
@@ -595,8 +646,8 @@ function drawCount(ctx: CanvasRenderingContext2D, sprite: SpriteName, value: str
 
 /**
  * Time left of the power-ups with a duration, as bars under the hearts, one below the other, each
- * with its symbol in front: the jetpack, the toolbox, remote maintenance, the team mate. All but the
- * jetpack's blink shortly before they run out.
+ * with its symbol in front: the jetpack, the toolbox, remote maintenance, the team mate, Claude Code.
+ * All but the jetpack's blink shortly before they run out.
  */
 function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, sprites: Sprites, scale: number) {
   const timers = [
@@ -604,6 +655,7 @@ function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
     { left: state.toolbox / TOOLBOX_DURATION, color: PALETTE.blue, icon: 'toolbox' as const, blink: state.toolbox < TOOLBOX_WARNING },
     { left: state.remote / REMOTE_DURATION, color: PALETTE.teal, icon: 'laptop' as const, blink: state.remote < REMOTE_WARNING },
     { left: (state.buddy?.time ?? 0) / BUDDY_DURATION, color: PALETTE.violet, icon: 'buddy' as const, blink: (state.buddy?.time ?? 0) < BUDDY_WARNING },
+    { left: (state.agent?.time ?? 0) / AGENT_DURATION, color: PALETTE.orange, icon: 'agent' as const, blink: (state.agent?.time ?? 0) < AGENT_WARNING },
   ].filter((timer) => timer.left > 0);
   const { x } = heartPosition(0);
   const width = MAX_LIVES * HEART_SPACING - (HEART_SPACING - HEART_SIZE);
@@ -627,12 +679,13 @@ function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
   });
 }
 
-/** Deducted points drop out of the score tab in red and fade, over the HI and NEXT lines. */
+/** Deducted points drop out of the score tab in red and fade, over the HI and NEXT lines; "HOTFIX -100" says why. */
 function drawPenalties(ctx: CanvasRenderingContext2D, hud: Hud) {
   for (const penalty of hud.penalties) {
     const t = penalty.age / PENALTY_SECONDS;
     ctx.globalAlpha = Math.min(1, 3 * (1 - t));
-    text(ctx, String(penalty.points), 200, 30 + 30 * Math.sqrt(t), 16, PALETTE.red, 'center');
+    const value = penalty.label ? `${penalty.label} ${penalty.points}` : String(penalty.points);
+    text(ctx, value, 200, 30 + 30 * Math.sqrt(t), 16, PALETTE.red, 'center');
   }
   ctx.globalAlpha = 1;
 }
@@ -749,6 +802,116 @@ function drawMilestoneReport(ctx: CanvasRenderingContext2D, report: MilestoneRep
     text(ctx, PROJECT_DONE, 0, -8, 16, PALETTE.gold, 'center');
     ctx.restore();
   }
+}
+
+/**
+ * The commits after Development: "23 / 30" counts up, "COMMITS GEMERGT" below, and the round as a git
+ * graph that is drawn from the left: merged commits on branches that curve back into main, those not
+ * pushed grey on branches that break off, the release tags as yellow labels, missed ones as red
+ * "hotfix". With every release tag collected, once the graph is drawn, "RELEASE AUSGELIEFERT!" comes in
+ * below it in gold. `time` in seconds since the report appeared.
+ */
+function drawCommitReport(ctx: CanvasRenderingContext2D, report: CommitReport, zoneName: string, time: number) {
+  const center = 200;
+  const fill = clamp01((time - REPORT_DELAY) / REPORT_FILL);
+  text(ctx, zoneName, center, 136, 16, PALETTE.white, 'center');
+  text(ctx, 'GESCHAFFT!', center, 158, 16, PALETTE.white, 'center');
+  text(ctx, formatCommits({ ...report, merged: Math.round(report.merged * fill) }), center, 196, 32, PALETTE.white, 'center');
+  text(ctx, COMMITS_MERGED, center, 238, 16, PALETTE.yellow, 'center');
+  drawGitGraph(ctx, report, fill);
+  text(ctx, commitLegend(report), center, GIT_GRAPH.y + 44, 8, PALETTE.white, 'center');
+  if (releaseShipped(report) && fill === 1) {
+    // The graph is drawn: comes in big and settles, like a stamp.
+    const size = 1 + 0.6 * Math.max(0, 1 - (time - REPORT_DELAY - REPORT_FILL) / 0.25);
+    ctx.save();
+    ctx.translate(center, GIT_GRAPH.y + 74);
+    ctx.scale(size, size);
+    text(ctx, RELEASE_SHIPPED, 0, -8, 16, PALETTE.gold, 'center');
+    ctx.restore();
+  }
+}
+
+/**
+ * The git graph of the commit report (`gitGraph`), centred on the screen, drawn from the left as far as
+ * `fill` (0 to 1): main in blue, the side branches in their colours, the rings of the commits.
+ */
+function drawGitGraph(ctx: CanvasRenderingContext2D, report: CommitReport, fill: number) {
+  const { y, lane, step, ring } = GIT_GRAPH;
+  const width = (report.total - 1) * step;
+  const left = 200 - width / 2;
+  const { nodes, branches } = gitGraph(report, step);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left - step, y - 60, (width + 2 * step) * fill, 120);
+  ctx.clip();
+  ctx.lineCap = 'round';
+  const line = (color: string, draw: () => void) => {
+    ctx.beginPath();
+    draw();
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  };
+  line(GIT_COLORS.blue, () => {
+    ctx.moveTo(left - step, y);
+    ctx.lineTo(left + width + step, y);
+  });
+  let merges = 0;
+  for (const branch of branches) {
+    const from = left + branch.from;
+    const to = left + branch.to;
+    const at = y + branch.lane * lane;
+    const merged = branch.lane < 0;
+    // The merged branches take turns in the branch colours of the background picture.
+    line(merged ? GIT_COLORS[MERGE_COLORS[merges++ % MERGE_COLORS.length]] : PALETTE.grey, () => {
+      // Out of main half a step before its first commit; back into main half a step after the last,
+      // or broken off there.
+      ctx.moveTo(from - step, y);
+      ctx.bezierCurveTo(from - step / 2, y, from - step / 2, at, from, at);
+      ctx.lineTo(to, at);
+      if (merged) {
+        ctx.bezierCurveTo(to + step / 2, at, to + step / 2, y, to + step, y);
+      } else {
+        ctx.lineTo(to + step / 2, at);
+      }
+    });
+  }
+  for (const node of nodes) {
+    const x = left + node.x;
+    const at = y + node.lane * lane;
+    ctx.beginPath();
+    ctx.arc(x, at, ring, 0, Math.PI * 2);
+    ctx.fillStyle = PALETTE.night;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = node.status === 'missed' ? PALETTE.grey : node.status === 'open' ? PALETTE.greyDark : (GIT_COLORS[node.color] ?? PALETTE.white);
+    ctx.stroke();
+    if (node.tag && node.status !== 'open') {
+      const merged = node.status === 'merged';
+      drawTagLabel(ctx, merged ? tagVersion(node.number) : 'hotfix', x, merged ? at - ring - 14 : at + ring + 4, merged ? PALETTE.yellow : PALETTE.red);
+    }
+  }
+  ctx.restore();
+}
+
+/** A small label like a release tag of the git graph, with its middle at x and its top at `top`. */
+function drawTagLabel(ctx: CanvasRenderingContext2D, label: string, x: number, top: number, color: string) {
+  const width = label.length * 8 + 4;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x - width / 2, top, width, 11, 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = `8px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = color === PALETTE.yellow ? PALETTE.night : PALETTE.white;
+  ctx.fillText(label, x, top + 2);
 }
 
 /** Five stars, filled as far as the rating goes (to one decimal, as shown), e.g. 4,8: four and most of the fifth. */
