@@ -510,13 +510,14 @@ Zonenwechsel gibt es einen deutlichen Sprung.
 | 2 | Professional Service | 1000–2000 m | Metallplatten zwischen gelb-schwarzen Warnstreifen, Kritzeleien (Zahnrad, Bug, Drucker) und Sprechblasen aus dem Ticketsystem: „Störung #1023“, „In Bearbeitung …“, „Ersatzteil bestellt“ (fertig, `professional-service.png`) | **verschwindend** (trägt nur einmal), **Förderband** (zieht zur Seite, 4.7) | Telefon-Imp, **Flieger-Imp** (reitet einen Papierflieger mit Änderungswunsch) · fliegt quer durchs Bild | Reisetempo, 130 BPM |
 | 3 | Projektmanagement | 2000–3000 m | Gantt-Diagramm auf Millimeterpapier: Vorgänge von Konzept bis Go-Live als Balken mit Pfeilen, Rauten für Meilensteine, eine rot gestrichelte „Heute“-Linie (fertig, `projektmanagement.png`) | **zerbröselnd** (bricht 1 s nach Landung), **vertikal bewegt**, **Kalender** (Meeting, 3 s festsitzen, 4.8) | Flieger-Imp, **Deadline-Imp** (hält eine tickende Uhr hoch) · folgt dem Spieler langsam, 2 Treffer | Treibend, Moll, 140 BPM |
 | 4 | Development | 3000–4000 m | Git-Graph auf dunklem Grund: farbige Branches (blau, rot, lila, grün) mit Commit-Kreisen, die sich in S-Kurven abspalten und wieder zusammenlaufen, gelbe Release-Tags (`v4.2.1`) und Commit-Messages (`fix: Barcode-Scanner Timeout`, `hotfix: Freitag 16:59`) (fertig, `development.png`) | **kurze** Plattformen (48 px), schneller bewegt, **Branch-Kurve** (fährt eine S-Kurve, 4.9), **Merge-Plattform** (zwei Hälften laufen zusammen, 4.10) | Deadline-Imp, **Bug-Imp** (Käferflügel und Fühler) · wirft Exceptions nach unten | Synth, 145 BPM |
-| 5 | Operations | 4000–5000 m | Rechenzentrum: Serverracks, blinkende LEDs, Kabelstränge | Mix aller Typen, **Stachelplattform** (−1 Herz bei Landung) | Alle vier Verhalten als Operations-Imps, z. B. **Pager-Imp** statt Telefon-Imp | Pulsierend, 150 BPM |
+| 5 | Operations | 4000–5000 m | Serverrack auf dunklem Grund: Patchpanels `PP-01` bis `PP-06`, bunte Patchkabel (cyan, rot, grün, gelb, lila, weiß, orange) in Bögen, Kabelstränge an den Rackschienen links und rechts, grüne und orange LEDs über den Ports (fertig, `operations.png`) | Mix aller Typen, **Stachelplattform** (−1 Herz bei Landung, 4.4), **RAID-Plattform** (jede Landung kostet eine Festplatte, 4.11), **Kabel-Trampolin** (wirft höher, 4.12) | Alle vier Verhalten als Operations-Imps, z. B. **Pager-Imp** statt Telefon-Imp | Pulsierend, 150 BPM |
 | 6 | Vertrieb | 5000–6000 m | Messestand, Umsatzkurven, Pokalvitrine | Mix aller Typen inkl. Stacheln | Alle vier als Vertriebs-Imps, z. B. **Quartalsziel-Imp** statt Deadline-Imp | Upbeat, 155 BPM |
 | 7 | Produktmanagement | 6000–7000 m | Roadmap-Wand, Post-it-Cluster, Persona-Steckbriefe | Mix aller Typen inkl. Stacheln | Alle vier als Produkt-Imps, z. B. **Feature-Request-Imp** statt Flieger-Imp | Hektisch, 160 BPM |
 | 8 | Chefsessel | ab 7000 m (endlos) | Vorstandsetage über der Skyline, Holz und Gold. Im Hintergrund schwebt der Ledersessel, immer knapp außer Reichweite | Mix aller Typen inkl. Stacheln, dichter | Alle vier als Chef-Imps mit goldenen Hörnern, dichter | Triumphal, 165 BPM |
 
-Die Zonen 5–8 bringen außer den Stachelplattformen (4.4) keine neue Spielmechanik, sondern ein neues
-Aussehen. Schwerer werden sie über die Werte in 4.2.
+Die Zonen 5–8 bringen die Stachelplattformen (4.4), Operations dazu seine RAID-Plattform und sein
+Kabel-Trampolin (4.11, 4.12); sonst bringen die Zonen 6–8 keine neue Spielmechanik, sondern ein neues
+Aussehen. Schwerer würden sie über die Werte in 4.2.
 
 **Hintergründe zunächst als Platzhalter:** Die Motive in der Tabelle sind das Ziel für später. Bis die Bilder
 fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
@@ -527,7 +528,7 @@ fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
 | 2 | Professional Service | `#454951` Schiefergrau | Grundton der Metallplatten im Bild, das darüber liegt |
 | 3 | Projektmanagement | `#f4f6f8` Papierweiß | Grundton des Gantt-Bilds, das darüber liegt |
 | 4 | Development | `#1e1e2e` Fast-Schwarz | Dunkler Editor |
-| 5 | Operations | `#34495e` Schiefergrau | Serverraum |
+| 5 | Operations | `#111317` Rack-Schwarz | Grundton des Rack-Bilds, das darüber liegt |
 | 6 | Vertrieb | `#e8b04a` Ocker-Gold | Pokale, Umsatz |
 | 7 | Produktmanagement | `#8e7cc3` Lila | Roadmap-Wand |
 | 8 | Chefsessel | `#4a2c1a` Dunkles Holz | Vorstandsetage |
@@ -545,8 +546,8 @@ Zonenwechsel:
 
 - An der Zonengrenze pausiert das Spiel kurz für die **Terminal-Animation** (4.6); nach der Hotline zeigt
   sie zuerst die Kundenzufriedenheit (5.5), nach Professional Service die Ticket-Bilanz (5.7), nach
-  Projektmanagement die Meilensteine (5.11), nach Development die Commits (5.13). Danach geht es am Start
-  der neuen Zone weiter.
+  Projektmanagement die Meilensteine (5.11), nach Development die Commits (5.13), nach Operations die
+  Patchkabel (5.16). Danach geht es am Start der neuen Zone weiter.
 - **Der Hintergrund der neuen Zone erscheint erst nach dem Terminal:** Bis sich das Fenster schließt, bleibt
   der alte stehen, auch wenn die Grenze schon im Bild ist. Während es sich schließt (0,35 s, der Spieler
   steht dann schon am Start der neuen Zone), blenden Farbe und Bild über. Beim Spielen zeigt der
@@ -568,10 +569,13 @@ Zonenwechsel:
 
 **Vorerst ausgeschaltet:** Solange `DIFFICULTY_RISES` in `zones.ts` aus ist, wird das Spiel mit der Höhe
 nicht schwerer. Alle Zonen behalten die Werte vom Start der Hotline (Spalte 1: Abstände 40–90 px, 10 %
-bewegte Plattformen mit 90 px/s, 6 % Federn, 4 % Imps, keine Stacheln). Was eine Zone ausmacht, bleibt ihr:
-ihre Sonderplattformen mit ihrem Anteil (Zeile „Anteil Spezialplattformen“) und ihre Imp-Typen. Die
-Tests für das Ansteigen laufen nur bei eingeschaltetem Schalter; ein Test prüft den eingefrorenen Stand.
-Eingeschaltet gilt die Tabelle:
+bewegte Plattformen mit 90 px/s, 6 % Federn, 4 % Imps). Was eine Zone ausmacht, bleibt ihr:
+ihre Sonderplattformen mit ihrem Anteil (Zeile „Anteil Spezialplattformen“) und ihre Imp-Typen. Dazu gehören
+ab Operations auch die **Stachelplattformen**, aber nur mit dem Anteil vom Start von Operations (30 % der
+Köder) und in den Zonen 6–8 nicht mehr: Sie ersetzen dort einen Teil der brechenden Köder, die ohnehin da
+sind, und liegen nach den Fairness-Regeln aus 4.4 nie im Weg. So gibt es Stacheln, ohne dass das Spiel
+schwerer wird. Die Tests für das Ansteigen laufen nur bei eingeschaltetem Schalter; ein Test prüft den
+eingefrorenen Stand (mit den Stacheln ab Operations). Eingeschaltet gilt die Tabelle:
 
 Heute rechnet `difficulty()` eine Zahl von 0 bis 1 aus der Höhe. Künftig liefert eine Tabelle
 `ZONES` pro Zone die Parameter, innerhalb der Zone wird zwischen Anfangs- und Endwert interpoliert.
@@ -599,12 +603,12 @@ Meter schneller zählen sollen, z. B. 5 px = 1 m statt 10 px.
 
 Feste Regel, damit das Spiel immer schaffbar bleibt: Die „Kette“ aus erreichbaren Plattformen hält immer
 `MAX_GAP` (170 px) ein, auch an der Obergrenze. Brechende Plattformen und Stachelplattformen bleiben
-reine Köder. Verschwindende
-und zerbröselnde Plattformen dürfen Teil der Kette sein, aber nie allein: Neben jeder steht auf derselben
+reine Köder. Verschwindende,
+zerbröselnde und RAID-Plattformen (4.11) dürfen Teil der Kette sein, aber nie allein: Neben jeder steht auf derselben
 Höhe eine normale Plattform als zweiter Weg. Sonst wäre die Kette nach dem Benutzen unterbrochen, und wer
 darunter zurückfällt, käme trotz übriger Herzen nie wieder nach oben. Die bestehenden
 Erreichbarkeits-Tests in `engine.test.ts` werden pro Zone und an der Obergrenze ausgeführt, einer davon
-ohne die verschwindenden und zerbröselnden Plattformen.
+ohne die verschwindenden, zerbröselnden und RAID-Plattformen.
 
 ### 4.3 Monster: Imps
 
@@ -654,10 +658,14 @@ werden als eigene Liste `enemyBullets` geführt.
 ### 4.4 Stachelplattformen
 
 Ab Zone 5 (Operations) gibt es Plattformen mit Stacheln auf der Oberseite. Wer darauf landet, verliert ein
-Herz. Sie machen die schweren Zonen gefährlicher, ohne neue Monster zu brauchen.
+Herz. Sie machen die schweren Zonen gefährlicher, ohne neue Monster zu brauchen. Auch bei eingefrorener
+Schwierigkeit (4.2) gibt es sie, mit 30 % der Köder wie am Start von Operations (bezogen auf die übliche
+Köderchance von 25 %): gemessen im Schnitt etwa 3 Stachelplattformen pro Durchgang durch Operations (0 bis
+8, über 400 Seeds). Operations hat mehr Köder (5.9), aber nur mehr braune: Die Stacheln bleiben pro
+Kettenschritt gleich häufig (3,1 mit der üblichen Köderchance, 3,3 mit der von Operations).
 
 - **Typ:** `PlatformKind` bekommt `'spiked'`. Stachelplattformen bewegen sich nicht und haben keine Feder.
-- **Landung von oben:** −1 Herz wie bei Monsterkontakt (3.1), Sound „Pieks“. Der Spieler springt normal ab
+- **Landung von oben:** −1 Herz wie bei Monsterkontakt (3.1), Sound „Pieks“; eine USV (5.18) fängt das ab. Der Spieler springt normal ab
   (`JUMP_VELOCITY`), bleibt also nicht auf den Stacheln hängen, und ist 2 s unverwundbar. Landet er in
   dieser Zeit erneut auf Stacheln, ist das ein normaler Sprung ohne Schaden.
 - **Von unten und von der Seite** sind sie harmlos. Man springt hindurch wie bei jeder Plattform.
@@ -673,8 +681,8 @@ Herz. Sie machen die schweren Zonen gefährlicher, ohne neue Monster zu brauchen
   Dreiecke (`#e63946`, 6 px hoch) auf der Oberseite. Die Stacheln zählen nicht zur Trefferbox, geprüft
   wird wie bei jeder Plattform die Oberkante.
 - **Tests:** Landung auf Stacheln kostet ein Herz und löst einen Sprung aus, unverwundbar kostet sie nichts,
-  von unten passiert nichts. Für jede Zone und an der Obergrenze: keine Stachelplattform in der Kette und
-  keine horizontale Überlappung mit ihren Kettennachbarn.
+  von unten passiert nichts. Für die Zonen 5–8 (auch beim eingefrorenen Stand): keine Stachelplattform in
+  der Kette und keine horizontale Überlappung mit ihren Kettennachbarn; vor Operations keine.
 
 ### 4.5 „Bitte warten“-Wolke (Hotline)
 
@@ -716,6 +724,9 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
    „Projekt abgeschlossen“). **Nur nach Development: Commits** (3,5 s): `DEVELOPMENT` / `GESCHAFFT!`,
    `23 / 30` zählt hoch, darunter `COMMITS GEMERGT` und ein Git-Graph, der sich zeichnet (siehe 5.13,
    Sound „Bericht“); mit allen fünf Release-Tags danach `RELEASE AUSGELIEFERT!` in Gold (Sound „Release“).
+   **Nur nach Operations: Patchkabel** (3,5 s): `OPERATIONS` / `GESCHAFFT!`, `27 / 30` zählt hoch, darunter
+   `PORTS GEPATCHT` und das Patchpanel `PP-07` mit Kupfer-Ports und Uplink-Block, dessen Ports sich füllen
+   (siehe 5.16, Sound „Bericht“); mit allen fünf Uplinks danach `SLA ERFÜLLT!` in Gold (Sound „SLA“).
    Ohne ein Sammelstück, an dem man vorbeigekommen ist, entfällt die Stufe.
 3. **Terminal öffnet sich** (0,35 s): ein dunkles Fenster mit Titelleiste (drei Punkte, Titel
    `<name>@jump:~`) wächst aus der Bildmitte.
@@ -733,7 +744,7 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
    nächste Stufe ist also erreichbar. Mit Raketenrucksack fliegt er von dort weiter, ebenso im Cheat-Modus.
 7. Danach Zonenbanner, Fanfare und Musik der neuen Zone (Ereignis `zoneEnter`).
 
-Ohne Bilanz dauert die Pause etwa 3–4 s, nach der Hotline, Professional Service, Projektmanagement und Development etwa 6–7 s. **Leertaste** oder **Enter**
+Ohne Bilanz dauert die Pause etwa 3–4 s, nach der Hotline, Professional Service, Projektmanagement, Development und Operations etwa 6–7 s. **Leertaste** oder **Enter**
 überspringen sie (erst nach 0,5 s, damit ein Sprung an der Grenze nicht aus Versehen überspringt) und gehen
 direkt zum Schließen des Fensters; übersprungene Tasten klicken nicht.
 
@@ -866,6 +877,74 @@ zusammenfinden, ein Merge.
   den Spieler mit; der Bonus kommt genau einmal pro Merge-Plattform und nur, wenn der Spieler beim
   Zusammenstoßen darauf steht; auseinander ganz im Bild; nur in Development; die Kette bleibt kletterbar.
 
+### 4.11 RAID-Plattform (Operations)
+
+Eine Plattform nur für Operations: drei Festplatten nebeneinander, ein RAID. Es hält einiges aus, aber jede
+Landung kostet eine Platte.
+
+- **Typ:** `PlatformKind` bekommt `'raid'`, `Platform` das Feld `raid = { left, from, to, critical, failed }`:
+  die linke Kante der ersten Platte, die noch vorhandenen Platten von `from` bis `to` (0 bis 3), ob die
+  letzte kritisch ist, und die ausgefallenen (welche, wann). `RAID_DISKS = 3` Platten zu je
+  `RAID_DISK = 30 px`, zusammen 90 px.
+- **Jede Landung kostet eine Platte:** Landet jemand (Spieler oder Teamkollege), fällt die Platte aus, die
+  am weitesten von der Mitte seiner Füße entfernt ist, also immer eine am Rand. Die Plattform wird um 30 px
+  schmaler, die Platte fällt drehend heraus und verblasst (Ereignis `diskFail`). Wer auf der linken Seite
+  landet, verliert die rechte Platte und steht weiter sicher.
+- **Die letzte Platte** trägt die Landung noch, wird aber **kritisch** (rote LED blinkt). Springt man von ihr
+  ab, fällt sie wie eine gebrochene Plattform (`diskFail`). Wer stehen bleibt, steht sicher; auf und ab
+  hüpfen (Sprungtaste halten) verbraucht sie dagegen schnell. Eine RAID-Plattform trägt so drei Landungen.
+- **Werkzeugkoffer (5.9):** Mit laufendem Koffer fällt keine Platte aus. Fehlen welche, setzt die Landung
+  neue ein (Hot Swap): alle drei Platten wieder da, nicht mehr kritisch, `REPAIR_BONUS = +25` mit Popup
+  `REBUILD +25` (Ereignis `rebuild`). Eine beschädigte RAID-Plattform hat dann wie eine brechende den gelben
+  Rahmen „reparierbar“.
+- **Erzeugung:** eine Sonderplattform der Kette nur für Operations. Operations bekommt dafür statt
+  `ALL_SPECIALS` die Liste `['vanishing', 'crumbling', 'vertical', 'short', 'trampoline', 'trampoline',
+  'raid', 'raid']`: RAID-Plattform und Kabel-Trampolin (4.12) stehen doppelt darin, wie Branch-Kurve und
+  Merge-Plattform in Development. Gemessen: pro Durchgang durch Operations im Schnitt 10,1
+  RAID-Plattformen (3 bis 17, über 100 Seeds). Weil sie verbraucht wird, steht sie **nie allein**: Wie
+  neben einer verschwindenden steht auf derselben Höhe eine normale Plattform als zweiter Weg (4.2). Sie
+  bewegt sich nicht und trägt keine Feder und kein Power-up.
+- **Darstellung:** gezeichnet (`render.ts`), kein Sprite, damit sie mit jeder Platte schmaler werden kann:
+  je Platte ein hellgrauer Einschub mit dunkler Kontur, ein schwarzer Laufwerksschacht mit Lüftungsschlitzen
+  und eine Aktivitäts-LED, die grün flackert, jede in ihrem Rhythmus. Hell, damit sie sich vom fast
+  schwarzen Rack abhebt.
+- **Teamkollege und Claude Code (5.12, 5.15):** Sie lösen sie aus wie der Spieler. Für ein Power-up direkt
+  über ihnen springen sie von einer RAID-Plattform nicht senkrecht hoch und zurück (wie von einer
+  verschwindenden): Jede Rücklandung kostete eine Platte.
+- **Sound:** Platte fällt aus: „Klonk“ und ein Ton, der wie eine anhaltende Festplatte nach unten läuft.
+  Rebuild: Einschub-Klick, die Platte läuft hoch, zwei helle Töne („synchron“).
+- **Tests:** Jede Landung kostet die Platte am anderen Rand, die Plattform wird schmaler; die letzte trägt,
+  wird kritisch und fällt beim Absprung; mit Koffer kommt keine Platte weg, eine beschädigte wird bei der
+  Landung wieder ganz (+25, einmal); nur in Operations; nie ohne zweiten Weg, die Kette bleibt ohne sie
+  kletterbar.
+
+### 4.12 Kabel-Trampolin (Operations)
+
+Die zweite Plattform nur für Operations: ein Patchkabel, zwischen zwei Steckern gespannt. Es gibt unter den
+Füßen nach und wirft höher.
+
+- **Typ:** `PlatformKind` bekommt `'trampoline'`, `Platform` das Feld `cable = { color, twang }`: die
+  Kabelfarbe (eine der Kabelfarben des Hintergrunds aus dem Seed) und wann zuletzt jemand gelandet oder
+  abgesprungen ist (für das Schwingen). `TRAMPOLINE_WIDTH = 104 px`, breiter als eine normale Plattform.
+- **Wirft höher:** Wer von ihm abspringt (aus dem Stand oder mit gehaltener Sprungtaste gleich bei der
+  Landung), springt mit `TRAMPOLINE_VELOCITY = 1150` statt `JUMP_VELOCITY = 920`: etwa 367 px hoch statt
+  235 px, gut anderthalbmal so hoch, aber weniger als die Feder (625 px). Anders als die Feder wirft es nicht
+  von selbst: Man kann darauf stehen und den Absprung abpassen. Ereignis `trampoline` statt `jump`.
+- **Erzeugung:** eine Sonderplattform der Kette (Liste und Anteil in 4.11), gemessen im Schnitt 9,7 pro
+  Durchgang durch Operations (4 bis 17, über 100 Seeds). Es trägt immer und darf deshalb allein stehen.
+  Es bewegt sich nicht und trägt keine Feder und kein Power-up. Für die Kette rechnet es wie eine normale
+  Plattform (der höhere Sprung ist ein Bonus, kein Muss).
+- **Darstellung:** gezeichnet (`render.ts`): links und rechts ein Stecker in der Kabelfarbe mit hellen
+  Kontakten und grüner Link-LED, dazwischen das Kabel (4 px, dunkel umrandet, mit Glanzlinie), das leicht
+  durchhängt. Wo jemand steht, hängt es etwas tiefer durch; nach einer Landung oder einem Absprung schwingt
+  es gedämpft nach (`swing` 7 px, in etwa 0,6 s ausgeklungen).
+- **Teamkollege und Claude Code (5.12, 5.15):** Sie springen von ihm ebenfalls höher (der Teamkollege nie
+  höher als bis unter das Score-Overlay); Claude Code plant den Sprung mit dieser Geschwindigkeit.
+- **Sound:** „Twang“: ein gezupfter Ton, der nach oben zieht, beim Absprung.
+- **Tests:** trägt; Absprung aus dem Stand und mit gehaltener Taste mit `TRAMPOLINE_VELOCITY`, gut
+  anderthalbmal so hoch wie ein normaler Sprung, Ereignis `trampoline`; die Landung lässt es schwingen; nur
+  in Operations.
+
 ## 5. Power-ups
 
 ### 5.1 Allgemeines Konzept
@@ -875,21 +954,21 @@ durch Berührung. Es gibt zwei Arten:
 
 | Art | Wirkung | Power-ups |
 |---|---|---|
-| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 5), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement), Commit und Release-Tag (5.13, 5.14, nur Development) |
+| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 6), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement), Commit und Release-Tag (5.13, 5.14, nur Development), Patchkabel und Glasfaser-Uplink (5.16, 5.17, nur Operations) |
 | Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service), Teamkollege (5.12, nur Projektmanagement), Claude Code (5.15, nur Development); später weitere (siehe Abschnitt 9) |
-| Auf Vorrat | Wirkt beim nächsten passenden Ereignis, bis dahin als Symbol im HUD | Rückruf-Telefon (5.6) |
+| Auf Vorrat | Wirkt beim nächsten passenden Ereignis, bis dahin als Symbol im HUD | Rückruf-Telefon (5.6), USV (5.18, nur Operations) |
 
 Datenmodell:
 
 ```ts
-export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy' | 'agent' | 'tag' | 'commit';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy' | 'agent' | 'tag' | 'commit' | 'ups' | 'uplink' | 'cable';
 
 export interface PowerUp {
   id: number;
   kind: PowerUpKind;
   x: number;
   y: number;
-  /** Motiv aus der Zone, in der das Power-up entstanden ist (nur 'points'). */
+  /** Motiv aus der Zone, in der das Power-up entstanden ist ('points'); Farbe eines Commits oder Patchkabels. */
   skin?: string;
   /** Vom Raketenrucksack angezogen: fliegt zur Figur (5.4). */
   pulled?: boolean;
@@ -901,6 +980,8 @@ export interface PowerUp {
   tag?: number;
   /** Kurz-Hash des Commits, 7 Zeichen aus dem Seed (5.13). */
   hash?: string;
+  /** Port des Patchkabels, z. B. "PP-03:12", aus dem Seed (5.16). */
+  port?: string;
 }
 ```
 
@@ -908,33 +989,35 @@ Erzeugt werden Power-ups in `generatePlatforms`, eingesammelt in einer neuen Fun
 `collectPowerUps(state)`. Jeder neue Typ braucht nur einen Eintrag in einer Tabelle (Größe, Spawn-Chance,
 Mindestabstand, Wirkung, Ereignis für den Sound), keine Änderung an der Spielschleife. Pro Kettenplattform
 entsteht höchstens ein Power-up. Die Prüfung läuft in der Reihenfolge Raketenrucksack, Herz,
-Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, Claude Code, Release-Tag, Commit, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
+Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, Claude Code, Release-Tag, Commit, USV, Glasfaser-Uplink, Patchkabel, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
 
 **Feste Plätze:** Alles außer Herz, Raketenrucksack und Punkten kommt nicht per Zufall, sondern garantiert
 in fester Zahl (`FIXED_SPAWNS`): in der Hotline das Telefon dreimal und `STAR_COUNT = 15` Sterne, in
 Professional Service der Laptop zweimal, `TICKET_COUNT = 25` Tickets und `PRIO_COUNT = 5` Prio-Tickets, in
 Projektmanagement 10 Meilensteine und die Ressource zweimal, in Development `COMMIT_COUNT = 25` Commits,
-`TAG_COUNT = 5` Release-Tags und Claude Code zweimal, in Operations der Koffer zweimal. So steht
-die Gesamtzahl der Sammelstücke schon am Anfang fest, und das HUD zählt `3/15`, `5/30`, `3/10`, `5/30`. Die Zone
+`TAG_COUNT = 5` Release-Tags und Claude Code zweimal, in Operations der Koffer und die USV zweimal,
+`CABLE_COUNT = 25` Patchkabel und `UPLINK_COUNT = 5` Glasfaser-Uplinks. So steht
+die Gesamtzahl der Sammelstücke schon am Anfang fest, und das HUD zählt `3/15`, `5/30`, `3/10`, `5/30`, `5/30`. Die Zone
 (von `start` bis `span`) wird dafür in so viele gleich große Teile geteilt; in jedem wird es ab einer Höhe
 aus dem Seed fällig (`fixedHeights`, mit eigenem Zufallsstrom) und liegt dann auf der nächsten
 Kettenplattform, die ein Power-up tragen kann (auch die normale Plattform, die als zweiter Weg neben einer einmaligen liegt,
-4.2). Bis zum Ende seines Teils bleiben dafür 150 m Luft (`slack`; Sterne 20 m, Tickets und Commits 10 m, Prio-Tickets,
-Meilensteine und Release-Tags 30 m), und die 50 m an den Zonengrenzen bleiben frei. Die Teile der Sterne, Tickets, Commits und Release-Tags
-reichen von 50 m bis 850 m der Zone, die der Meilensteine von 0 bis 850 m (der Projektplan): So hat auch
+4.2). Bis zum Ende seines Teils bleiben dafür 150 m Luft (`slack`; Sterne 20 m, Tickets, Commits und Patchkabel 10 m, Prio-Tickets,
+Meilensteine, Release-Tags und Uplinks 30 m), und die 50 m an den Zonengrenzen bleiben frei. Die Teile der Sterne, Tickets, Commits, Release-Tags,
+Patchkabel und Uplinks reichen von 50 m bis 850 m der Zone, die der Meilensteine von 0 bis 850 m (der Projektplan): So hat auch
 ein spätes letztes Stück noch Platz vor dem Rand. Fällig ist eins, solange weniger gelegt sind, als bis zu
 dieser Höhe fällig waren (`powerUpsPlaced` zählt mit): Kommt eins spät, weil keine passende Plattform kam,
 verschluckt es nicht das nächste. Gleicher Seed, gleiche Plätze; auch der Weg zurück nach einem Sturz
 erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Schwierigkeit
 (`DIFFICULTY_RISES`), wo oben in der Zone weniger stehende Plattformen sind; das späteste Ticket lag dort
-42 m vor dem Rand. Die Tests prüfen 30 Seeds (alle Typen) und 200 Seeds (Sterne, Tickets, Meilensteine).
+42 m vor dem Rand. Die Tests prüfen 30 Seeds (alle Typen) und 200 Seeds (Sterne, Tickets, Meilensteine,
+Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
 
 Übersicht (Startwerte). In den 50 m unter und über jeder Zonengrenze entsteht keins (4.1):
 
 | Power-up | Wirkung | Chance pro Kettenplattform | Mindestabstand | Ab Höhe |
 |---|---|---|---|---|
 | Herz | +1 Herz, bei vollen Leben +100 Punkte | 0,5–3 % (siehe 5.2) | 80 m | 0 m |
-| Punkte | +200 Punkte | 2 % | 30 m | 4000 m (ab Zone 5) |
+| Punkte | +200 Punkte | 2 % | 30 m | 5000 m (ab Zone 6) |
 | Raketenrucksack | 3 s Flug nach oben | 0,4 % | 500 m | 300 m |
 | Rückruf-Telefon | Extra-Leben für einen Sturz (5.6); man trägt höchstens zwei, jedes weitere: +100 Punkte | fest dreimal, ab einer Höhe aus dem Seed | 150 m | 0 m, nur bis 1000 m |
 | Stern | +50 Punkte, ein zufriedener Kunde (5.5) | fest 15-mal, ab einer Höhe aus dem Seed | 20 m | 50 m, nur bis 850 m (spät bis 950 m) |
@@ -947,6 +1030,9 @@ erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Sc
 | Commit | +50 Punkte, ein gemergter Commit (5.13) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 3050 m, nur bis 3850 m (spät bis 3950 m) |
 | Release-Tag | +150 Punkte, ein Release; verpasst −100 (5.14) | fest fünfmal, ab einer Höhe aus dem Seed | 30 m | 3050 m, nur bis 3850 m (spät bis 3950 m) |
 | Claude Code | 12 s Agent-Modus: die Figur spielt sich selbst, abbrechbar (5.15) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 3000 m, nur bis 4000 m |
+| USV | Überbrückt den nächsten Treffer (Imp, Exception, Stacheln) (5.18); man hält höchstens zwei, jede weitere: +100 Punkte | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 4000 m, nur bis 5000 m |
+| Glasfaser-Uplink | +150 Punkte, ein gepatchter Uplink-Port; verpasst −100 (5.17) | fest fünfmal, ab einer Höhe aus dem Seed | 30 m | 4050 m, nur bis 4850 m (spät bis 4950 m) |
+| Patchkabel | +50 Punkte, ein gepatchter Port (5.16) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 4050 m, nur bis 4850 m (spät bis 4950 m) |
 
 ### 5.2 Herz
 
@@ -972,12 +1058,14 @@ erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Sc
   allen Zonen gleich und steht als Startwert im Eintrag `points` der Power-up-Tabelle.
 - Spawn: 2 % pro Kettenplattform, mindestens 30 m Abstand zum letzten Punkte-Power-up. Es ist damit das
   häufigste Power-up und belohnt Spieler, die nicht nur stur nach oben springen.
-- **Erst ab Zone 5.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
+- **Erst ab Zone 6.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
   Stelle steht dort das Rückruf-Telefon (5.6). In Professional Service auch nicht (keinen Kreis mit der
   „2“): Dort sammelt man Tickets (5.7, 5.8), und der Remote-Laptop (5.10) ist das Fundstück der Zone. In
   Projektmanagement ebenso wenig (keinen Kreis mit der „3“): Dort sind es Meilensteine (5.11) und die
   Ressource (5.12). In Development auch nicht (keinen Kreis mit der „4“, der grüne Build entfällt): Dort
-  sammelt man Commits und Release-Tags (5.13, 5.14), und Claude Code (5.15) ist das Fundstück der Zone.
+  sammelt man Commits und Release-Tags (5.13, 5.14), und Claude Code (5.15) ist das Fundstück der Zone. In
+  Operations auch nicht (keine Uptime-LED, kein Kreis mit der „5“): Dort sind es Patchkabel und
+  Glasfaser-Uplinks (5.16, 5.17), dazu Werkzeugkoffer und USV (5.9, 5.18).
 - **Jede Zone hat ein eigenes Motiv.** Es hängt wie beim Monster (4.3) an der Zone, in der das Power-up
   entsteht (`skin` aus `ZONES`). Die Wirkung ist überall gleich.
 - **Zunächst nur Platzhalter:** ein Kreis mit 24 Weltpixeln Durchmesser in der Platzhalterfarbe der Zone,
@@ -991,7 +1079,7 @@ erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Sc
   | 2 | Professional Service | – (stattdessen Tickets und Remote-Laptop, 5.7–5.10) | – | – |
   | 3 | Projektmanagement | – (stattdessen Meilensteine und Ressource, 5.11, 5.12) | – | – |
   | 4 | Development | – (stattdessen Commits, Release-Tags und Claude Code, 5.13–5.15) | – | – |
-  | 5 | Operations | Status-LED „99,9 % Uptime“ | `uptime` | `#f1c40f` Gelb |
+  | 5 | Operations | – (stattdessen Patchkabel, Glasfaser-Uplinks und USV, 5.16–5.18) | – | – |
   | 6 | Vertrieb | Unterschriebener Vertrag mit Münze | `contract` | `#1d3557` Marineblau |
   | 7 | Produktmanagement | Glühbirne (gute Idee) | `idea` | `#fefae0` Cremeweiß |
   | 8 | Chefsessel | Bonus-Scheck | `bonus-check` | `#ffd700` Gold |
@@ -999,7 +1087,7 @@ erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Sc
   Die Platzhalterfarben heben sich vom Platzhalter-Hintergrund der jeweiligen Zone (4.1) ab. Beim
   Festlegen der Palette („Name und Stil“) werden sie wie die Hintergrundfarben auf die nächste
   Palettenfarbe gesetzt.
-- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service, Projektmanagement und Development haben keine.
+- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service, Projektmanagement, Development und Operations haben keine.
 
 ### 5.4 Raketenrucksack
 
@@ -1139,8 +1227,9 @@ Ein seltenes, dringendes Ticket: ein rotes Ticket mit gelbem Warndreieck, das ro
 - **Wirkung:** +150 Punkte (`PRIO_BONUS`) und eine behobene Störung, Sound „Prio“ (Stempel und heller Lauf).
 - **Verpasst:** Verschwindet es unten aus dem Bild, **eskaliert** es: −100 Punkte (`PRIO_PENALTY`) vom
   `bonus`, Ereignis `escalation`, Sound „Eskalation“ (fallender Zweiton-Alarm). Der Score-Reiter wird kurz
-  rot und wackelt (0,6 s), aus ihm fällt rot `-100` über die gedimmten Zeilen `HI` und `NEXT`. Eskalieren
-  mehrere im selben Moment, steht dort die Summe (`-200`). Der Score sinkt nie unter 0. Holt der Cheat-Modus
+  rot und wackelt (0,6 s), aus ihm fällt rot `ESKALIERT -100` über die gedimmten Zeilen `HI` und `NEXT`
+  (wie `HOTFIX -100` und `UPLINK DOWN -100`: jeder Abzug sagt, wofür er ist). Eskalieren mehrere im selben
+  Moment, steht dort die Summe (`ESKALIERT -200`); Abzüge verschiedener Art fallen getrennt. Der Score sinkt nie unter 0. Holt der Cheat-Modus
   das Ticket zurück, gibt es die Punkte zurück.
 - Fällt der Score durch den Abzug hinter einen Platz der Top 10 zurück, zeigt `NEXT` wieder diesen Platz;
   das gilt nicht als Überholen (kein „Ding-Ding“).
@@ -1161,7 +1250,14 @@ Das Power-up mit Dauer von Operations: Mit dem Koffer repariert man, was sonst w
   landet, **repariert**: Sie wird zu `'repaired'`, trägt sofort und für den Rest der Runde, auch nach dem
   Koffer, und bringt `REPAIR_BONUS = 25` Punkte (Score-Popup, Sound „Reparatur“). Danach brechen braune
   Plattformen wieder. Ein zweiter Koffer füllt die Zeit wieder auf 20 s. Brechende Plattformen gibt es in
-  jeder Zone als Köder zwischen den Kettenstufen; repariert werden sie zur zusätzlichen Stufe.
+  jeder Zone als Köder zwischen den Kettenstufen; repariert werden sie zur zusätzlichen Stufe. Eine
+  RAID-Plattform verliert mit Koffer keine Platte, und eine beschädigte wird bei der Landung wieder ganz
+  (`REBUILD +25`, 4.11).
+- **Mehr zu reparieren:** Operations hat deutlich mehr braune Plattformen als die anderen Zonen
+  (`Zone.decoyChance = 60 %` statt `DECOY_CHANCE = 25 %` der Kettenschritte mit Platz für einen Köder):
+  gemessen im Schnitt 51 statt 20 pro Durchgang (39 bis 65, über 100 Seeds). Die Stacheln werden dadurch
+  nicht mehr (4.4): Ihr Anteil an den Ködern sinkt im selben Maß. Ohne Koffer sind es Fallen wie überall,
+  mit Koffer viele Gelegenheiten für +25.
 - **Spawn:** nur in Operations (4000–5000 m), und zwar **garantiert zweimal**: einmal in jeder Hälfte der
   Zone, ab einer Höhe aus dem Seed (feste Plätze, 5.1: 4050–4350 m und 4500–4800 m). Auch der
   Raketenrucksack sammelt ihn ein (5.4). Läuft er beim Zonenwechsel noch, gilt er in der
@@ -1475,6 +1571,115 @@ Das Power-up mit Dauer von Development: Wer **Claude Code** einsammelt, lässt e
   und 1 s Unverwundbarkeit; nur in Development, genau zwei, eins pro Hälfte; der Teamkollege spielt mit der
   gelösten Wegfindung wie bisher (seine Tests bleiben grün).
 
+### 5.16 Patchkabel (Operations)
+
+Das Sammelstück von Operations, wie Sterne, Tickets, Meilensteine und Commits. Jedes eingesammelte Kabel
+patcht einen Port; am Ende der Zone füllt sich daraus ein Patchpanel.
+
+- **Wirkung:** `CABLE_BONUS = +50` mit Popup, darunter klein der Port, in den es gehört (`PP-03:12`,
+  `PowerUp.port`: eins der sechs Panels des Hintergrunds, Port 1 bis 24, aus dem Seed), wie der Hash beim
+  Commit.
+- **Verpasst:** Ein Kabel, das unten aus dem Bild verschwindet, lässt seinen Port **offen**. Es kostet
+  nichts. `state.cables` führt jedes Kabel und jeden Uplink (5.17) in der Reihenfolge, in der er liegt:
+  gepatcht, verpasst oder noch offen; im Cheat-Modus zurückgeholte gelten wieder als offen.
+- **Spawn:** nur in Operations, fest `CABLE_COUNT = 25`, dazu die 5 Glasfaser-Uplinks, zusammen
+  `CABLE_TOTAL = 30`: eins in jedem Fünfundzwanzigstel von 4050 m bis 4850 m, wo genau aus dem Seed (feste
+  Plätze, 5.1), mindestens 10 m auseinander. Port und Farbe kommen aus einem eigenen Zufallsstrom
+  (`cablePort`), gleicher Seed, gleiche Ports. Auch Raketenrucksack, Teamkollege und Claude Code sammeln
+  sie ein.
+- **Darstellung:** ein RJ45-Stecker nach oben (durchsichtiges Gehäuse, goldene Kontakte), darunter der
+  Knickschutz in der Kabelfarbe und ein Stück Kabel, das herunterhängt, mit einem Schein in seiner Farbe
+  (`cable-blue.svg`, `-red`, `-green`, `-yellow`, `-violet`, `-white`, 24 × 24). Die sechs Farben sind die
+  der Kabel im Hintergrund (`PATCH_COLORS`). Das hängende Kabel und das Wippen unterscheiden es von den
+  Ports und Steckern des Bilds.
+- **HUD:** In Operations steht unter den Herzen ein Stecker mit `5/30`, an der Stelle der Sterne:
+  gepatcht von allen 30, Uplinks eingeschlossen.
+- **Bilanz bei 5000 m:** Was dann noch nicht eingesammelt ist, bleibt offen, Uplinks bleiben down (mit
+  Abzug, 5.17); danach ist der Stand fest (`final`). Die Pause (4.6) zeigt `OPERATIONS` / `GESCHAFFT!`,
+  `27 / 30` (zählt hoch) und `PORTS GEPATCHT`, darunter das Patchpanel **`PP-07`** im Stil der Panels im
+  Hintergrund: dunkle Blende mit Schrauben an den Ohren, wie ein echtes Panel mit zwei Modulen. Links die
+  **25 Kupfer-Ports** in zwei Reihen (13 und 12, `PANEL_COLUMNS`), rechts hinter einer Fuge der
+  **Uplink-Block** mit Überschrift `UPLINK` in Orange: 5 LC-Duplex-Ports (türkis, je zwei Öffnungen), 3 oben
+  und 2 mittig darunter (`UPLINK_COLUMNS`). Jeder Block in der Reihenfolge, in der seine Stücke lagen. In
+  1,2 s füllen sie sich in der Reihenfolge, in der die Stücke lagen: ein gepatchter Kupfer-Port mit dem
+  Stecker in seiner Farbe, einem herunterhängenden Kabelstück und grüner LED darüber; ein gepatchter Uplink
+  mit zwei hellen LC-Steckern, orangem Schein und hängender oranger Faser; ein offener Port bleibt leer, mit
+  roter LED. Darunter die Legende, erst Kupfer, dann Uplinks: `23 GEPATCHT · 2 OFFEN · 4/5 UPLINKS`. Mit
+  allen fünf Uplinks kommt danach in Gold `SLA ERFÜLLT!` und setzt sich wie ein Stempel (wie
+  `RELEASE AUSGELIEFERT!`, 5.13).
+- **Game Over:** Der Screen zeigt dasselbe Panel als Grafik, auch wenn die Runde in Operations endet (Stand
+  bis dahin; Ports, an denen man noch nicht vorbei war, bleiben leer).
+- **Ereignisse:** `{ type: 'cable', x, y, points, port }` beim Einsammeln, `{ type: 'cableReport', report }`
+  bei 5000 m (`report = { patched, total, uplinks, items }`; `items` je Stück in der Reihenfolge der Höhe:
+  Kupferkabel oder Uplink, seine Farbe, gepatcht, verpasst oder offen). Die Lage im Panel rechnet
+  `patchPanel` in `scoreboard.ts`, für die Pause (`hud.ts`) und den Game-Over-Screen gleich.
+- **Sound:** Einsammeln: die Rastnase des Steckers klickt ein, dann zwei schnelle Blips (Link ist da).
+  Bilanz: „Bericht“; mit allen Uplinks danach „SLA“: Stempel und Fanfare.
+- **Tests:** genau 25 Kabel und 5 Uplinks, nur in Operations außerhalb der Ränder, über viele Seeds;
+  Ports `PP-01:01` bis `PP-06:24`, Farben aus `CABLE_COLORS`; gleicher Seed, gleiche Ports. +50 mit Port;
+  unten aus dem Bild offen, im Cheat-Modus zurückgeholt wieder offen. Die Bilanz entsteht einmal bei
+  5000 m und ändert sich danach nicht mehr; überspringt der Cheat-Modus die Zone, wird sie still
+  abgeschlossen.
+
+### 5.17 Glasfaser-Uplink (Operations)
+
+Das seltene Sammelstück zwischen den Patchkabeln, wie das Release-Tag zwischen den Commits: ein
+Glasfaser-Patchkabel für einen der Uplink-Ports. Ein Patchpanel hat neben den Kupfer-Ports oft ein paar
+Glasfaser-Ports für die Uplinks; so gehört das seltene Stück auf dasselbe Panel wie die Kabel. (Zuerst
+war es ein TLS-Zertifikat, das man aber nirgends einsteckt.)
+
+- **Wirkung:** `UPLINK_BONUS = +150` mit Popup, darunter `LINK UP`; zählt als gepatcht (eins der 30) und
+  belegt einen der 5 Uplink-Ports des Panels.
+- **Verpasst: Uplink down.** Verschwindet ein Uplink unten aus dem Bild, bleibt die Verbindung weg:
+  `UPLINK_PENALTY = −100` vom `bonus`, wie Hotfix und Eskalation. Der Score-Reiter wird rot und wackelt, aus
+  ihm fällt `UPLINK DOWN -100`. Der Cheat-Modus gibt die Punkte zurück, wenn er ihn zurückholt. Ereignis
+  `uplinkDown`.
+- **Spawn:** fest `UPLINK_COUNT = 5`, einer in jedem Fünftel von 4050 m bis 4850 m, wo genau aus dem Seed,
+  mindestens 30 m auseinander. Sind ein Kabel und ein Uplink zugleich fällig, bekommt der Uplink die
+  Plattform.
+- **Darstellung:** ein LC-Duplex-Stecker nach oben: zwei helle Steckerkörper mit türkiser Duplex-Klammer,
+  aus den Keramik-Ferrulen leuchtet Licht; darunter orange Knickschutze und das orange Duplex-Kabel, das
+  herunterhängt, in einem orangen Schein (`uplink.svg`). Orange ist die Farbe von Multimode-Glasfaser und
+  keine der sechs Kupferfarben. Darunter eine **Signalanzeige** mit vier Balken: alle vier am oberen
+  Bildrand, keiner am unteren, wo der Uplink down geht; beim letzten Balken rot. Nur Optik, sie zeigt, wie
+  viel Zeit noch bleibt.
+- **Claude Code** holt Uplinks zuerst, wie Release-Tags (5.15).
+- **Sound:** Einsammeln: der LC-Stecker klickt ein, der Laser sweept nach oben, dann ein heller Akkord
+  (Link up). Verpasst: zwei flache Alarm-Pieptöne und ein fallendes Brummen.
+- **Tests:** +150 beim Einsammeln; unten aus dem Bild −100 und genau ein `uplinkDown`; im Cheat-Modus
+  zurückgeholt gibt es die Punkte zurück; mit allen fünf meldet die Bilanz `SLA ERFÜLLT!`. Das Panel legt
+  Kupfer links und Uplinks rechts in der Reihenfolge, in der sie lagen; die Legende zählt beide getrennt.
+
+### 5.18 USV (Operations)
+
+Das Power-up auf Vorrat von Operations, wie das Rückruf-Telefon der Hotline: eine unterbrechungsfreie
+Stromversorgung, wie sie im Serverraum steht.
+
+- **Wirkung:** Der nächste Treffer (Imp, Exception, Stacheln) kostet **kein Herz**: Die USV überbrückt ihn
+  und ist verbraucht. Popup `STROMAUSFALL ÜBERBRÜCKT`, Ereignis `upsSave`, kein `hurt` (kein roter Blitz).
+  Der Rückstoß und die 2 s Unverwundbarkeit (Blinken) bleiben, damit man nicht gleich wieder getroffen wird.
+- **Stromausfall:** Dafür flackert das Bild wie bei einem Stromausfall (`OUTAGE_SECONDS = 0,9 s`): Das Licht
+  geht aus (0,1 s, 85 % dunkel), flackert kurz zurück, geht wieder aus (bis 0,42 s) und kommt dann langsam
+  zurück. Dunkel wird nur das Spielfeld; das Popup und das HUD laufen auf der USV weiter und bleiben hell.
+  Zwei dunkle Phasen, also weniger als drei Blitze pro Sekunde.
+  Gegen einen Sturz hilft sie nicht, dafür gibt es Fallschirm und Rückruf-Telefon.
+- **Vorrat:** Man hält höchstens `MAX_UPS = 2`; jede weitere gibt +100 Punkte (`heartBonus`), wie ein Herz
+  bei vollen Leben. Sie bleibt über Operations hinaus.
+- **Spawn:** nur in Operations, fest zweimal, einmal in jeder Hälfte der Zone, ab einer Höhe aus dem Seed
+  (feste Plätze, 5.1). Der Werkzeugkoffer (5.9) bleibt daneben.
+- **Darstellung:** eine Tower-USV (`ups.svg`): dunkles Gehäuse auf kleinen Füßen, grün hinterleuchtetes
+  Display mit vollem Akku und Netzstecker, Power-Taste mit grünem Ring, eine grüne und eine orange
+  Status-LED, darunter der Schriftzug `USV` und Lüftungsschlitze; ein grüner Schein hebt sie vom dunklen
+  Rack ab. Im HUD steht jede gehaltene
+  USV klein oben links in einer zweiten Reihe unter den Rückruf-Telefonen (neben ihnen könnte der
+  Score-Reiter sie verdecken); alle 2 s läuft ein Glanz darüber.
+- **Sound:** Einsammeln: ein Schalter klickt, der Akku lädt (Brummen, das ansteigt). Überbrückt: das
+  Netzbrummen erstirbt, wenn das Licht ausgeht; das Relais schaltet auf Akku um, wenn es zurückflackert,
+  dann zwei Pieptöne wie eine USV im Batteriebetrieb.
+- **Tests:** Einsammeln bis `MAX_UPS`, danach +100; Stacheln und ein Imp kosten mit USV kein Herz, die USV ist
+  weg, der nächste Treffer kostet eins; sie bleibt über die Zonengrenze; nur in Operations, genau zwei. Das
+  Flackern beginnt sofort dunkel, hat zwei dunkle Phasen und ist nach 0,9 s vorbei.
+
 ## 6. Sound
 
 Sound ist für das Spielgefühl zentral. Jede Aktion des Spielers und jedes wichtige Ereignis bekommt einen
@@ -1535,6 +1740,15 @@ eigenen, kurzen 8-Bit-Retro-Effekt, dazu ein Chiptune-Loop pro Zone (Klangvorgab
 | Merge-Bonus | „Klick-Klack“ einrastender Teile, heller Ton | Nur wenn der Spieler beim Zusammenstoßen darauf steht |
 | Claude Code eingesammelt | schnelles Tippen, weiches „Pling“ | Danach leises, unregelmäßiges Tippen, solange der Agent spielt |
 | Claude Code fertig / abgebrochen | zwei aufsteigende Töne / kurzer Klick | |
+| Patchkabel eingesammelt | Rastnase klickt ein, zwei schnelle Blips | |
+| Glasfaser-Uplink eingesammelt | Stecker-Klick, Laser-Sweep nach oben, heller Akkord | |
+| Glasfaser-Uplink verpasst | zwei flache Alarm-Pieptöne, fallendes Brummen | Dazu wird der Score-Reiter rot und wackelt |
+| Patchkabel-Bilanz | wie Ticket-Bilanz; mit allen Uplinks danach „SLA“: Stempel und Fanfare | In der Pause nach Operations |
+| USV eingesammelt | Schalter-Klick, ansteigendes Brummen | |
+| USV überbrückt einen Treffer | Netzbrummen erstirbt, Relais-„Klonk“, zwei Pieptöne | Statt „Autsch“; dazu flackert das Bild wie bei einem Stromausfall |
+| Absprung vom Kabel-Trampolin | „Twang“, gezupft nach oben | Statt „Bloop“ |
+| Festplatte fällt aus (RAID) | „Klonk“, Ton läuft nach unten aus | Auch die kritische letzte beim Absprung |
+| RAID-Rebuild | Einschub-Klick, Anlaufen, zwei helle Töne | Mit Werkzeugkoffer |
 | Werkzeugkoffer eingesammelt | Klappern, Ratsche nach oben | |
 | Plattform repariert | zwei Ratschen-Klicks und „Kling“ | |
 | Werkzeugkoffer läuft ab | Deckel fällt zu | |
@@ -1627,6 +1841,9 @@ Zu jeder Etappe gehören: Engine-Tests (vitest) für die neue Logik, Aktualisier
 | Was macht das Rückruf-Telefon? | Ein Sturz kostet kein Herz, die Telefonschnur zieht den Spieler zurück ins Bild auf eine Plattform; sammelbar nur in der Hotline, an Stelle der Punkte-Power-ups dort | 5.6 |
 | Was bringt Development mit? | Branch-Kurve und Merge-Plattform als eigene Plattformen, Commits und Release-Tags als Sammelstücke mit Git-Graph als Bilanz, Claude Code als Power-up mit Dauer; dafür kein Punkte-Power-up (grüner Build) | 4.9, 4.10, 5.13–5.15 |
 | Was macht Claude Code? | 12 s Agent-Modus: Die Figur spielt sich selbst mit der Wegfindung des Teamkollegen, unverwundbar, Stürze kosten nichts; jede Taste oder Esc bricht ab | 5.15 |
+| Was bringt Operations mit? | RAID-Plattform und Kabel-Trampolin als eigene Plattformen, Patchkabel und Glasfaser-Uplinks als Sammelstücke mit Patchpanel (Kupfer-Ports und Uplink-Block) als Bilanz, die USV als Power-up auf Vorrat (mit Stromausfall-Flackern, wenn sie einen Treffer abfängt); der Werkzeugkoffer bleibt, mit gut doppelt so vielen braunen Plattformen zum Reparieren; dafür kein Punkte-Power-up (Uptime-LED) | 4.11, 4.12, 5.9, 5.16–5.18 |
+| Woran sieht man, wofür Punkte abgezogen werden? | Jeder Abzug fällt mit seinem Grund aus dem Score-Reiter: `ESKALIERT -100` (Prio-Ticket), `HOTFIX -100` (Release-Tag), `UPLINK DOWN -100` (Glasfaser-Uplink); gleiche im selben Moment als Summe | 5.8, 5.14, 5.17 |
+| Stacheln, obwohl die Schwierigkeit eingefroren ist? | Ja, ab Operations mit dessen Startanteil (30 % der Köder), in den Zonen 6–8 nicht mehr; sie ersetzen brechende Köder und liegen nie im Weg | 4.2, 4.4 |
 
 ## 9. Spätere Erweiterungen (nicht Teil dieses Konzepts)
 
