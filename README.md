@@ -26,8 +26,8 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    30 m tiefer; die Punkte bleiben. Unterwegs liegen **Herzen** zum Einsammeln (bei vollen Herzen +100)
    und ab 300 m selten ein **Raketenrucksack**: 3 s steil nach oben (etwa 270 m), lenkbar und unverwundbar;
    alles, woran man dabei vorbeifliegt, wird zur Figur gezogen und eingesammelt. Herzen und
-   Raketenrucksack kommen zufällig; Sterne, Tickets, Meilensteine und die Power-ups der Zonen liegen je
-   Seed an festen Plätzen, in fester Zahl.
+   Raketenrucksack kommen zufällig; Sterne, Tickets, Meilensteine, Commits und die Power-ups der Zonen
+   liegen je Seed an festen Plätzen, in fester Zahl.
    Nur in der Hotline gibt es das **Rückruf-Telefon**, fest dreimal pro Runde, eins in jedem Drittel
    (roter Hörer, oben links neben dem Lautsprecher, solange man es hat; es bleibt auch über die Hotline
    hinaus). Man trägt höchstens zwei, jedes weitere gibt nur Punkte. Bei einem Sturz kostet das ein Telefon
@@ -39,7 +39,9 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    diese Map noch einmal (mit eingegebenem Seed macht das schon **Nochmal**). Wer an Sternen der Hotline
    vorbeigekommen ist, sieht dort auch die **Kundenzufriedenheit**, wer bis Professional Service kam, die
    behobenen **Störungen**, wer bis Projektmanagement kam, die erreichten **Meilensteine** mit dem
-   Projektfortschritt als Balken, der sich füllt (mit allen zehn danach „PROJEKT ABGESCHLOSSEN!“).
+   Projektfortschritt als Balken, der sich füllt (mit allen zehn danach „PROJEKT ABGESCHLOSSEN!“), wer bis
+   Development kam, die gemergten **Commits** als Git-Graph (mit allen fünf Release-Tags danach „RELEASE
+   AUSGELIEFERT!“).
 
 **Hotline:** Der Hintergrund ist ein Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife.
 Über Plattformen schweben **15 Sterne**, einer in jedem Fünfzehntel der Zone von 50 m bis 850 m (wo genau,
@@ -92,6 +94,30 @@ sitzt 3 s fest, ohne springen oder laufen zu können; eine Sprechblase „OH GOT
 zeigt mit einem Balken, wie lange es noch dauert. Danach geht es normal weiter (wer Springen gedrückt hält,
 springt sofort ab). Ein Treffer durch einen Imp beendet das Meeting.
 
+**Development:** Der Hintergrund ist ein Git-Graph auf dunklem Grund, mit farbigen Branches, Commit-Kreisen,
+Release-Tags und Commit-Messages. Über Plattformen schweben **30 Commits**, an festen Plätzen je Seed
+zwischen 50 m und 850 m der Zone: 25 Commits (Ringe in Blau, Rot, Lila oder Grün) und 5 **Release-Tags**
+(gelbe Schilder `v4.3.0` … `v4.3.4` mit drehenden Lichtstrahlen, damit man sie nicht mit den Tags im
+Hintergrund verwechselt). Ein Commit bringt +50 und zeigt seinen Hash, ein Release-Tag +150;
+oben rechts zählt der Ring mit (`5/30`). Ein verpasster Commit (unten aus dem Bild) ist nicht gepusht und
+kostet nichts, ein verpasstes Release-Tag braucht einen **Hotfix**: −100, der Score wird rot, wackelt und
+lässt `HOTFIX -100` fallen. Bei 4000 m zeigt die Pause `23 / 30 COMMITS GEMERGT` und den **Git-Graph** der
+Zone: gemergte Commits in ihrer Farbe auf Branches, die zurück in `main` laufen, nicht gepushte grau auf
+Branches, die abbrechen; mit allen fünf Release-Tags danach `RELEASE AUSGELIEFERT!` als Stempel, mit Fanfare.
+Nur hier liegt fest zweimal **Claude Code** (das Maskottchen von Claude Code), einmal in jeder Hälfte der
+Zone. Erst fragt es unten im Bild „Darf Claude springen?“; man spielt normal weiter, bis man mit einem
+neuen Druck auf **Springen** bestätigt („Ja, nicht mehr fragen“: das zweite Claude Code der Runde fragt
+nicht mehr). Dann spielt 15 s lang der Agent. Er springt von Plattform zu Plattform nach oben, holt die Fundstücke im Bild
+(Release-Tags zuerst) und schießt Imps über sich ab; alles zählt für einen selbst. Solange er spielt, tut
+nichts weh, und fällt die Figur unten aus dem Bild, springt sie ohne Herzverlust von unten zurück. Über
+dem Kopf steht seine Statuszeile (`Committing...`, `Refactoring...`, …), die Restzeit läuft als oranger
+Balken mit dem Maskottchen unter den Herzen ab. Ein neuer Druck auf eine Taste der Steuerung oder **Esc** gibt die Steuerung
+sofort zurück. Danach ist die Figur 1 s unverwundbar. Ebenfalls nur hier liegen zwei eigene Plattformen in
+der Kette: Die **Branch-Kurve** fährt auf ihrer Linie von einem Commit-Knoten zum anderen und zurück (der
+Zielknoten leuchtet kurz vorher auf) und nimmt mit, wer auf ihr steht. Die **Merge-Plattform** sind zwei
+Hälften, fast so lang wie eine normale Plattform, die auseinander- und wieder zusammenlaufen; wer beim Zusammenstoßen darauf steht, bekommt
+`MERGED +25`.
+
 **Operations:** Hier liegt zweimal der **Werkzeugkoffer** (blau), einmal in jeder Hälfte der Zone: 20 s lang
 wird jede braune, brechende Plattform, auf der man landet, repariert (+25) und trägt danach dauerhaft.
 Solange er läuft, sind die reparierbaren Plattformen gelb umrandet, die Figur trägt den Koffer, und unter
@@ -107,14 +133,14 @@ Seite. Nach unten geht es bis zurück zum Start; Plattformen, Imps und Fundstüc
 verlassen hat. Sie fliegt durch Imps und Exceptions, verliert keine Herzen und kann nicht unten aus dem Bild fallen.
 Mit den Tasten **1** bis **8** (auch auf dem Ziffernblock) springt sie direkt an den Start der Zone 1 bis 8,
 nach oben wie nach unten (`CHEAT ON` erinnert daran). Die Welt dazwischen ist dieselbe wie beim Klettern.
-Übersprungene Zonen werden ohne Pause abgeschlossen: Ihre Sterne, Tickets und Meilensteine gelten als
-verpasst, Prio-Tickets eskalieren still. Hintergrund, Musik und Banner sind die der Zone, und der Score
+Übersprungene Zonen werden ohne Pause abgeschlossen: Ihre Sterne, Tickets, Meilensteine und Commits gelten
+als verpasst, Prio-Tickets eskalieren still, Release-Tags brauchen still ihren Hotfix. Hintergrund, Musik und Banner sind die der Zone, und der Score
 zählt ab ihrer Höhe. Geht es danach über die nächste Zonengrenze, kommt der Zonenwechsel wie gewohnt.
 Noch einmal dreimal **Ü** schaltet ihn wieder aus. Eine Runde, in der der Cheat an war, wird **nicht
 gespeichert**.
 
 Anzeige im Spiel: der Score groß in einem Reiter auf der oberen Rahmenkante, darunter `HI` (Platz 1) und `NEXT` (der nächste Platz der Top 10,
-den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
+den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine, in Development die Commits) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
 (10 px = 1 m).
 
 Alle 1000 m beginnt eine neue **Zone**, benannt nach den Abteilungen: Hotline, Professional Service,
@@ -125,20 +151,22 @@ weiter, auf einer Plattform genau an der Grenze. Den Hintergrund der neuen Zone 
 blendet über, während sich das Terminal schließt, und bleibt, auch wenn man wieder unter die Grenze fällt.
 In den letzten und ersten 50 m jeder Zone gibt es keine Fundstücke und keine Imps: Am Start einer Zone
 wartet nichts direkt neben einem, und Sterne oder Tickets lassen sich noch vor dem Zonenwechsel einsammeln. **Leertaste**/**Enter** überspringt die Pause. Jede
-Zone hat eigene Musik und einen eigenen Hintergrund (bis auf Hotline, Professional Service und Projektmanagement vorerst eine Platzhalterfarbe) und eigene
+Zone hat eigene Musik und einen eigenen Hintergrund (bis auf Hotline, Professional Service, Projektmanagement und Development vorerst eine Platzhalterfarbe) und eigene
 Sonderplattformen und Imps. **Schwerer wird es vorerst nicht:** Abstände, bewegte Plattformen, Federn und
 die Zahl der Imps bleiben überall wie am Start der Hotline, Stacheln gibt es keine (Schalter
 `DIFFICULTY_RISES` in `frontend/src/game/zones.ts`; eingeschaltet werden die Zonen schwerer: größere
-Abstände, mehr bewegte Plattformen, mehr Imps). Ab Zone 4 bringen **Punkte-Fundstücke** +200
+Abstände, mehr bewegte Plattformen, mehr Imps). Ab Zone 5 bringen **Punkte-Fundstücke** +200
 (vorerst ein farbiger Kreis mit der Zonennummer); in der Hotline steht an ihrer Stelle das Rückruf-Telefon,
 in Professional Service sind es Tickets und der Remote-Laptop, in Projektmanagement Meilensteine und die
-Ressource.
+Ressource, in Development Commits, Release-Tags und Claude Code.
 
 Plattformen: grün = normal, blau = bewegt sich, braun = bricht weg (trägt nicht), Feder = Super-Sprung;
 in der Hotline weiße Wolke = „Bitte warten“ (friert immer wieder für 2 s ein, gehört aber zum Weg nach oben).
 Ab Professional Service: rosa gestrichelt = verschwindet nach einem Sprung; nur in Professional Service:
 Förderband = zieht nach links oder rechts; ab Projektmanagement: Stein =
 zerbröselt 1 s nach der Landung, gelb = fährt auf und ab; nur in Projektmanagement: Kalender = 3 s Meeting; ab Development: kurze, schnellere Plattformen;
+nur in Development: Branch-Kurve = fährt auf ihrer Linie von Commit zu Commit, Merge-Plattform = zwei Hälften
+laufen auseinander und wieder zusammen;
 ab Operations: **Stacheln** – wer darauf landet, verliert ein Herz (vorerst aus, siehe oben).
 Ab 150 m tauchen **Imps** auf, alle im T-Shirt mit IMP-Logo: abschießen oder von oben draufspringen.
 Telefon-Imps wackeln auf der Stelle (50 Punkte), Flieger-Imps fliegen quer durchs Bild (75), Deadline-Imps

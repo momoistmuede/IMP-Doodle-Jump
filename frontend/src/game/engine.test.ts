@@ -86,6 +86,27 @@ import {
   type GameState,
   type Input,
 } from './engine';
+import {
+  AGENT_DURATION,
+  BRANCH_HOLD,
+  BRANCH_RISE,
+  BRANCH_TRAVEL,
+  COMMIT_BONUS,
+  COMMIT_COUNT,
+  COMMIT_TOTAL,
+  commitReport,
+  MERGE_BONUS,
+  MERGE_HALF,
+  MERGE_HOLD,
+  MERGE_MOVE,
+  MERGE_SPREAD,
+  mergedCommits,
+  platformAt,
+  TAG_BONUS,
+  TAG_COUNT,
+  TAG_PENALTY,
+  type Agent,
+} from './engine';
 import { TERMINAL_CLOSE, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, zoneCommand } from './zoneChange';
 import { DIFFICULTY_RISES } from './zones';
 
@@ -509,15 +530,15 @@ describe('engine', () => {
       expect(state.events.some((e) => e.type === 'points')).toBe(true);
     });
 
-    it('has no points power-up in the first three zones: phone, tickets and laptop, milestones and team mate take its place', () => {
+    it('has no points power-up in the first four zones: phone, tickets and laptop, milestones and team mate, commits and Claude Code take its place', () => {
       for (const seed of [1, 2, 3]) {
         const state = createGame(seed);
         state.platforms = [];
         state.powerUps = [];
         fillRange(state, state.startY, state.startY - 80000);
         const points = state.powerUps.filter((p) => p.kind === 'points').map((p) => state.startY - p.y);
-        expect(points.length).toBeGreaterThan(0); // from zone 4 on
-        expect(points.every((height) => height > 30000)).toBe(true);
+        expect(points.length).toBeGreaterThan(0); // from zone 5 on
+        expect(points.every((height) => height > 40000)).toBe(true);
       }
     });
 
@@ -527,13 +548,13 @@ describe('engine', () => {
         const state = createGame(seed);
         state.platforms = [];
         state.powerUps = [];
-        const fromY = state.startY - 3000 * 10 - 100; // zone 4, development
-        fillRange(state, fromY, fromY - 50000);
+        const fromY = state.startY - 4000 * 10 - 100; // zone 5, operations
+        fillRange(state, fromY, fromY - 40000);
         state.powerUps.filter((p) => p.kind === 'points').forEach((p) => skins.add(p.skin));
       }
       expect(skins.size).toBeGreaterThan(0);
-      expect([...skins].every((skin) => skin === 'green-build' || skin === 'uptime' || skin === 'contract' || skin === 'idea' || skin === 'bonus-check')).toBe(true);
-      expect(skins.has('green-build')).toBe(true);
+      expect([...skins].every((skin) => skin === 'uptime' || skin === 'contract' || skin === 'idea' || skin === 'bonus-check')).toBe(true);
+      expect(skins.has('uptime')).toBe(true);
     });
   });
 
@@ -713,6 +734,8 @@ describe('engine', () => {
       expect(kinds(1).has('calendar') || kinds(3).has('calendar')).toBe(false); // meetings only in Projektmanagement
       expect(kinds(3).has('short')).toBe(true);
       expect(kinds(3).has('spiked')).toBe(false);
+      expect(['branch', 'merge'].every((k) => kinds(3).has(k))).toBe(true);
+      expect([0, 1, 2, 4].some((zone) => kinds(zone).has('branch') || kinds(zone).has('merge'))).toBe(false); // the git graph only in Development
       expect(kinds(4).has('spiked')).toBe(DIFFICULTY_RISES); // spikes make it harder: none while the difficulty does not rise
     });
   });
@@ -1704,7 +1727,7 @@ describe('engine', () => {
       state.powerUps.push({ id: 901, kind: 'milestone', x: state.player.x, y: state.player.y, milestone: 10 });
       update(state, createInput(), DT);
       expect(state.milestones).toEqual({ reached: 8, missed: 2, final: true });
-      expect(zoneResults(state)).toEqual({ satisfaction: null, stars: null, tickets: null, milestones: report });
+      expect(zoneResults(state)).toEqual({ satisfaction: null, stars: null, tickets: null, milestones: report, commits: null });
     });
 
     it('the team mate joins for 30 s where the resource was, drops down and lands; a second one fills it up again', () => {
@@ -2205,8 +2228,420 @@ describe('engine', () => {
 
   });
 
+  describe('development', () => {
+    /** The player stands in Development (3500 m), on the only platform of the world; the zones below are done. */
+    function inDevelopment() {
+      const state = emptyGame();
+      state.zone = 3;
+      state.stars.final = true;
+      state.tickets.final = true;
+      state.milestones.final = true;
+      const platform = state.platforms[0];
+      platform.y = platform.baseY = state.startY + PLAYER_HEIGHT - 35000;
+      state.player.y = platform.y - PLAYER_HEIGHT;
+      state.maxHeight = 35000;
+      state.cameraY = state.player.y - VIEW_HEIGHT * 0.4;
+      return state;
+    }
+
+    /** A platform of the test world, `y` its top. */
+    function addPlatform(state: GameState, x: number, y: number, kind: Platform['kind'] = 'normal', width = PLATFORM_WIDTH): Platform {
+      const platform: Platform = { ...state.platforms[0], id: state.nextId++, x, y, baseY: y, kind, width, vx: 0, dx: 0, belt: 0, spring: false };
+      state.platforms.push(platform);
+      return platform;
+    }
+
+    /** A branch curve from (fromX, y) to toX, BRANCH_RISE higher, at the start of its cycle when the clock is at 0. */
+    function addBranch(state: GameState, fromX: number, toX: number, y: number): Platform {
+      const branch = addPlatform(state, fromX, y, 'branch');
+      branch.branch = { fromX, toX, rise: BRANCH_RISE, color: 'red' };
+      branch.phase = -state.time;
+      return branch;
+    }
+
+    /** A merge platform at height y with its middle at `centre`, its halves just met when the clock is at 0. */
+    function addMerge(state: GameState, centre: number, y: number): [Platform, Platform] {
+      const left = addPlatform(state, centre - MERGE_HALF, y, 'merge', MERGE_HALF);
+      const right = addPlatform(state, centre, y, 'merge', MERGE_HALF);
+      left.merge = { centre, side: -1, partner: right.id, color: 'green', paid: false };
+      right.merge = { centre, side: 1, partner: left.id, color: 'green', paid: false };
+      left.phase = right.phase = -state.time;
+      return [left, right];
+    }
+
+    /** Runs the round until its clock shows `time` (one last short step lands on it exactly). */
+    function runUntil(state: GameState, input: Input, time: number) {
+      while (time - state.time > DT) {
+        update(state, input, DT);
+        input.interrupt = false;
+      }
+      update(state, input, time - state.time);
+    }
+
+    /** The start of Development, as reached by climbing (the cheat mode's way), the player standing on its start platform. */
+    function atDevelopmentStart(seed: number) {
+      const state = createGame(seed);
+      toggleCheat(state);
+      jumpToZone(state, 3);
+      toggleCheat(state);
+      run(state, createInput(), 0.5);
+      state.events = [];
+      return state;
+    }
+
+    describe('branch curve', () => {
+      it('waits at its lower node, runs along an S curve to the upper one, waits and runs back', () => {
+        const state = inDevelopment();
+        const y = state.platforms[0].y - 120;
+        const branch = addBranch(state, 50, 200, y);
+        const at = (time: number) => {
+          runUntil(state, createInput(), time);
+          return { x: branch.x, y: branch.y };
+        };
+        expect(at(BRANCH_HOLD - 0.1)).toEqual({ x: 50, y });
+        // A quarter of the way: a quarter of the rise, but less of the shift (slow at the start).
+        const quarter = at(BRANCH_HOLD + BRANCH_TRAVEL / 4);
+        expect(quarter.y).toBeCloseTo(y - BRANCH_RISE / 4);
+        expect(quarter.x).toBeCloseTo(50 + 150 * 0.15625);
+        const half = at(BRANCH_HOLD + BRANCH_TRAVEL / 2);
+        expect(half.x).toBeCloseTo(125);
+        expect(half.y).toBeCloseTo(y - BRANCH_RISE / 2);
+        expect(at(BRANCH_HOLD + BRANCH_TRAVEL + 0.5)).toEqual({ x: 200, y: y - BRANCH_RISE });
+        expect(at(2 * (BRANCH_HOLD + BRANCH_TRAVEL) + 0.1)).toEqual({ x: 50, y });
+      });
+
+      it('carries the player along its curve', () => {
+        const state = inDevelopment();
+        const y = state.platforms[0].y - 120;
+        const branch = addBranch(state, 50, 200, y);
+        Object.assign(state.player, { x: 64, y: y - PLAYER_HEIGHT, standingOn: branch.id });
+        runUntil(state, createInput(), BRANCH_HOLD + BRANCH_TRAVEL + 0.2);
+        expect(state.player.standingOn).toBe(branch.id);
+        expect(state.player.x).toBeCloseTo(214, 0);
+        expect(state.player.y).toBeCloseTo(y - BRANCH_RISE - PLAYER_HEIGHT);
+      });
+
+      it('lies inside the screen, the next step measured from its lower node, and comes in about 6 % of the steps', () => {
+        let branches = 0;
+        let steps = 0;
+        for (let seed = 1; seed <= 20; seed++) {
+          const state = blankWorld(seed);
+          const fromY = state.startY - 30000 - ZONE_EDGE;
+          fillRange(state, fromY, fromY - 9000);
+          const chain = state.platforms.filter((p) => supports(p) && p.kind !== 'merge');
+          steps += chain.length + state.platforms.filter((p) => p.merge?.side === -1).length;
+          for (const branch of state.platforms.filter((p) => p.kind === 'branch')) {
+            branches++;
+            const { fromX, toX, rise } = branch.branch!;
+            expect(Math.abs(toX - fromX)).toBeGreaterThanOrEqual(100);
+            expect(Math.abs(toX - fromX)).toBeLessThanOrEqual(160);
+            expect(Math.min(fromX, toX)).toBeGreaterThanOrEqual(0);
+            expect(Math.max(fromX, toX)).toBeLessThanOrEqual(WORLD_WIDTH - PLATFORM_WIDTH);
+            expect(rise).toBe(BRANCH_RISE);
+            expect(lowestPoint(branch)).toBe(branch.baseY);
+          }
+        }
+        expect(branches / steps).toBeGreaterThan(0.04);
+        expect(branches / steps).toBeLessThan(0.09);
+      });
+    });
+
+    describe('merge platform', () => {
+      it('its halves run apart until MERGE_SPREAD is free between them, and back together', () => {
+        const state = inDevelopment();
+        const [left, right] = addMerge(state, 200, state.platforms[0].y - 100);
+        const gap = () => right.x - (left.x + left.width);
+        runUntil(state, createInput(), MERGE_HOLD - 0.1);
+        expect([left.x, right.x]).toEqual([200 - MERGE_HALF, 200]);
+        runUntil(state, createInput(), MERGE_HOLD + MERGE_MOVE + 0.1);
+        expect(gap()).toBeCloseTo(MERGE_SPREAD);
+        expect(left.x + left.width / 2 + (right.x + right.width / 2)).toBeCloseTo(400); // around the middle
+        runUntil(state, createInput(), MERGE_HOLD + 2 * MERGE_MOVE + 0.6 + 0.05);
+        expect(gap()).toBeCloseTo(0);
+      });
+
+      it('standing on a half when they meet: +25, once per merge platform', () => {
+        const state = inDevelopment();
+        const y = state.platforms[0].y - 100;
+        const [left] = addMerge(state, 200, y);
+        Object.assign(state.player, { x: 150, y: y - PLAYER_HEIGHT, standingOn: left.id });
+        const cycle = MERGE_HOLD + 2 * MERGE_MOVE + 0.6;
+        const events: GameState['events'] = [];
+        while (state.time < cycle + 0.1) {
+          update(state, createInput(), DT);
+          events.push(...state.events);
+          state.events = [];
+        }
+        expect(state.player.standingOn).toBe(left.id); // carried apart and back
+        expect(events.filter((e) => e.type === 'merged')).toEqual([{ type: 'merged', x: 200, y, points: MERGE_BONUS }]);
+        expect(state.bonus).toBe(MERGE_BONUS);
+        run(state, createInput(), cycle);
+        expect(state.bonus).toBe(MERGE_BONUS);
+      });
+
+      it('no bonus for whoever is not on it when the halves meet', () => {
+        const state = inDevelopment();
+        addMerge(state, 200, state.platforms[0].y - 100);
+        run(state, createInput(), 5);
+        expect(state.bonus).toBe(0);
+      });
+    });
+
+    it('predicts where a platform will be, as it moves: back and forth, up and down, along a branch, apart and together', () => {
+      const state = inDevelopment();
+      const floorY = state.platforms[0].y;
+      const moving = addPlatform(state, 300, floorY - 100, 'moving');
+      moving.vx = 150;
+      const vertical = addPlatform(state, 20, floorY - 200, 'vertical');
+      Object.assign(vertical, { phase: 1, omega: 3 });
+      const branch = addBranch(state, 60, 180, floorY - 300);
+      const [, right] = addMerge(state, 250, floorY - 400);
+      const ahead = 1.7;
+      const predicted = [moving, vertical, branch, right].map((p) => platformAt(state, p, ahead));
+      runUntil(state, createInput(), ahead);
+      [moving, vertical, branch, right].forEach((p, i) => {
+        expect(p.x, p.kind).toBeCloseTo(predicted[i].x, 0);
+        expect(p.y, p.kind).toBeCloseTo(predicted[i].y, 0);
+      });
+    });
+
+    describe('commits and release tags', () => {
+      it('come 25 and 5 times at fixed places: tags numbered from the bottom, commits with a hash and a colour', () => {
+        const state = blankWorld(7);
+        fillRange(state, state.startY, state.startY - 40000);
+        const tags = state.powerUps.filter((p) => p.kind === 'tag').sort((a, b) => b.y - a.y);
+        expect(tags.map((p) => p.tag)).toEqual([1, 2, 3, 4, 5]);
+        const commits = state.powerUps.filter((p) => p.kind === 'commit');
+        expect(commits.every((p) => /^[0-9a-f]{7}$/.test(p.hash!))).toBe(true);
+        expect(new Set(commits.map((p) => p.hash)).size).toBe(COMMIT_COUNT);
+        expect(new Set(commits.map((p) => p.skin)).size).toBeGreaterThan(1);
+        expect(commits.every((p) => ['blue', 'red', 'violet', 'green'].includes(p.skin!))).toBe(true);
+        // The git graph of the report: all in the order they lie, bottom up, none passed yet.
+        const items = state.commits.items;
+        expect(items).toHaveLength(COMMIT_TOTAL);
+        expect(items.every((item, i) => i === 0 || item.y <= items[i - 1].y)).toBe(true);
+        expect(items.filter((i) => i.tag)).toHaveLength(TAG_COUNT);
+        expect(items.every((i) => i.status === 'open')).toBe(true);
+        expect(commitReport(state.commits)).toBeNull();
+      });
+
+      it('a commit is merged: +50, and it shows its hash; a release tag gives +150', () => {
+        const state = inDevelopment();
+        const p = state.player;
+        state.powerUps.push({ id: 900, kind: 'commit', x: p.x, y: p.y, hash: 'a1b2c3d', skin: 'red' }, { id: 901, kind: 'tag', x: p.x, y: p.y, tag: 2 });
+        state.commits.items.push({ id: 900, y: p.y, tag: false, color: 'red', status: 'open' }, { id: 901, y: p.y, tag: true, color: 'yellow', status: 'open' });
+        update(state, createInput(), DT);
+        expect(state.bonus).toBe(COMMIT_BONUS + TAG_BONUS);
+        expect(state.events).toContainEqual({ type: 'commit', x: p.x + 12, y: p.y, points: COMMIT_BONUS, hash: 'a1b2c3d' });
+        expect(state.events).toContainEqual({ type: 'tag', x: p.x + 12, y: p.y, points: TAG_BONUS, number: 2 });
+        expect(mergedCommits(state)).toBe(2);
+      });
+
+      it('a missed release tag needs a hotfix: -100; a missed commit costs nothing; the cheat mode brings both back and refunds', () => {
+        const state = inDevelopment();
+        const below = state.cameraY + VIEW_HEIGHT + 150;
+        state.powerUps.push({ id: 900, kind: 'commit', x: 100, y: below, hash: 'a1b2c3d' }, { id: 901, kind: 'tag', x: 200, y: below, tag: 1 });
+        state.commits.items.push({ id: 900, y: below, tag: false, color: 'blue', status: 'open' }, { id: 901, y: below, tag: true, color: 'yellow', status: 'open' });
+        state.bonus = 500;
+        update(state, createInput(), DT);
+        expect(state.commits.items.map((i) => i.status)).toEqual(['missed', 'missed']);
+        expect(state.bonus).toBe(500 - TAG_PENALTY);
+        expect(state.events.filter((e) => e.type === 'hotfix')).toEqual([{ type: 'hotfix', points: -TAG_PENALTY }]);
+        toggleCheat(state);
+        const down = createInput();
+        down.down = true;
+        run(state, down, 0.5);
+        expect(state.commits.items.map((i) => i.status)).toEqual(['open', 'open']);
+        expect(state.bonus).toBe(500);
+      });
+
+      it('reports when Development is done: what is left is not pushed, then it is final', () => {
+        const state = inDevelopment();
+        state.player.y = state.startY - 39900; // 3990 m
+        state.maxHeight = 39900;
+        state.cameraY = state.player.y - VIEW_HEIGHT * 0.4;
+        state.player.standingOn = null;
+        state.player.vy = -JUMP_VELOCITY;
+        state.commits.items.push(
+          { id: 1, y: 0, tag: false, color: 'blue', status: 'merged' },
+          { id: 2, y: 0, tag: true, color: 'yellow', status: 'merged' },
+          { id: 3, y: 0, tag: false, color: 'red', status: 'missed' },
+        );
+        // Left behind just below, not collected when the zone is done.
+        state.powerUps.push({ id: 900, kind: 'tag', x: 0, y: state.player.y + 200, tag: 5 });
+        state.commits.items.push({ id: 900, y: state.player.y + 200, tag: true, color: 'yellow', status: 'open' });
+        const events = collect(state, createInput(), 0.2); // crosses 4000 m
+        const report = {
+          merged: 2,
+          total: COMMIT_TOTAL,
+          tags: TAG_COUNT,
+          items: [
+            { tag: false, color: 'blue', status: 'merged' },
+            { tag: true, color: 'yellow', status: 'merged' },
+            { tag: false, color: 'red', status: 'missed' },
+            { tag: true, color: 'yellow', status: 'missed' },
+          ],
+        };
+        expect(state.commits.final).toBe(true);
+        expect(events).toContainEqual({ type: 'hotfix', points: -TAG_PENALTY });
+        expect(events).toContainEqual({ type: 'commitReport', report });
+        expect(state.zoneChange?.summary).toEqual({ kind: 'commits', report });
+        expect(zoneResults(state).commits).toEqual(report);
+      });
+    });
+
+    describe('Claude Code', () => {
+      /** Claude Code said yes to, playing from now on. */
+      const playing = (): Agent => ({ asking: false, jumpHeld: false, time: AGENT_DURATION, elapsed: 0, stood: 0, aim: null, ignored: [] });
+      const jump = (): Input => ({ ...createInput(), jump: true });
+
+      it('asks first: the player plays on, unprotected, until a new jump says yes; a jump key held since before does not', () => {
+        const state = inDevelopment();
+        const p = state.player;
+        state.powerUps.push({ id: 900, kind: 'agent', x: p.x, y: p.y });
+        const held = jump();
+        update(state, held, DT); // collected while the jump key is held
+        expect(state.agent?.asking).toBe(true);
+        run(state, held, 0.5);
+        expect(state.agent?.asking).toBe(true);
+        expect(state.agent?.time).toBe(AGENT_DURATION); // its time does not run yet
+        // The keys steer, and imps hurt.
+        const left = { ...createInput(), left: true };
+        const x = p.x;
+        run(state, left, 0.3);
+        expect(p.x).toBeLessThan(x - 20);
+        state.monsters.push(newMonster(state, 'chaser', p.x, p.y));
+        run(state, createInput(), 0.1);
+        expect(state.lives).toBe(MAX_LIVES - 1);
+        expect(state.agent?.asking).toBe(true);
+        // A new jump: yes. That press does not take the controls back again.
+        state.monsters = [];
+        const events = collect(state, jump(), DT);
+        expect(events).toContainEqual({ type: 'agentStart' });
+        expect(state.agent?.asking).toBe(false);
+        expect(state.agentAllowed).toBe(true);
+        run(state, createInput(), 1);
+        expect(state.agent?.time).toBeCloseTo(AGENT_DURATION - 1, 1);
+      });
+
+      it('after "Ja, nicht mehr fragen" the next Claude Code plays at once', () => {
+        const state = inDevelopment();
+        state.agentAllowed = true;
+        const p = state.player;
+        state.powerUps.push({ id: 900, kind: 'agent', x: p.x, y: p.y });
+        update(state, createInput(), DT);
+        expect(state.agent?.asking).toBe(false);
+        expect(state.events.filter((e) => e.type === 'agent' || e.type === 'agentStart').map((e) => e.type)).toEqual(['agent', 'agentStart']);
+      });
+
+      it('plays for 15 s once the player says yes: it climbs unhurt, then gives the controls back', () => {
+        for (const seed of [1, 2, 3, 4]) {
+          const state = atDevelopmentStart(seed);
+          const start = state.maxHeight;
+          // Only this one: a second one on the way would fill it up again.
+          state.powerUps = state.powerUps.filter((p) => p.kind !== 'agent');
+          state.powerUpsPlaced.agent = 2;
+          state.powerUps.push({ id: 900, kind: 'agent', x: state.player.x, y: state.player.y });
+          // Collected, a moment later a jump says yes.
+          const events = [...collect(state, createInput(), 0.1), ...collect(state, jump(), DT), ...collect(state, createInput(), AGENT_DURATION + 0.2)];
+          expect(events.filter((e) => e.type === 'agent')).toHaveLength(1);
+          expect(state.maxHeight - start, `seed ${seed}`).toBeGreaterThan(600);
+          expect(state.lives).toBe(MAX_LIVES);
+          expect(events.filter((e) => e.type === 'agentEnd').map((e) => e.type === 'agentEnd' && e.interrupted)).toEqual([false]);
+          expect(state.agent).toBeNull();
+          expect(state.invulnerable).toBeGreaterThan(0.5);
+        }
+      });
+
+      it('a second Claude Code fills its time up again', () => {
+        const state = inDevelopment();
+        state.agent = { ...playing(), time: 3, elapsed: 9 };
+        const p = state.player;
+        state.powerUps.push({ id: 900, kind: 'agent', x: p.x, y: p.y });
+        update(state, createInput(), DT);
+        expect(state.agent?.time).toBeCloseTo(AGENT_DURATION, 1);
+        expect(state.events.filter((e) => e.type === 'agent')).toHaveLength(1);
+        expect(state.events.some((e) => e.type === 'agentEnd')).toBe(false);
+      });
+
+      it('shoots an imp right above it; the kill counts', () => {
+        const state = inDevelopment();
+        const p = state.player;
+        state.monsters.push({ ...newMonster(state, 'wobbler', p.x - 5, p.y - 200), phase: -Math.PI / 2 });
+        state.time = Math.PI / 4; // the imp's side-to-side motion at its middle, as in 'shoots monsters with F'
+        state.agent = playing();
+        const events = collect(state, createInput(), 1);
+        expect(events.some((e) => e.type === 'shoot')).toBe(true);
+        expect(events).toContainEqual(expect.objectContaining({ type: 'kill', by: 'shot' }));
+        expect(state.monsters).toEqual([]);
+        expect(state.kills).toBe(1);
+      });
+
+      it('goes for the release tag first, then for what is nearer', () => {
+        const state = inDevelopment();
+        const floor = state.platforms[0];
+        Object.assign(floor, { x: 0, width: WORLD_WIDTH });
+        state.player.x = 180;
+        const y = floor.y - 80;
+        const left = addPlatform(state, 60, y);
+        const right = addPlatform(state, 290, y);
+        state.powerUps.push({ id: 900, kind: 'commit', x: left.x + 22, y: y - 48, hash: 'a1b2c3d' }, { id: 901, kind: 'tag', x: right.x + 22, y: y - 48, tag: 1 });
+        state.agent = playing();
+        const events = collect(state, createInput(), 6);
+        expect(events.filter((e) => e.type === 'commit' || e.type === 'tag').map((e) => e.type)).toEqual(['tag', 'commit']);
+      });
+
+      it('a new key press takes the controls back; a key held since before does not', () => {
+        const state = inDevelopment();
+        state.agent = playing();
+        const input = createInput();
+        input.left = true;
+        expect(collect(state, input, 1).some((e) => e.type === 'agentEnd')).toBe(false);
+        input.interrupt = true;
+        update(state, input, DT);
+        expect(state.agent).toBeNull();
+        expect(state.events).toContainEqual(expect.objectContaining({ type: 'agentEnd', interrupted: true }));
+        expect(state.invulnerable).toBeCloseTo(LANDING_INVULNERABILITY, 1);
+      });
+
+      it('nothing hurts it, and a fall costs nothing: it jumps back up from below', () => {
+        const state = inDevelopment();
+        state.agent = playing();
+        const p = state.player;
+        state.monsters.push(newMonster(state, 'chaser', p.x, p.y));
+        state.enemyBullets.push({ id: 901, x: p.x + 10, y: p.y + 10 });
+        run(state, createInput(), 0.2);
+        expect(state.lives).toBe(MAX_LIVES);
+
+        state.monsters = [];
+        state.platforms = []; // nothing to stand on: it falls off the screen
+        p.standingOn = null;
+        const events = collect(state, createInput(), 2);
+        expect(events.some((e) => e.type === 'agentReturn')).toBe(true);
+        expect(events.some((e) => e.type === 'hurt' || e.type === 'parachuteOpen' || e.type === 'recall')).toBe(false);
+        expect(state.lives).toBe(MAX_LIVES);
+        expect(state.parachute).toBe(false);
+        expect(p.y).toBeLessThanOrEqual(state.cameraY + VIEW_HEIGHT);
+      });
+
+      it('in cheat mode the keys fly, and a key press does not end it', () => {
+        const state = inDevelopment();
+        state.agent = playing();
+        toggleCheat(state);
+        const input = createInput();
+        input.up = true;
+        input.interrupt = true;
+        const y = state.player.y;
+        update(state, input, DT);
+        run(state, input, 0.3);
+        expect(state.player.y).toBeLessThan(y - 200);
+        expect(state.agent).not.toBeNull();
+      });
+    });
+  });
+
   describe('power-ups at fixed places', () => {
-    it('phones three times and the stars in the hotline, laptops twice and the tickets in Professional Service, milestones ten times and team mates twice in Projektmanagement, toolboxes twice in Operations: one in each part', () => {
+    it('phones three times and the stars in the hotline, laptops twice and the tickets in Professional Service, milestones ten times and team mates twice in Projektmanagement, Claude Code twice and the commits in Development, toolboxes twice in Operations: one in each part', () => {
       // Kind, zone, count, and where its parts start and end (px above the zone's bottom): stars,
       // tickets and the project plan up to 850 m of the zone.
       const fixed = [
@@ -2218,6 +2653,9 @@ describe('engine', () => {
         ['milestone', 2, MILESTONE_COUNT, 0, 8500],
         ['buddy', 2, 2, 0, 10000],
         ['toolbox', 4, 2, 0, 10000],
+        ['agent', 3, 2, 0, 10000],
+        ['tag', 3, TAG_COUNT, ZONE_EDGE, 8500],
+        ['commit', 3, COMMIT_COUNT, ZONE_EDGE, 8500],
       ] as const;
       const firsts = new Set<number>();
       for (let seed = 1; seed <= 30; seed++) {
@@ -2254,12 +2692,13 @@ describe('engine', () => {
       expect(fixedHeights(5, 'points')).toEqual([]);
     });
 
-    it('one that comes late does not swallow the next: every star, ticket and milestone comes, over many seeds', () => {
+    it('one that comes late does not swallow the next: every star, ticket, milestone, commit and release tag comes, over many seeds', () => {
       for (let seed = 100; seed < 300; seed++) {
         const state = blankWorld(seed);
-        fillRange(state, state.startY, state.startY - 30000);
+        fillRange(state, state.startY, state.startY - 40000);
         const count = (kind: string) => state.powerUps.filter((p) => p.kind === kind).length;
         expect([count('star'), count('ticket'), count('prio')], `seed ${seed}`).toEqual([STAR_COUNT, TICKET_COUNT, PRIO_COUNT]);
+        expect([count('commit'), count('tag'), count('agent')], `seed ${seed}`).toEqual([COMMIT_COUNT, TAG_COUNT, 2]);
         const milestones = state.powerUps.filter((p) => p.kind === 'milestone').sort((a, b) => b.y - a.y);
         expect(milestones.map((p) => p.milestone), `seed ${seed}`).toEqual(Array.from({ length: MILESTONE_COUNT }, (_, i) => i + 1));
       }
@@ -2761,7 +3200,8 @@ function expectClimbable(platforms: Platform[], fromY: number, toY: number, labe
   const chain = platforms.filter(supports).sort((a, b) => b.baseY - a.baseY);
   let lowerTop = fromY;
   for (const platform of chain) {
-    const highest = platform.kind === 'vertical' ? platform.baseY - VERTICAL_AMPLITUDE : platform.y;
+    // Vertical platforms swing up by their amplitude, branch curves run up to their upper node.
+    const highest = platform.kind === 'vertical' ? platform.baseY - VERTICAL_AMPLITUDE : platform.branch ? platform.baseY - platform.branch.rise : platform.y;
     expect(lowerTop - highest, label).toBeLessThanOrEqual(MAX_GAP);
     lowerTop = lowestPoint(platform);
   }

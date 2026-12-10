@@ -34,4 +34,37 @@ describe('hud', () => {
     expect(hud.penalties).toHaveLength(0);
     expect(scoreShake(hud)).toBe(0);
   });
+
+  it('a missed release tag drops "HOTFIX -100" out of the score tab, apart from escalations', () => {
+    const state = createGame(1);
+    const hud = createHud([], 'SEED', 'Mo');
+    state.events.push({ type: 'hotfix', points: -100 }, { type: 'escalation', points: -100 }, { type: 'hotfix', points: -100 });
+    updateHud(hud, state, 0.01);
+    expect(hud.penalties.map((p) => [p.label, p.points])).toEqual([
+      ['HOTFIX', -100],
+      [undefined, -100],
+      ['HOTFIX', -100],
+    ]);
+    expect(hud.alarm).toBeGreaterThan(0);
+  });
+
+  it('a commit shows its points and its hash, a release tag its version, Claude Code says what it does', () => {
+    const state = createGame(1);
+    const hud = createHud([], 'SEED', 'Mo');
+    state.events.push(
+      { type: 'commit', x: 100, y: 200, points: 50, hash: 'a1b2c3d' },
+      { type: 'tag', x: 100, y: 200, points: 150, number: 3 },
+      { type: 'merged', x: 100, y: 200, points: 25 },
+      { type: 'agent', x: 100, y: 200 },
+      { type: 'agentEnd', interrupted: true, x: 100, y: 200 },
+    );
+    updateHud(hud, state, 0.01);
+    expect(hud.popups.map((p) => [p.text, p.sub])).toEqual([
+      ['+50', 'a1b2c3d'],
+      ['+150', 'v4.3.2'],
+      ['MERGED +25', undefined],
+      ['CLAUDE CODE', undefined],
+      ['ABGEBROCHEN', undefined],
+    ]);
+  });
 });

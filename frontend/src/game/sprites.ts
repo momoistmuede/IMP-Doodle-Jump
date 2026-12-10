@@ -1,4 +1,5 @@
 import { DEFAULT_SKIN, GLASSES, GLASSES_BOX, HAT_BOX, HATS, recolorSvg, skinColors, type FigureParts, type Pose, type SkinColors } from './skin';
+import { MERGE_HALF, TAG_BOX } from './engine';
 import { ZONES, impSkin, type ImpSprite, type MonsterKind } from './zones';
 
 /**
@@ -19,6 +20,7 @@ export interface SpriteSpec {
 
 const player = (pose: string): SpriteSpec => ({ file: `player-${pose}.svg`, x: -10, y: -12, width: 60, height: 58, skinned: true });
 const platform = (kind: string): SpriteSpec => ({ file: `platform-${kind}.svg`, x: 0, y: 0, width: 68, height: 14 });
+const mergeHalf = (kind: string): SpriteSpec => ({ file: `platform-merge-${kind}.svg`, x: 0, y: 0, width: MERGE_HALF, height: 14 });
 
 export const SPRITES = {
   'player-stand': player('stand'),
@@ -46,6 +48,15 @@ export const SPRITES = {
   'platform-cloud-frozen': { file: 'platform-cloud-frozen.svg', x: 0, y: -8, width: 68, height: 24 },
   /** Calendar of Projektmanagement (a meeting): the rings of its binding stick out 4 px above the top. */
   'platform-calendar': { file: 'platform-calendar.svg', x: 0, y: -4, width: 68, height: 18 },
+  /** Branch curve of Development, in the colour of its branch; its way and its commit nodes are drawn (render.ts). */
+  'platform-branch-red': platform('branch-red'),
+  'platform-branch-violet': platform('branch-violet'),
+  'platform-branch-green': platform('branch-green'),
+  /** Merge platform of Development: the left half a branch, the right one main; half a commit at their inner ends. */
+  'platform-merge-left-red': mergeHalf('left-red'),
+  'platform-merge-left-violet': mergeHalf('left-violet'),
+  'platform-merge-left-green': mergeHalf('left-green'),
+  'platform-merge-right': mergeHalf('right'),
   spring: { file: 'spring.svg', x: 0, y: 0, width: 16, height: 12 },
   parachute: { file: 'parachute.svg', x: -32, y: -50, width: 64, height: 56 },
   heart: { file: 'heart.svg', x: 0, y: 0, width: 24, height: 24 },
@@ -70,6 +81,15 @@ export const SPRITES = {
   milestone: { file: 'milestone.svg', x: 0, y: 0, width: 24, height: 24 },
   /** Team mate of Projektmanagement (two heads): as a power-up and in front of its bar in the HUD. */
   buddy: { file: 'buddy.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Commits of Development, in the colours of the branches: as a power-up and (blue) in the HUD. */
+  'commit-blue': { file: 'commit-blue.svg', x: 0, y: 0, width: 24, height: 24 },
+  'commit-red': { file: 'commit-red.svg', x: 0, y: 0, width: 24, height: 24 },
+  'commit-violet': { file: 'commit-violet.svg', x: 0, y: 0, width: 24, height: 24 },
+  'commit-green': { file: 'commit-green.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Release tag of Development: a label wider than the power-up box, centred on it (TAG_BOX); render.ts writes the version on it. */
+  tag: { file: 'tag.svg', ...TAG_BOX },
+  /** Claude Code of Development: its mascot, a little pixel creature; as a power-up, in its prompt and in front of its bar in the HUD. */
+  agent: { file: 'agent.svg', x: 0, y: 0, width: 24, height: 24 },
   /** The IMP logo on every imp's shirt, centred on the anchor point. */
   'imp-logo': { file: 'imp-logo-shirt.svg', x: -7, y: -3.5, width: 14, height: 7 },
   // Accessories of the skin (2.4), drawn at the anchor points of the pose (skin.ts).

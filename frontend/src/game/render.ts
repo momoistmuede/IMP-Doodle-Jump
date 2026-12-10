@@ -1,4 +1,10 @@
 import {
+  AGENT_WARNING,
+  agentPlays,
+  BRANCH_HOLD,
+  BRANCH_TRAVEL,
+  branchCycle,
+  branchPoint,
   BUDDY_WARNING,
   BULLET_RADIUS,
   CLOUD_CARRY,
@@ -12,12 +18,16 @@ import {
   MONSTER_TYPES,
   MONSTER_WIDTH,
   MEETING_DURATION,
+  MERGE_SPREAD,
+  mergeCycle,
+  mergeSpread,
   PLATFORM_HEIGHT,
   PLAYER_HEIGHT,
   PLAYER_WIDTH,
   POWER_UP_SIZE,
   RECALL_LOWER,
   SHORT_PLATFORM_WIDTH,
+  TAG_BOX,
   TOOLBOX_WARNING,
   REMOTE_WARNING,
   TUNNEL_TIME,
@@ -33,7 +43,8 @@ import {
 import type { BuddyLook } from './buddy';
 import { CORD_TOP, drawHandsetOnCord, HANDSET_ON_HEAD, HANDSET_SIZE, ringAngle } from './cord';
 import { drawHud, drawPopups, drawRetract, FONT_FAMILY, text, type Hud } from './hud';
-import { PALETTE, parseHex } from './palette';
+import { GIT_COLORS, PALETTE, parseHex } from './palette';
+import { tagVersion } from './scoreboard';
 import type { Pictures } from './pictures';
 import { ACCESSORY_ANCHORS, DEFAULT_SKIN, type Pose, type Skin } from './skin';
 import type { SpriteName, Sprites } from './sprites';
@@ -74,6 +85,37 @@ const LOGO_ANCHOR = { x: MONSTER_WIDTH / 2, y: 30 };
 const NAME_TAG = { above: 16, height: 12, padding: 4, char: 8 };
 /** What the player thinks in a meeting, line by line, in a speech bubble over the head. */
 const MEETING_LINES = ['OH GOTT, SCHON', 'WIEDER EIN MEETING!'];
+/** A branch curve's next node lights up this long before the curve runs there. */
+const BRANCH_LIGHT = 0.3;
+/** Radius of the commit nodes at the ends of a branch curve. */
+const BRANCH_NODE = 7;
+/** When the halves of a merge platform meet: a white flash this long, a small "MERGED" rising this long. */
+const MERGE_FLASH = 0.25;
+const MERGE_LABEL = 0.7;
+/** A release tag shines every this many seconds, the shine running across it in a fifth of that. */
+const TAG_SHINE = 1.2;
+/**
+ * Behind a release tag, so it stands out from the tags in the background picture: light rays that turn
+ * (RAYS of them, RAY_LENGTH long), a pulsing glow; around it twinkles.
+ */
+const TAG_RAYS = 10;
+const TAG_RAY_LENGTH = 46;
+const TAG_TWINKLES = [
+  { x: -30, y: -14, phase: 0 },
+  { x: 34, y: -12, phase: 2.1 },
+  { x: 26, y: 15, phase: 4.2 },
+];
+/** Claude's orange with some alpha, for glows (PALETTE.claude). */
+const CLAUDE_GLOW = (alpha: number) => `rgba(217, 119, 87, ${alpha})`;
+/**
+ * Claude Code first asks, as in its terminal: a panel at the bottom of the screen until a jump says yes.
+ * Then its status line over the player's head tells what it is doing, a new verb every VERB_SECONDS.
+ */
+const AGENT_QUESTION = 'Darf Claude springen?';
+const AGENT_ANSWER = 'Ja, nicht mehr fragen';
+const AGENT_CONFIRM = '(springen zum Bestätigen)';
+const AGENT_VERBS = ['Committing', 'Refactoring', 'Debugging', 'Pondering', 'Shipping'];
+const AGENT_VERB_SECONDS = 2;
 const BUBBLE = { padding: 6, line: 12, bar: 3, radius: 6, tail: 8, above: 22 };
 
 export class Renderer {
@@ -144,6 +186,9 @@ export class Renderer {
       ctx.globalAlpha = 0.35;
     }
     drawTunnels(ctx, state); // under the player, so the laptop they start from stays visible
+    if (agentPlays(state)) {
+      drawAgentGlow(ctx, state);
+    }
     this.drawPlayer(state.player, state, scale);
     // Wrapped around the edge: also draw the part that shows on the other side.
     if (state.player.x < 0 || state.player.x + PLAYER_WIDTH > WORLD_WIDTH) {
@@ -154,12 +199,61 @@ export class Renderer {
     if (state.meeting > 0) {
       drawMeetingBubble(ctx, state);
     }
+    // In its last AGENT_WARNING seconds the status line blinks, with the bar in the HUD.
+    if (agentPlays(state) && !state.player.hit && (state.agent!.time >= AGENT_WARNING || Math.floor(state.time * 8) % 2 === 1)) {
+      drawAgentStatus(ctx, state);
+    }
     drawBuddyMeetingBubble(ctx, state);
     drawPopups(ctx, hud);
     drawRetract(ctx, hud, state, this.sprites, scale);
 
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    if (state.agent?.asking && state.phase === 'playing' && !state.player.hit) {
+      this.drawAgentPrompt(state, scale);
+    }
     drawHud(ctx, hud, state, this.sprites, scale);
+  }
+
+  /**
+   * Claude Code asks for permission, as in its terminal: at the bottom of the screen a dark panel with its
+   * mascot, the question and the answer, whose ">" blinks; a jump says yes.
+   */
+  private drawAgentPrompt(state: GameState, scale: number) {
+    const ctx = this.ctx;
+    const pad = 8;
+    const icon = 24;
+    const lines = [AGENT_QUESTION, `> ${AGENT_ANSWER}`, AGENT_CONFIRM];
+    const width = pad + icon + pad + Math.max(...lines.map((line) => line.length)) * 8 + pad;
+    const height = pad + lines.length * 13 + pad - 5;
+    const left = (WORLD_WIDTH - width) / 2;
+    const top = VIEW_HEIGHT - height - 26;
+    const pulse = 0.5 + 0.5 * Math.sin(state.time * 6);
+    ctx.save();
+    ctx.shadowColor = CLAUDE_GLOW(0.4 + 0.4 * pulse);
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = PALETTE.night;
+    ctx.beginPath();
+    ctx.roundRect(left, top, width, height, 5);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = PALETTE.claude;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    this.sprites.draw(ctx, 'agent', left + pad, top + (height - icon) / 2, scale);
+    const x = left + pad + icon + pad;
+    ctx.font = `8px ${FONT_FAMILY}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = PALETTE.white;
+    ctx.fillText(AGENT_QUESTION, x, top + pad);
+    ctx.fillStyle = PALETTE.claude;
+    if (Math.floor(state.time * 3) % 2 === 0) {
+      ctx.fillText('>', x, top + pad + 13);
+    }
+    ctx.fillText(AGENT_ANSWER, x + 16, top + pad + 13);
+    ctx.fillStyle = PALETTE.grey;
+    ctx.fillText(AGENT_CONFIRM, x, top + pad + 26);
+    ctx.restore();
   }
 
   /**
@@ -230,6 +324,12 @@ export class Renderer {
       return;
     }
     const sprite = platformSprite(platform);
+    if (platform.branch) {
+      drawBranchPath(ctx, platform, time);
+    }
+    if (platform.merge?.side === -1) {
+      drawMergeGap(ctx, platform, time);
+    }
     if (platform.broken) {
       // Two halves tilting away from each other while falling.
       const tilt = Math.min(0.6, platform.fallVelocity / 1500);
@@ -263,6 +363,9 @@ export class Renderer {
     }
     if (platform.spring) {
       this.sprites.draw(ctx, 'spring', platform.x + platform.width / 2 - 8, platform.y - 11, scale);
+    }
+    if (platform.merge) {
+      drawMergeFlash(ctx, platform, time);
     }
   }
 
@@ -459,6 +562,10 @@ export class Renderer {
       ctx.restore();
     } else if (powerUp.kind === 'prio') {
       this.drawPrioTicket(powerUp, time, bob, scale);
+    } else if (powerUp.kind === 'commit') {
+      this.sprites.draw(ctx, `commit-${powerUp.skin ?? 'blue'}` as SpriteName, powerUp.x, powerUp.y + bob, scale);
+    } else if (powerUp.kind === 'tag') {
+      this.drawTag(powerUp, time, bob, scale);
     } else {
       this.sprites.draw(ctx, powerUp.kind, powerUp.x, powerUp.y + bob, scale);
     }
@@ -468,6 +575,9 @@ export class Renderer {
     if (powerUp.kind === 'milestone' && powerUp.milestone) {
       // Its number in the project plan, like the milestones of the Gantt chart behind it.
       text(ctx, `M${powerUp.milestone}`, powerUp.x + POWER_UP_SIZE - 2, powerUp.y + bob + 13, 8, PALETTE.white);
+    }
+    if (powerUp.kind === 'tag') {
+      return; // it has its own, around its label (`drawTag`)
     }
     ctx.fillStyle = PALETTE.white;
     for (let i = 0; i < 3; i++) {
@@ -489,6 +599,51 @@ export class Renderer {
         ctx.closePath();
         ctx.fill();
       }
+    }
+  }
+
+  /**
+   * A release tag: a yellow label with its version, like the tags of the git graph behind it; a shine
+   * runs across it every TAG_SHINE seconds.
+   */
+  private drawTag(powerUp: PowerUp, time: number, bob: number, scale: number) {
+    const ctx = this.ctx;
+    const y = powerUp.y + bob;
+    const left = powerUp.x + TAG_BOX.x;
+    const top = y + TAG_BOX.y;
+    const centre = { x: left + TAG_BOX.width / 2 + 4, y: top + TAG_BOX.height / 2 }; // of the label, without its point
+    drawReleaseRays(ctx, centre.x, centre.y, time + powerUp.id);
+    this.sprites.draw(ctx, 'tag', powerUp.x, y, scale);
+    ctx.font = `8px ${FONT_FAMILY}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = PALETTE.night;
+    ctx.fillText(tagVersion(powerUp.tag ?? 1), centre.x + 1, top + 7);
+    for (const twinkle of TAG_TWINKLES) {
+      drawTwinkle(ctx, centre.x + twinkle.x, centre.y + twinkle.y, 5 * Math.max(0, Math.sin(time * 4 + twinkle.phase + powerUp.id)));
+    }
+    const shine = ((time + powerUp.id * 0.13) % TAG_SHINE) / (TAG_SHINE / 5);
+    if (shine < 1) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(left + 9, top + 1);
+      ctx.lineTo(left + TAG_BOX.width - 1, top + 1);
+      ctx.lineTo(left + TAG_BOX.width - 1, top + TAG_BOX.height - 1);
+      ctx.lineTo(left + 9, top + TAG_BOX.height - 1);
+      ctx.lineTo(left + 1, top + TAG_BOX.height / 2);
+      ctx.closePath();
+      ctx.clip();
+      const x = left - 10 + shine * (TAG_BOX.width + 20);
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = PALETTE.white;
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x + 6, top);
+      ctx.lineTo(x - 2, top + TAG_BOX.height);
+      ctx.lineTo(x - 8, top + TAG_BOX.height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
   }
 
@@ -854,10 +1009,221 @@ function drawFlame(ctx: CanvasRenderingContext2D, x: number, top: number, length
 }
 
 function platformSprite(platform: Platform): SpriteName {
+  if (platform.branch) {
+    return `platform-branch-${platform.branch.color}`;
+  }
+  if (platform.merge) {
+    return platform.merge.side < 0 ? `platform-merge-left-${platform.merge.color}` : 'platform-merge-right';
+  }
   if (platform.width === SHORT_PLATFORM_WIDTH) {
     return platform.kind === 'moving' ? 'platform-moving-short' : 'platform-normal-short';
   }
-  return `platform-${platform.kind}`;
+  return `platform-${platform.kind as Exclude<Platform['kind'], 'branch' | 'merge'>}`;
+}
+
+/**
+ * The way of a branch curve, under it: an S in its branch's colour from its first commit node to its
+ * second, as the branches of the git graph behind it. The node it runs to next lights up shortly
+ * before it starts.
+ */
+function drawBranchPath(ctx: CanvasRenderingContext2D, platform: Platform, time: number) {
+  const color = GIT_COLORS[platform.branch!.color];
+  const centre = (progress: number) => {
+    const at = branchPoint(platform, progress);
+    return { x: at.x + platform.width / 2, y: at.y + PLATFORM_HEIGHT / 2 };
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let i = 0; i <= 16; i++) {
+    const { x, y } = centre(i / 16);
+    if (i === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+  }
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  const cycle = branchCycle(platform, time);
+  const atSecond = 2 * BRANCH_HOLD + BRANCH_TRAVEL;
+  const next = cycle >= BRANCH_HOLD - BRANCH_LIGHT && cycle < BRANCH_HOLD ? 1 : cycle >= atSecond - BRANCH_LIGHT && cycle < atSecond ? 0 : -1;
+  for (const node of [0, 1]) {
+    const { x, y } = centre(node);
+    const lit = node === next;
+    if (lit) {
+      const glow = ctx.createRadialGradient(x, y, 2, x, y, 18);
+      glow.addColorStop(0, 'rgba(255, 255, 255, 0.8)');
+      glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, 18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, BRANCH_NODE, 0, Math.PI * 2);
+    ctx.fillStyle = lit ? PALETTE.white : PALETTE.night;
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 5.5;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Between the halves of a merge platform while they are apart: a dashed line where they will meet. */
+function drawMergeGap(ctx: CanvasRenderingContext2D, left: Platform, time: number) {
+  const offset = (mergeSpread(left, time) * MERGE_SPREAD) / 2;
+  if (offset < 3) {
+    return;
+  }
+  const centre = left.merge!.centre;
+  const y = left.y + PLATFORM_HEIGHT / 2;
+  ctx.save();
+  ctx.globalAlpha = 0.7;
+  ctx.setLineDash([4, 4]);
+  ctx.lineDashOffset = time * 12;
+  ctx.strokeStyle = PALETTE.white;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(centre - offset, y);
+  ctx.lineTo(centre + offset, y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** The halves of a merge platform just met: each flashes white; over the left one a small "MERGED" rises. */
+function drawMergeFlash(ctx: CanvasRenderingContext2D, half: Platform, time: number) {
+  const since = mergeCycle(half, time);
+  if (since < MERGE_FLASH) {
+    ctx.save();
+    ctx.globalAlpha = 0.8 * (1 - since / MERGE_FLASH);
+    ctx.fillStyle = PALETTE.white;
+    ctx.beginPath();
+    ctx.roundRect(half.x, half.y, half.width, PLATFORM_HEIGHT, 6);
+    ctx.fill();
+    ctx.restore();
+  }
+  if (half.merge!.side < 0 && since < MERGE_LABEL) {
+    ctx.globalAlpha = 1 - since / MERGE_LABEL;
+    text(ctx, 'MERGED', half.merge!.centre, half.y - 14 - since * 16, 8, PALETTE.white, 'center');
+    ctx.globalAlpha = 1;
+  }
+}
+
+/**
+ * Behind a release tag: light rays turning slowly and a pulsing yellow glow, like a prize in an arcade
+ * game, so it is not taken for one of the tags in the background picture.
+ */
+function drawReleaseRays(ctx: CanvasRenderingContext2D, x: number, y: number, time: number) {
+  const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+  const length = TAG_RAY_LENGTH + pulse * 6;
+  ctx.save();
+  ctx.translate(x, y);
+  const glow = ctx.createRadialGradient(0, 0, 6, 0, 0, length * 0.75);
+  glow.addColorStop(0, `rgba(241, 196, 15, ${0.5 + 0.25 * pulse})`); // PALETTE.yellow
+  glow.addColorStop(1, 'rgba(241, 196, 15, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, length * 0.75, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.rotate(time * 0.9);
+  const rays = ctx.createRadialGradient(0, 0, 8, 0, 0, length);
+  rays.addColorStop(0, 'rgba(255, 215, 0, 0.75)'); // PALETTE.gold
+  rays.addColorStop(1, 'rgba(255, 215, 0, 0)');
+  ctx.fillStyle = rays;
+  ctx.beginPath();
+  for (let i = 0; i < TAG_RAYS; i++) {
+    const angle = (i * Math.PI * 2) / TAG_RAYS;
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, length, angle, angle + Math.PI / TAG_RAYS / 1.4);
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.restore();
+}
+
+/** A white four-pointed twinkle of the given size (0: none). */
+function drawTwinkle(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  if (size < 0.5) {
+    return;
+  }
+  const waist = size * 0.25;
+  ctx.fillStyle = PALETTE.white;
+  ctx.beginPath();
+  ctx.moveTo(x, y - size);
+  ctx.quadraticCurveTo(x + waist, y - waist, x + size, y);
+  ctx.quadraticCurveTo(x + waist, y + waist, x, y + size);
+  ctx.quadraticCurveTo(x - waist, y + waist, x - size, y);
+  ctx.quadraticCurveTo(x - waist, y - waist, x, y - size);
+  ctx.fill();
+}
+
+/** Under Claude Code the player glows in Claude's orange, pulsing gently. */
+function drawAgentGlow(ctx: CanvasRenderingContext2D, state: GameState) {
+  const player = state.player;
+  const x = player.x + PLAYER_WIDTH / 2;
+  const y = player.y + PLAYER_HEIGHT / 2;
+  const radius = 34 + Math.sin(state.time * 5) * 3;
+  const glow = ctx.createRadialGradient(x, y, 8, x, y, radius);
+  glow.addColorStop(0, CLAUDE_GLOW(0.55));
+  glow.addColorStop(1, CLAUDE_GLOW(0));
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/**
+ * Over the player's head while Claude Code plays: its status line, a turning spark and what it is doing,
+ * and how to take the controls back.
+ */
+function drawAgentStatus(ctx: CanvasRenderingContext2D, state: GameState) {
+  const agent = state.agent!;
+  const player = state.player;
+  const x = player.x + PLAYER_WIDTH / 2;
+  const top = player.y - 12;
+  ctx.save();
+  ctx.font = `8px ${FONT_FAMILY}`;
+  ctx.textBaseline = 'top';
+  const verb = `${AGENT_VERBS[Math.floor(agent.elapsed / AGENT_VERB_SECONDS) % AGENT_VERBS.length]}...`;
+  const hint = '(esc zum Abbrechen)';
+  const width = Math.max(verb.length * 8 + 14, hint.length * 8);
+  const left = Math.min(WORLD_WIDTH - 4 - width, Math.max(4, x - width / 2));
+  drawSpark(ctx, left + 4, top - 22, state.time);
+  text(ctx, verb, left + 14, top - 26, 8, PALETTE.claude);
+  text(ctx, hint, left, top - 14, 8, PALETTE.grey);
+  ctx.restore();
+}
+
+/** The spinner of the status line: a little spark of six rays that turns and breathes. */
+function drawSpark(ctx: CanvasRenderingContext2D, x: number, y: number, time: number) {
+  const size = 3 + Math.abs(Math.sin(time * 4)) * 1.5;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(time * 2);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < 3; i++) {
+    const angle = (i * Math.PI) / 3;
+    ctx.moveTo(-Math.cos(angle) * size, -Math.sin(angle) * size);
+    ctx.lineTo(Math.cos(angle) * size, Math.sin(angle) * size);
+  }
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+  ctx.strokeStyle = PALETTE.claude;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.restore();
 }
 
 /**

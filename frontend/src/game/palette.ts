@@ -45,6 +45,8 @@ export const PALETTE = {
   servicePanel: '#454951',
   /** Paper of the Gantt chart in Projektmanagement's background picture (public/backgrounds/projektmanagement.png). */
   ganttPaper: '#f4f6f8',
+  /** Claude's orange: Claude Code's mascot and everything around it in Development (agent.svg). */
+  claude: '#d97757',
   apricot: '#ffd6a5',
   ochre: '#e8b04a',
   gold: '#ffd700',
@@ -53,6 +55,18 @@ export const PALETTE = {
 } as const;
 
 export type PaletteColor = (typeof PALETTE)[keyof typeof PALETTE];
+
+/**
+ * The branches of Development's git graph (branch curves, merge platforms, commits, the report): blue
+ * is main, the others are branches, yellow the release tags; as in its background picture.
+ */
+export const GIT_COLORS: Readonly<Record<string, string>> = {
+  blue: PALETTE.blue,
+  red: PALETTE.red,
+  violet: PALETTE.violet,
+  green: PALETTE.green,
+  yellow: PALETTE.yellow,
+};
 
 /** Mixes two hex colours: t = 0 gives a, t = 1 gives b. */
 export function mixColors(a: string, b: string, t: number): string {

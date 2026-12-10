@@ -1,9 +1,9 @@
 import { PALETTE } from './palette';
-import type { MilestoneReport, TicketReport } from './zoneChange';
+import type { CommitReport, CommitStatus, MilestoneReport, TicketReport } from './zoneChange';
 
 /**
  * The top 10 as seen from a running game: HI, NEXT and the place a score would reach. Also how the
- * collectibles of the zones are reported (customer satisfaction, tickets, milestones).
+ * collectibles of the zones are reported (customer satisfaction, tickets, milestones, commits).
  */
 
 export const TOP_PLACES = 10;
@@ -91,4 +91,73 @@ export function projectDone(report: MilestoneReport): boolean {
 /** The project's progress in percent, rounded down: 100 only when it is done. */
 export function projectProgress(report: MilestoneReport): number {
   return Math.min(100, Math.floor((100 * report.reached) / report.total));
+}
+
+/** What the commit count means, under "23 / 30". */
+export const COMMITS_MERGED = 'COMMITS GEMERGT';
+/** Every release tag collected. */
+export const RELEASE_SHIPPED = 'RELEASE AUSGELIEFERT!';
+
+/** Commits merged (release tags included) of all: "23 / 30". */
+export function formatCommits(report: CommitReport): string {
+  return formatCount(report.merged, report.total);
+}
+
+/** Every release tag collected: the release is shipped. */
+export function releaseShipped(report: CommitReport): boolean {
+  return report.items.filter((item) => item.tag && item.status === 'merged').length >= report.tags;
+}
+
+/** Under the git graph: "23 GEMERGT · 7 NICHT GEPUSHT". */
+export function commitLegend(report: CommitReport): string {
+  return `${report.merged} GEMERGT · ${report.items.filter((item) => item.status === 'missed').length} NICHT GEPUSHT`;
+}
+
+/** The version of the n-th release tag (1, 2, …): "v4.3.0", "v4.3.1", … */
+export function tagVersion(n: number): string {
+  return `v4.3.${n - 1}`;
+}
+
+/** A commit or release tag in the git graph of the report: where it lies (0 is main, −1 above, 1 below). */
+export interface GitNode {
+  x: number;
+  lane: -1 | 0 | 1;
+  color: string;
+  tag: boolean;
+  /** Release tags: their number, from the bottom (1: v4.3.0). */
+  number: number;
+  status: CommitStatus;
+}
+
+/** A side branch of the git graph: from the x of its first node to that of its last, on its lane. */
+export interface GitBranch {
+  from: number;
+  to: number;
+  lane: -1 | 1;
+}
+
+/**
+ * The git graph of the commit report, left to right in the order they lay, `step` apart (x from 0):
+ * merged ones on a branch above main that curves back into it, those not pushed on a branch below that
+ * breaks off; side by side ones of a kind share their branch. Those not passed yet stay on main.
+ */
+export function gitGraph(report: CommitReport, step: number): { nodes: GitNode[]; branches: GitBranch[] } {
+  let tags = 0;
+  const nodes = report.items.map((item, i): GitNode => {
+    const lane = item.status === 'merged' ? -1 : item.status === 'missed' ? 1 : 0;
+    return { x: i * step, lane, color: item.color, tag: item.tag, number: item.tag ? ++tags : 0, status: item.status };
+  });
+  const branches: GitBranch[] = [];
+  for (const node of nodes) {
+    const last = branches.at(-1);
+    if (node.lane === 0) {
+      continue;
+    }
+    if (last && last.lane === node.lane && last.to === node.x - step) {
+      last.to = node.x;
+    } else {
+      branches.push({ from: node.x, to: node.x, lane: node.lane });
+    }
+  }
+  return { nodes, branches };
 }

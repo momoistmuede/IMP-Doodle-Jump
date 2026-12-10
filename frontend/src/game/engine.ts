@@ -1,5 +1,16 @@
 import { mixSeed, seededRandom, type Random } from './seed';
-import { typedCount, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, type MilestoneReport, type StarReport, type TicketReport, type ZoneChange, type ZoneSummary } from './zoneChange';
+import {
+  typedCount,
+  ZONE_CHANGE_SKIP_GRACE,
+  zoneChangeTimeline,
+  type CommitItem,
+  type CommitReport,
+  type MilestoneReport,
+  type StarReport,
+  type TicketReport,
+  type ZoneChange,
+  type ZoneSummary,
+} from './zoneChange';
 import { impSkin, PIXELS_PER_METER, ZONE_HEIGHT_M, ZONES, zoneIndexAtPx, zoneParams, type MonsterKind } from './zones';
 
 export type { MonsterKind } from './zones';
@@ -111,7 +122,8 @@ export const PRIO_PENALTY = 100;
 export const TICKET_COUNT = 25;
 export const PRIO_COUNT = 5;
 export const TICKET_TOTAL = TICKET_COUNT + PRIO_COUNT;
-const PROJECT_TOP = 3 * ZONE_HEIGHT_PX;
+/** Top of Development: from here on the points power-up comes. */
+const DEVELOPMENT_TOP = 4 * ZONE_HEIGHT_PX;
 /**
  * No power-up and no monster within this distance (px) of a zone boundary, above or below it: at the
  * start of a zone nothing waits right beside the player, and what belongs to a zone (the hotline's
@@ -254,8 +266,78 @@ export const CLOUD_FROZEN = 2;
 const CLOUD_CYCLE = CLOUD_CARRY + CLOUD_FROZEN;
 /** No clouds in the first metres, where a new player learns to jump. */
 const CLOUD_START_HEIGHT = 500;
+/**
+ * Branch curve, a chain platform of Development: it waits BRANCH_HOLD at one of its two commit nodes,
+ * then runs in BRANCH_TRAVEL along an S curve to the other one, BRANCH_RISE higher, waits there and runs
+ * back. The nodes are BRANCH_SHIFT_MIN to BRANCH_SHIFT_MAX apart; both lie on the screen.
+ */
+export const BRANCH_HOLD = 1.2;
+export const BRANCH_TRAVEL = 1.4;
+const BRANCH_CYCLE = 2 * (BRANCH_HOLD + BRANCH_TRAVEL);
+export const BRANCH_RISE = 36;
+const BRANCH_SHIFT_MIN = 100;
+const BRANCH_SHIFT_MAX = 160;
+/** Colours of the branches (curves, left halves of merge platforms); blue is main's, as in the picture. */
+export const BRANCH_COLORS = ['red', 'violet', 'green'] as const;
+export type BranchColor = (typeof BRANCH_COLORS)[number];
+/**
+ * Merge platform, a chain platform of Development: two halves of MERGE_HALF that stand together for
+ * MERGE_HOLD, run apart in MERGE_MOVE until MERGE_SPREAD is free between them, wait MERGE_APART there and
+ * run together again. Both always carry. Whoever stands on one when they meet gets MERGE_BONUS, once per
+ * merge platform.
+ */
+export const MERGE_HALF = 60;
+export const MERGE_HOLD = 1;
+export const MERGE_MOVE = 1.2;
+export const MERGE_APART = 0.6;
+const MERGE_CYCLE = MERGE_HOLD + 2 * MERGE_MOVE + MERGE_APART;
+export const MERGE_SPREAD = 110;
+export const MERGE_BONUS = 25;
+/**
+ * Commits, the collectible of Development: every collected one is merged. Between them come the release
+ * tags, v4.3.0 to v4.3.4: worth more, and missed they need a hotfix, which costs points. COMMIT_TOTAL in all.
+ */
+export const COMMIT_COUNT = 25;
+export const TAG_COUNT = 5;
+export const COMMIT_TOTAL = COMMIT_COUNT + TAG_COUNT;
+export const COMMIT_BONUS = 50;
+export const TAG_BONUS = 150;
+export const TAG_PENALTY = 100;
+/**
+ * A release tag is a label, wider and flatter than the box of the other power-ups, with its version on
+ * it: where it lies relative to the power-up's x and y (the top left of that box). It is touched there.
+ */
+export const TAG_BOX = { x: -20, y: 2, width: 64, height: 20 };
+/** Colours of the commits, as the branches of the background picture. */
+export const COMMIT_COLORS = ['blue', 'red', 'violet', 'green'] as const;
+/** Random numbers for the commits' short hashes (`commitHash`). */
+const HASH_STREAM = 4;
+/**
+ * Claude Code, the power-up of Development: first it asks ("Darf Claude springen?"); once the player
+ * says yes with a new jump, for AGENT_DURATION seconds the game plays for the player (`pilot`), with the
+ * team mate's way of finding its way up. A new key press takes the controls back. The last
+ * AGENT_WARNING seconds the HUD warns that it runs out.
+ */
+export const AGENT_DURATION = 15;
+export const AGENT_WARNING = 3;
+/** Standing this long without a jump that brings it closer, Claude Code gives up on a power-up for good. */
+const AGENT_PATIENCE = 1;
 
-export type PlatformKind = 'normal' | 'moving' | 'breaking' | 'repaired' | 'rescue' | 'vanishing' | 'crumbling' | 'vertical' | 'spiked' | 'cloud' | 'conveyor' | 'calendar';
+export type PlatformKind =
+  | 'normal'
+  | 'moving'
+  | 'breaking'
+  | 'repaired'
+  | 'rescue'
+  | 'vanishing'
+  | 'crumbling'
+  | 'vertical'
+  | 'spiked'
+  | 'cloud'
+  | 'conveyor'
+  | 'calendar'
+  | 'branch'
+  | 'merge';
 
 export interface Platform {
   id: number;
@@ -275,10 +357,20 @@ export interface Platform {
   fallVelocity: number;
   /** Crumbling platforms: seconds until they break, or -1 before the first landing. */
   crumble: number;
-  /** Vertical platforms: centre of the movement, phase (rad) and angular speed (rad/s). Clouds: phase of the freeze cycle (s). */
+  /**
+   * Vertical platforms: centre of the movement, phase (rad) and angular speed (rad/s). Clouds, branch
+   * curves and merge platforms: phase of their cycle (s); a branch curve's `baseY` is its first node.
+   */
   baseY: number;
   phase: number;
   omega: number;
+  /** Branch curves: x of their two commit nodes (left edge), how much higher (px) the second one is, the colour. */
+  branch?: { fromX: number; toX: number; rise: number; color: BranchColor };
+  /**
+   * Merge platforms: one of the two halves. The middle they share, which half (−1 left, +1 right), the
+   * other half's id, the colour of the left half, and whether the merge bonus was paid.
+   */
+  merge?: { centre: number; side: -1 | 1; partner: number; color: BranchColor; paid: boolean };
 }
 
 export interface Monster {
@@ -317,17 +409,21 @@ export interface Bullet {
   y: number;
 }
 
-export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy' | 'agent' | 'tag' | 'commit';
 
 export interface PowerUp {
   id: number;
   kind: PowerUpKind;
   x: number;
   y: number;
-  /** Motif from the zone the power-up was created in (only 'points'). */
+  /** Motif from the zone the power-up was created in ('points'); a commit's colour (COMMIT_COLORS). */
   skin?: string;
   /** Milestones: their number in the project plan, 1 to MILESTONE_COUNT (M1, M2, …). */
   milestone?: number;
+  /** Release tags: their number, 1 to TAG_COUNT (v4.3.0, v4.3.1, …). */
+  tag?: number;
+  /** Commits: the short hash, 7 hex digits from the seed. */
+  hash?: string;
   /** Pulled in by the jetpack: it flies to the player (`magnet`). */
   pulled?: boolean;
   /** Tickets: seconds since remote maintenance shot a VPN tunnel to it; at TUNNEL_TIME it is fixed. */
@@ -360,7 +456,29 @@ export interface Buddy {
   jetpack: number;
 }
 
-export type BuddyGoalKind = 'imp' | 'powerUp' | 'player';
+/** 'up': only Claude Code, which climbs when there is nothing to collect (`agentGoal`). */
+export type BuddyGoalKind = 'imp' | 'powerUp' | 'player' | 'up';
+
+/** Claude Code (Development) while it plays: the game steers the player (`pilot`). */
+export interface Agent {
+  /**
+   * It asks for permission: the player plays on as always until a new press of the jump key says yes.
+   * Only then it plays, and its time runs.
+   */
+  asking: boolean;
+  /** While it asks: the jump key is held (since before it asked): only a new press says yes. */
+  jumpHeld: boolean;
+  /** Seconds left. */
+  time: number;
+  /** Seconds it has played: its status line changes with them (render.ts). */
+  elapsed: number;
+  /** Seconds the player has stood on the platform; it jumps on after BUDDY_REACTION, as the team mate. */
+  stood: number;
+  /** Platform it jumped for: it steers to land there. Null: it steers for its goal. */
+  aim: number | null;
+  /** Power-ups it gave up on (AGENT_PATIENCE): no way there. */
+  ignored: number[];
+}
 
 export interface Player {
   x: number;
@@ -388,6 +506,18 @@ export interface Input {
   /** Held: flying up and down in cheat mode (up also with jump). */
   up: boolean;
   down: boolean;
+  /**
+   * One shot: a new press of a control key or Esc (not the key repeat). It takes the controls back from
+   * Claude Code; a key held since before does not.
+   */
+  interrupt: boolean;
+}
+
+/** What steers the player in a frame: the keys, or Claude Code. `move` from −1 (left) to 1 (right). */
+interface Control {
+  move: number;
+  jump: boolean;
+  fire: boolean;
 }
 
 /** Something that happened during `update`, for the HUD and the sound; the caller empties `state.events`. */
@@ -448,6 +578,23 @@ export type GameEvent =
   | { type: 'meeting' }
   /** The meeting is over: the player may jump again. */
   | { type: 'meetingEnd' }
+  /** Merged a commit of Development; `hash` is its short hash. */
+  | { type: 'commit'; x: number; y: number; points: number; hash: string }
+  /** Collected a release tag of Development; `number` gives its version (1: v4.3.0). */
+  | { type: 'tag'; x: number; y: number; points: number; number: number }
+  /** A release tag left the screen uncollected: a hotfix, `points` (negative) are deducted. */
+  | { type: 'hotfix'; points: number }
+  /** Development is done: its commits and release tags, merged and missed. */
+  | { type: 'commitReport'; report: CommitReport }
+  /** Stood on a merge platform when its halves met: the merge bonus, at (x, y). */
+  | { type: 'merged'; x: number; y: number; points: number }
+  /** Collected Claude Code (Development): the game plays for the player. */
+  | { type: 'agent'; x: number; y: number }
+  | { type: 'agentStart' }
+  /** Claude Code is done (`interrupted`: a key took the controls back); the player stands at (x, y), its top centre. */
+  | { type: 'agentEnd'; interrupted: boolean; x: number; y: number }
+  /** Under Claude Code the player fell off the screen and jumps back up from below, at x (its middle). */
+  | { type: 'agentReturn'; x: number }
   /** Collected a toolbox (Operations). */
   | { type: 'toolbox' }
   /** Collected a remote laptop (Professional Service): remote maintenance starts. */
@@ -520,6 +667,10 @@ export interface GameState {
   tunnelCooldown: number;
   /** The team mate while it helps (Projektmanagement), or null. */
   buddy: Buddy | null;
+  /** Claude Code while it asks or plays for the player (Development), or null. */
+  agent: Agent | null;
+  /** The player said "Ja, nicht mehr fragen" to Claude Code in this round: the next one plays at once. */
+  agentAllowed: boolean;
   /** Seconds left of the meeting the player sits in on a calendar (0 = none): no jumping, no walking. */
   meeting: number;
   /** "Rückruf" phones held, up to MAX_CALLBACKS: each makes one fall cost nothing (`recall`). */
@@ -562,6 +713,12 @@ export interface GameState {
    * MILESTONE_COUNT; final once the zone is done (`milestoneReport`).
    */
   milestones: { reached: number; missed: number; final: boolean };
+  /**
+   * Commits and release tags of Development, each as it was placed in this world (bottom up) and what
+   * became of it: merged, missed (left the screen at the bottom) or still open. Final once the zone is
+   * done (`commitReport`).
+   */
+  commits: { items: (CommitItem & { id: number; y: number })[]; final: boolean };
   nextId: number;
   /** The world comes from this seed (seed.ts): each step of the chain gets its own random numbers from it. */
   seed: number;
@@ -619,6 +776,9 @@ const FIXED_SPAWNS: Partial<Record<PowerUpKind, { zone: number; count: number; s
   star: { zone: 0, count: STAR_COUNT, slack: 200, ...COLLECTIBLE_PARTS }, // the hotline's customers
   prio: { zone: 1, count: PRIO_COUNT, slack: 300, ...COLLECTIBLE_PARTS }, // Professional Service
   ticket: { zone: 1, count: TICKET_COUNT, slack: 100, ...COLLECTIBLE_PARTS },
+  agent: { zone: 3, count: 2 }, // Development: Claude Code
+  tag: { zone: 3, count: TAG_COUNT, slack: 300, ...COLLECTIBLE_PARTS }, // Development: the release tags
+  commit: { zone: 3, count: COMMIT_COUNT, slack: 100, ...COLLECTIBLE_PARTS },
 };
 
 const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
@@ -670,9 +830,10 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
   points: {
     chance: () => 0.02,
     minDistance: 300,
-    // From zone 4 on: the hotline has the "Rückruf" phone in its place, Professional Service its tickets
-    // and the laptop, Projektmanagement its milestones and the team mate.
-    minHeight: PROJECT_TOP,
+    // From zone 5 on: the hotline has the "Rückruf" phone in its place, Professional Service its tickets
+    // and the laptop, Projektmanagement its milestones and the team mate, Development its commits and
+    // Claude Code.
+    minHeight: DEVELOPMENT_TOP,
     collect: (state, powerUp) => {
       state.bonus += POINTS_BONUS;
       state.events.push({ type: 'points', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: POINTS_BONUS });
@@ -739,6 +900,41 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
         state.buddy = newBuddy(x - PLAYER_WIDTH / 2, powerUp.y, state.player.facing); // drops in where the resource was
       }
       state.events.push({ type: 'buddy', x, y: powerUp.y });
+    },
+  },
+  // Only in Development, twice (`FIXED_SPAWNS`): AGENT_DURATION seconds of Claude Code playing (`pilot`).
+  agent: {
+    ...fixedSpawn('agent'),
+    collect: (state, powerUp) => {
+      state.events.push({ type: 'agent', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y });
+      if (state.agent) {
+        if (!state.agent.asking) {
+          state.agent.time = AGENT_DURATION; // a second one fills it up again (asking, it waits anyway)
+        }
+        return;
+      }
+      // It asks first, unless the player already said "Ja, nicht mehr fragen" in this round.
+      state.agent = newAgent(!state.agentAllowed);
+      if (state.agentAllowed) {
+        state.events.push({ type: 'agentStart' });
+      }
+    },
+  },
+  // Only in Development, TAG_COUNT at fixed places (`FIXED_SPAWNS`): a release tag; missed, it needs a
+  // hotfix and costs points (`leaveCommits`). Before the commits: it goes first when both are due.
+  tag: {
+    ...fixedSpawn('tag', (state) => !state.commits.final),
+    collect: (state, powerUp) => {
+      mergeCommit(state, powerUp, TAG_BONUS);
+      state.events.push({ type: 'tag', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: TAG_BONUS, number: powerUp.tag ?? 0 });
+    },
+  },
+  // The collectible of Development, COMMIT_COUNT at fixed places (`FIXED_SPAWNS`): every commit collected is merged.
+  commit: {
+    ...fixedSpawn('commit', (state) => !state.commits.final),
+    collect: (state, powerUp) => {
+      mergeCommit(state, powerUp, COMMIT_BONUS);
+      state.events.push({ type: 'commit', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: COMMIT_BONUS, hash: powerUp.hash ?? '' });
     },
   },
 };
@@ -828,6 +1024,42 @@ export function satisfaction(stars: GameState['stars']): number | null {
   return passed === 0 ? null : 1 + (4 * stars.collected) / passed;
 }
 
+/** A commit or release tag collected: points, and merged until the report is final. */
+function mergeCommit(state: GameState, powerUp: PowerUp, points: number) {
+  state.bonus += points;
+  const item = state.commits.final ? undefined : state.commits.items.find((i) => i.id === powerUp.id);
+  if (item) {
+    item.status = 'merged';
+  }
+}
+
+/** The short hash of the n-th commit of a world (1, 2, …): 7 hex digits from the seed. */
+export function commitHash(seed: number, n: number): string {
+  return mixSeed(seed, HASH_STREAM, n).toString(16).padStart(8, '0').slice(0, 7);
+}
+
+/**
+ * The commits of Development: merged (release tags included) of COMMIT_TOTAL, each placed one in the
+ * order it lay; null before the first one was passed.
+ */
+export function commitReport(commits: GameState['commits']): CommitReport | null {
+  const passed = commits.items.filter((i) => i.status !== 'open').length;
+  if (passed === 0) {
+    return null;
+  }
+  return {
+    merged: commits.items.filter((i) => i.status === 'merged').length,
+    total: COMMIT_TOTAL,
+    tags: TAG_COUNT,
+    items: commits.items.map(({ tag, color, status }) => ({ tag, color, status })),
+  };
+}
+
+/** Merged commits and release tags so far: the count in the HUD. */
+export function mergedCommits(state: GameState): number {
+  return state.commits.items.filter((i) => i.status === 'merged').length;
+}
+
 /** The milestones of Projektmanagement: reached of the plan's MILESTONE_COUNT, or null before the first one was passed. */
 export function milestoneReport(milestones: GameState['milestones']): MilestoneReport | null {
   return milestones.reached + milestones.missed === 0 ? null : { reached: milestones.reached, total: MILESTONE_COUNT };
@@ -840,10 +1072,17 @@ export interface ZoneResults {
   stars: StarReport | null;
   tickets: TicketReport | null;
   milestones: MilestoneReport | null;
+  commits: CommitReport | null;
 }
 
 export function zoneResults(state: GameState): ZoneResults {
-  return { satisfaction: satisfaction(state.stars), stars: starReport(state.stars), tickets: ticketReport(state.tickets), milestones: milestoneReport(state.milestones) };
+  return {
+    satisfaction: satisfaction(state.stars),
+    stars: starReport(state.stars),
+    tickets: ticketReport(state.tickets),
+    milestones: milestoneReport(state.milestones),
+    commits: commitReport(state.commits),
+  };
 }
 
 /** Seconds into the freeze cycle of a "Bitte warten" cloud: it carries below CLOUD_CARRY, then it is frozen. */
@@ -856,8 +1095,101 @@ export function frozen(platform: Platform, time: number): boolean {
   return platform.kind === 'cloud' && cloudCycle(platform, time) >= CLOUD_CARRY;
 }
 
+/** Seconds into a cycle of `length` that started `phase` seconds before the clock's 0. */
+function cycleTime(time: number, phase: number, length: number): number {
+  return (((time + phase) % length) + length) % length;
+}
+
+/** Seconds into the cycle of a branch curve: it waits at its first node, runs, waits at the second, runs back. */
+export function branchCycle(platform: Platform, time: number): number {
+  return cycleTime(time, platform.phase, BRANCH_CYCLE);
+}
+
+/** How far along its way from the first node to the second a branch curve is at `time`: 0 to 1, linear in time. */
+export function branchProgress(platform: Platform, time: number): number {
+  const t = branchCycle(platform, time);
+  if (t < BRANCH_HOLD) {
+    return 0;
+  }
+  if (t < BRANCH_HOLD + BRANCH_TRAVEL) {
+    return (t - BRANCH_HOLD) / BRANCH_TRAVEL;
+  }
+  if (t < 2 * BRANCH_HOLD + BRANCH_TRAVEL) {
+    return 1;
+  }
+  return 1 - (t - 2 * BRANCH_HOLD - BRANCH_TRAVEL) / BRANCH_TRAVEL;
+}
+
+/**
+ * Where a branch curve is at a point of its way (0 to 1): up linearly, sideways slow at both ends
+ * (smoothstep), together the S of a branch in a git graph.
+ */
+export function branchPoint(platform: Platform, progress: number): { x: number; y: number } {
+  const { fromX, toX, rise } = platform.branch!;
+  return { x: fromX + (toX - fromX) * smoothstep(progress), y: platform.baseY - rise * progress };
+}
+
+/** Seconds into the cycle of a merge platform: 0 is when its halves meet. */
+export function mergeCycle(platform: Platform, time: number): number {
+  return cycleTime(time, platform.phase, MERGE_CYCLE);
+}
+
+/** How far apart the halves of a merge platform are at `time`: 0 together, 1 MERGE_SPREAD between them. */
+export function mergeSpread(platform: Platform, time: number): number {
+  const t = mergeCycle(platform, time);
+  if (t < MERGE_HOLD) {
+    return 0;
+  }
+  if (t < MERGE_HOLD + MERGE_MOVE) {
+    return smoothstep((t - MERGE_HOLD) / MERGE_MOVE);
+  }
+  if (t < MERGE_HOLD + MERGE_MOVE + MERGE_APART) {
+    return 1;
+  }
+  return smoothstep(1 - (t - MERGE_HOLD - MERGE_MOVE - MERGE_APART) / MERGE_MOVE);
+}
+
+/** Where a platform that runs on a clock (branch curve, merge half) is at `time`. */
+function glide(platform: Platform, time: number): { x: number; y: number } {
+  if (platform.branch) {
+    return branchPoint(platform, branchProgress(platform, time));
+  }
+  const { centre, side } = platform.merge!;
+  const offset = (mergeSpread(platform, time) * MERGE_SPREAD) / 2;
+  return { x: side < 0 ? centre - MERGE_HALF - offset : centre + offset, y: platform.y };
+}
+
+/** Whether a platform moves: then no spikes beside it, no power-up on it. */
+function moves(platform: Platform): boolean {
+  return platform.vx !== 0 || platform.kind === 'vertical' || platform.kind === 'branch' || platform.kind === 'merge';
+}
+
+/**
+ * Where a platform will be `ahead` seconds from now (its left edge and top): for the team mate and
+ * Claude Code, which jump for where a platform will be when they come down. Moving platforms turn at
+ * the screen edges, vertical ones swing, branch curves and merge halves run on their clocks.
+ */
+export function platformAt(state: GameState, platform: Platform, ahead: number): { x: number; y: number } {
+  if (platform.broken) {
+    return { x: platform.x, y: platform.y };
+  }
+  if (platform.kind === 'branch' || platform.kind === 'merge') {
+    return glide(platform, state.time + ahead);
+  }
+  if (platform.kind === 'vertical') {
+    return { x: platform.x, y: platform.baseY + Math.sin(platform.phase + platform.omega * ahead) * VERTICAL_AMPLITUDE };
+  }
+  if (platform.vx !== 0) {
+    // Back and forth between the edges: a triangle wave.
+    const room = WORLD_WIDTH - platform.width;
+    const along = cycleTime(platform.x + platform.vx * ahead, 0, 2 * room);
+    return { x: along <= room ? along : 2 * room - along, y: platform.y };
+  }
+  return { x: platform.x, y: platform.y };
+}
+
 export function createInput(): Input {
-  return { left: false, right: false, jump: false, fire: false, skip: false, up: false, down: false };
+  return { left: false, right: false, jump: false, fire: false, skip: false, up: false, down: false, interrupt: false };
 }
 
 /** A new round; its world comes from `seed`, the same seed gives the same platforms and imps. */
@@ -914,6 +1246,8 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     remote: 0,
     tunnelCooldown: 0,
     buddy: null,
+    agent: null,
+    agentAllowed: false,
     meeting: 0,
     callbacks: 0,
     recall: null,
@@ -927,6 +1261,7 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     stars: { collected: 0, missed: 0, final: false },
     tickets: { fixed: 0, open: 0, escalated: 0, final: false },
     milestones: { reached: 0, missed: 0, final: false },
+    commits: { items: [], final: false },
     nextId: 2,
     seed,
     fills: 0,
@@ -1000,8 +1335,11 @@ export function update(state: GameState, input: Input, dt: number): void {
   }
   const player = state.player;
   player.shootPose = Math.max(0, player.shootPose - dt);
+  runAgent(state, input, dt);
+  // Claude Code plays, unless the cheat mode flies: then the keys steer.
+  const control = agentPlays(state) && !state.cheat ? pilot(state, dt) : keys(input);
 
-  if (input.fire && state.fireCooldown === 0 && !player.hit && !state.parachute && !state.recall && state.jetpack === 0) {
+  if (control.fire && state.fireCooldown === 0 && !player.hit && !state.parachute && !state.recall && state.jetpack === 0) {
     state.bullets.push({ id: state.nextId++, x: player.x + PLAYER_WIDTH / 2, y: player.y });
     state.fireCooldown = FIRE_COOLDOWN;
     player.shootPose = 0.2;
@@ -1013,13 +1351,13 @@ export function update(state: GameState, input: Input, dt: number): void {
   if (state.recall) {
     pullUp(state, dt);
   } else if (state.parachute) {
-    floatDown(state, input, dt);
+    floatDown(state, control, dt);
   } else if (state.jetpack > 0) {
-    fly(state, input, dt);
+    fly(state, control, dt);
   } else if (state.cheat) {
     cheatFly(state, input, dt);
   } else {
-    movePlayer(state, input, dt);
+    movePlayer(state, control, dt);
   }
   moveMonsters(state, previousY, dt);
   moveBullets(state, dt);
@@ -1064,7 +1402,8 @@ export function update(state: GameState, input: Input, dt: number): void {
 /**
  * A new zone: the game pauses (zoneChange.ts). What the jetpack is pulling in arrives first. The
  * first zone change makes the hotline's rating final, the second the ticket report of Professional
- * Service, the third the milestones of Projektmanagement; the pause shows them.
+ * Service, the third the milestones of Projektmanagement, the fourth the commits of Development; the
+ * pause shows them.
  */
 function startZoneChange(state: GameState, zone: number) {
   state.events.push({ type: 'zoneChange', zone });
@@ -1072,6 +1411,7 @@ function startZoneChange(state: GameState, zone: number) {
   const rating = finishHotline(state);
   const tickets = zone >= 2 ? finishService(state) : null;
   const milestones = zone >= 3 ? finishProject(state) : null;
+  const commits = zone >= 4 ? finishDevelopment(state) : null;
   const summary: ZoneSummary | null =
     rating !== null
       ? { kind: 'satisfaction', rating, stars: starReport(state.stars)! }
@@ -1079,7 +1419,9 @@ function startZoneChange(state: GameState, zone: number) {
         ? { kind: 'tickets', report: tickets }
         : milestones !== null
           ? { kind: 'milestones', report: milestones }
-          : null;
+          : commits !== null
+            ? { kind: 'commits', report: commits }
+            : null;
   state.phase = 'zoneChange';
   state.zoneChange = { zone, time: 0, summary };
 }
@@ -1134,6 +1476,9 @@ function placeAtZoneStart(state: GameState, zone: number) {
   state.enemyBullets = [];
   state.invulnerable = Math.max(state.invulnerable, LANDING_INVULNERABILITY);
   state.meeting = 0; // no meeting carried along to a normal platform
+  if (state.agent) {
+    Object.assign(state.agent, { stood: 0, aim: null }); // Claude Code goes on from here
+  }
   if (state.buddy) {
     // The team mate comes along: on the start platform too, beside the player.
     const buddy = state.buddy;
@@ -1245,6 +1590,15 @@ function movePlatforms(state: GameState, dt: number) {
       platform.dx = 0;
       continue;
     }
+    if (platform.branch || platform.merge) {
+      const oldX = platform.x;
+      Object.assign(platform, glide(platform, state.time));
+      platform.dx = platform.x - oldX;
+      if (platform.merge?.side === 1 && mergeCycle(platform, state.time) < mergeCycle(platform, state.time - dt)) {
+        merged(state, platform);
+      }
+      continue;
+    }
     if (platform.vx === 0) {
       platform.dx = 0;
       continue;
@@ -1262,24 +1616,48 @@ function movePlatforms(state: GameState, dt: number) {
   }
 }
 
+/**
+ * The halves of a merge platform met (`right` is the right one): whoever stands on one gets the merge
+ * bonus, once per merge platform. Only the player (under Claude Code too), not the team mate.
+ */
+function merged(state: GameState, right: Platform) {
+  const left = state.platforms.find((p) => p.id === right.merge!.partner);
+  const player = state.player;
+  const on = player.standingOn === right.id || (left !== undefined && player.standingOn === left.id);
+  if (!on || right.merge!.paid || player.hit) {
+    return;
+  }
+  right.merge!.paid = true;
+  if (left?.merge) {
+    left.merge.paid = true;
+  }
+  state.bonus += MERGE_BONUS;
+  state.events.push({ type: 'merged', x: right.x, y: right.y, points: MERGE_BONUS });
+}
+
 function feetOverlap(player: Player, platform: Platform): boolean {
   return player.x + PLAYER_WIDTH - FEET_INSET > platform.x && player.x + FEET_INSET < platform.x + platform.width;
 }
 
-/** Quick acceleration towards the target speed. */
+/** Quick acceleration towards the target speed; `direction` from −1 (left) to 1 (right). */
 function steer(player: Player, direction: number, dt: number) {
   player.vx += (direction * MOVE_SPEED - player.vx) * Math.min(1, dt * 12);
-  if (direction !== 0) {
+  if (Math.abs(direction) > 0.1) {
     player.facing = direction > 0 ? 1 : -1;
   }
   player.x += player.vx * dt;
 }
 
-function movePlayer(state: GameState, input: Input, dt: number) {
+/** What the keys say. */
+function keys(input: Input): Control {
+  return { move: Number(input.right) - Number(input.left), jump: input.jump, fire: input.fire };
+}
+
+function movePlayer(state: GameState, input: Control, dt: number) {
   const player = state.player;
 
   // Horizontal: wrap around the screen edges. In a meeting the player sits still.
-  steer(player, player.hit || state.meeting > 0 ? 0 : Number(input.right) - Number(input.left), dt);
+  steer(player, player.hit || state.meeting > 0 ? 0 : input.move, dt);
 
   if (player.standingOn !== null) {
     const platform = state.platforms.find((p) => p.id === player.standingOn);
@@ -1337,7 +1715,7 @@ function movePlayer(state: GameState, input: Input, dt: number) {
   player.y = landing.y - PLAYER_HEIGHT;
   if (landing.kind === 'spiked') {
     // Ouch: one heart less (unless invulnerable), but the player bounces off as usual.
-    if (state.invulnerable === 0) {
+    if (vulnerable(state)) {
       loseHeart(state, 'spikes');
       if (player.hit) {
         return;
@@ -1415,6 +1793,10 @@ function fellOff(state: GameState) {
     state.over = true; // already dead
     return;
   }
+  if (agentPlays(state)) {
+    agentReturn(state);
+    return;
+  }
   if (state.callbacks > 0) {
     recall(state);
     return;
@@ -1453,9 +1835,9 @@ function fellOff(state: GameState) {
  * Jetpack flight: straight up at a fixed speed, steerable, no platforms, no jumping or shooting,
  * invulnerable. When it ends the player gets a normal jump and a moment of invulnerability.
  */
-function fly(state: GameState, input: Input, dt: number) {
+function fly(state: GameState, input: Control, dt: number) {
   const player = state.player;
-  steer(player, Number(input.right) - Number(input.left), dt);
+  steer(player, input.move, dt);
   wrap(player);
   player.vy = -JETPACK_SPEED;
   player.y += player.vy * dt;
@@ -1562,6 +1944,9 @@ export function jumpToZone(state: GameState, zone: number): void {
   if (zone >= 3) {
     finishProject(state);
   }
+  if (zone >= 4) {
+    finishDevelopment(state);
+  }
   state.zone = zone;
   placeAtZoneStart(state, zone);
   state.maxHeight = heightOf(state);
@@ -1582,9 +1967,9 @@ function cheatFly(state: GameState, input: Input, dt: number) {
 }
 
 /** Sinking slowly on the parachute; steerable, but no jumping and no shooting. */
-function floatDown(state: GameState, input: Input, dt: number) {
+function floatDown(state: GameState, input: Control, dt: number) {
   const player = state.player;
-  steer(player, Number(input.right) - Number(input.left), dt);
+  steer(player, input.move, dt);
   wrap(player);
   player.vy = PARACHUTE_SPEED;
   player.y += PARACHUTE_SPEED * dt;
@@ -1628,7 +2013,7 @@ function moveMonsters(state: GameState, previousPlayerY: number, dt: number) {
       killMonster(state, monster, 'stomp');
       player.vy = -JUMP_VELOCITY;
       player.standingOn = null;
-    } else if (state.invulnerable === 0) {
+    } else if (vulnerable(state)) {
       hurt(state, monster);
     }
   }
@@ -1693,7 +2078,7 @@ function moveEnemyBullets(state: GameState, dt: number) {
       !state.recall &&
       state.jetpack === 0 &&
       !state.cheat &&
-      state.invulnerable === 0 &&
+      vulnerable(state) &&
       overlaps(player.x, player.y, PLAYER_WIDTH, PLAYER_HEIGHT, bullet.x, bullet.y, ENEMY_BULLET_WIDTH, ENEMY_BULLET_HEIGHT, 4);
     if (hits) {
       loseHeart(state, 'exception');
@@ -1715,6 +2100,11 @@ function hurt(state: GameState, monster: Monster) {
   const away = player.x + PLAYER_WIDTH / 2 < monster.x + MONSTER_WIDTH / 2 ? -1 : 1;
   player.vx = away * KNOCKBACK_SPEED;
   player.vy = -KNOCKBACK_HOP;
+}
+
+/** Whether imps, exceptions and spikes can hurt the player: not while blinking, nor under Claude Code. */
+function vulnerable(state: GameState): boolean {
+  return state.invulnerable === 0 && !agentPlays(state);
 }
 
 /** One heart less and 2 s of blinking invulnerability; with the last heart the player dies. */
@@ -1769,8 +2159,14 @@ function collectPowerUps(state: GameState) {
   }
   collectAll(
     state,
-    state.powerUps.filter((p) => overlaps(player.x, player.y, PLAYER_WIDTH, PLAYER_HEIGHT, p.x, p.y, POWER_UP_SIZE, POWER_UP_SIZE, 2)),
+    state.powerUps.filter((p) => touches(player.x, player.y, p)),
   );
+}
+
+/** Whether a figure at (x, y) (top left) touches a power-up: its box, a release tag its label (TAG_BOX). */
+function touches(x: number, y: number, powerUp: PowerUp): boolean {
+  const box = powerUp.kind === 'tag' ? { ...TAG_BOX, x: powerUp.x + TAG_BOX.x, y: powerUp.y + TAG_BOX.y } : { x: powerUp.x, y: powerUp.y, width: POWER_UP_SIZE, height: POWER_UP_SIZE };
+  return overlaps(x, y, PLAYER_WIDTH, PLAYER_HEIGHT, box.x, box.y, box.width, box.height, 2);
 }
 
 function collectAll(state: GameState, collected: PowerUp[]) {
@@ -1887,7 +2283,7 @@ function teamwork(state: GameState, dt: number) {
   }
   collectAll(
     state,
-    state.powerUps.filter((p) => !p.pulled && p.tunnel === undefined && overlaps(buddy.x, buddy.y, PLAYER_WIDTH, PLAYER_HEIGHT, p.x, p.y, POWER_UP_SIZE, POWER_UP_SIZE, 2)),
+    state.powerUps.filter((p) => !p.pulled && p.tunnel === undefined && touches(buddy.x, buddy.y, p)),
   );
   if (buddy.y > state.cameraY + VIEW_HEIGHT) {
     buddyReturn(state, buddy, goal);
@@ -1923,20 +2319,20 @@ function buddyGoal(state: GameState, buddy: Buddy): BuddyGoal {
 
 /** Shoots, straight up like the player, at an imp above it on screen, when it is right below it. */
 function buddyShoot(state: GameState, buddy: Buddy) {
-  if (buddy.fireCooldown > 0 || state.player.hit) {
+  if (buddy.fireCooldown > 0 || state.player.hit || !impAbove(state, buddy.x, buddy.y)) {
     return;
   }
   const centre = buddy.x + PLAYER_WIDTH / 2;
-  const target = state.monsters.some(
-    (m) => m.y + MONSTER_HEIGHT > state.cameraY && m.y + MONSTER_HEIGHT <= buddy.y + PLAYER_HEIGHT / 2 && Math.abs(m.x + MONSTER_WIDTH / 2 - centre) <= BUDDY_AIM,
-  );
-  if (!target) {
-    return;
-  }
   state.bullets.push({ id: state.nextId++, x: centre, y: buddy.y });
   buddy.fireCooldown = BUDDY_FIRE_COOLDOWN;
   buddy.shootPose = 0.2;
   state.events.push({ type: 'buddyShoot' });
+}
+
+/** Whether an imp on screen is right above a figure at (x, y) (top left), within BUDDY_AIM: a shot hits it. */
+function impAbove(state: GameState, x: number, y: number): boolean {
+  const centre = x + PLAYER_WIDTH / 2;
+  return state.monsters.some((m) => m.y + MONSTER_HEIGHT > state.cameraY && m.y + MONSTER_HEIGHT <= y + PLAYER_HEIGHT / 2 && Math.abs(m.x + MONSTER_WIDTH / 2 - centre) <= BUDDY_AIM);
 }
 
 /**
@@ -1987,39 +2383,90 @@ function buddyStand(state: GameState, buddy: Buddy, goal: BuddyGoal, dt: number)
 
 /**
  * The platform to jump for, if one brings the buddy at least BUDDY_BETTER closer to its goal than it
- * can get on its own platform: one it can stand on (`standsOn`) and makes with the jump (up to its
- * apex, at BUDDY_PLAN_SPEED of its speed sideways, around the edge too), on screen and not under the
- * score overlay. Under the overlay the jump is lower: its apex stays below it. Too little room: it
+ * can get on its own platform (`bestLanding`): one it can stand on (`standsOn`), on screen and not under
+ * the score overlay. Under the overlay the jump is lower: its apex stays below it. Too little room: it
  * does not jump.
  */
 function buddyJump(state: GameState, buddy: Buddy, from: Platform, goal: BuddyGoal): { platform: Platform; velocity: number } | null {
   const ceiling = buddyCeiling(state);
   const velocity = Math.min(JUMP_VELOCITY, Math.sqrt(2 * GRAVITY * Math.max(0, buddy.y - ceiling)));
-  const apex = (velocity * velocity) / (2 * GRAVITY);
-  if (apex < PLATFORM_HEIGHT) {
+  if ((velocity * velocity) / (2 * GRAVITY) < PLATFORM_HEIGHT) {
     return null;
   }
-  const cost = (x: number, y: number) => Math.hypot(wrapDistance(x, goal.x), y - goal.y);
-  let bestCost = cost(closestOn(stance(from), goal.x), buddy.y) - BUDDY_BETTER;
+  const stay = goalCost(goal)(closestOn(stance(from), goal.x), buddy.y);
+  const platform = bestLanding(state, { x: buddy.x, y: buddy.y, vy: -velocity }, goal, stay, ceiling, (p) => p !== from && standsOn(p, state.time), from);
+  return platform && { platform, velocity };
+}
+
+/** How far a figure at (x, y) (top left) is from its goal. */
+function goalCost(goal: BuddyGoal): (x: number, y: number) => number {
+  return (x, y) => Math.hypot(wrapDistance(x, goal.x), y - goal.y);
+}
+
+/**
+ * The platform a figure in the air (top left x, y; vy, negative while it rises) should come down on: the
+ * one that brings it closest to its goal, at least BUDDY_BETTER closer than `stay`. One it lands on
+ * (`lands`), makes in the air (up to its apex, at BUDDY_PLAN_SPEED of its speed sideways, around the
+ * edge too), on screen and not above `ceiling`; where a moving platform will be by then (`landingOn`).
+ * Jumping off `from`, not for a spot below it: it would come down on `from` again. For the team mate's
+ * jumps, and for Claude Code's jumps and falls.
+ */
+function bestLanding(
+  state: GameState,
+  figure: { x: number; y: number; vy: number },
+  goal: BuddyGoal,
+  stay: number,
+  ceiling: number,
+  lands: (platform: Platform) => boolean,
+  from?: Platform,
+): Platform | null {
+  const cost = goalCost(goal);
+  let bestCost = stay - BUDDY_BETTER;
   let best: Platform | null = null;
-  const feet = buddy.y + PLAYER_HEIGHT;
   for (const platform of state.platforms) {
-    const rise = feet - platform.y;
-    if (platform === from || !standsOn(platform, state.time) || rise > apex - 8 || platform.y - PLAYER_HEIGHT < ceiling || platform.y > state.cameraY + VIEW_HEIGHT - PLATFORM_HEIGHT) {
+    if (!lands(platform) || platform.y - PLAYER_HEIGHT < ceiling || platform.y > state.cameraY + VIEW_HEIGHT - PLATFORM_HEIGHT) {
       continue;
     }
-    // Coming down onto it after t seconds; a moving platform has moved on by then (turning ignored).
-    const t = (velocity + Math.sqrt(velocity * velocity - 2 * GRAVITY * rise)) / GRAVITY;
-    const ahead = { ...platform, x: clamp(platform.x + platform.vx * t, 0, WORLD_WIDTH - platform.width) };
-    const x = closestOn(stance(ahead), goal.x);
-    const travel = Math.abs(wrapDistance(buddy.x, x));
-    const c = cost(x, platform.y - PLAYER_HEIGHT);
-    if (travel <= MOVE_SPEED * BUDDY_PLAN_SPEED * t && c < bestCost) {
+    const landing = landingOn(state, figure, platform);
+    if (!landing) {
+      continue;
+    }
+    const x = closestOn(stance({ x: landing.x, width: platform.width }), goal.x);
+    if (from && landing.y > from.y && feetOn(x, { ...from, ...platformAt(state, from, landing.t) })) {
+      continue;
+    }
+    const c = cost(x, landing.y - PLAYER_HEIGHT);
+    if (Math.abs(wrapDistance(figure.x, x)) <= MOVE_SPEED * BUDDY_PLAN_SPEED * landing.t && c < bestCost) {
       best = platform;
       bestCost = c;
     }
   }
-  return best && { platform: best, velocity };
+  return best;
+}
+
+/**
+ * When a figure in the air comes down onto a platform, its feet crossing the platform's top: in how
+ * many seconds, and where the platform is then (`platformAt`). Null if the figure does not get that high
+ * (with `spare` px to spare: the frames of the flight cost it some height) or the platform is above it
+ * on its way down. Once corrected for a platform that moves up and down.
+ */
+function landingOn(state: GameState, figure: { y: number; vy: number }, platform: Platform, spare = 8): { t: number; x: number; y: number } | null {
+  const feet = figure.y + PLAYER_HEIGHT;
+  let landing: { t: number; x: number; y: number } | null = null;
+  let top = platform.y;
+  for (let i = 0; i < 2; i++) {
+    const drop = top - feet;
+    if (figure.vy * figure.vy + 2 * GRAVITY * (drop - spare) < 0) {
+      return null;
+    }
+    const t = (Math.sqrt(figure.vy * figure.vy + 2 * GRAVITY * drop) - figure.vy) / GRAVITY;
+    if (!(t > 0)) {
+      return null;
+    }
+    landing = { t, ...platformAt(state, platform, t) };
+    top = landing.y;
+  }
+  return landing;
 }
 
 /**
@@ -2224,6 +2671,177 @@ function buddyHome(state: GameState, buddy: Buddy): { x: number; y: number } {
   return { x: x < 0 || x > WORLD_WIDTH - PLAYER_WIDTH ? player.x - side * BUDDY_SIDE : x, y: player.y };
 }
 
+/** Claude Code plays for the player: collected and said yes to (not while it still asks). */
+export function agentPlays(state: GameState): boolean {
+  return state.agent !== null && !state.agent.asking;
+}
+
+/** Claude Code, just collected: asking for permission first, or playing at once. */
+function newAgent(asking: boolean): Agent {
+  // jumpHeld: a jump key held while it is collected does not say yes; it must be pressed anew.
+  return { asking, jumpHeld: true, time: AGENT_DURATION, elapsed: 0, stood: 0, aim: null, ignored: [] };
+}
+
+/**
+ * Claude Code (Development): while it asks, a new jump says yes. Then its clock runs: it runs out after
+ * AGENT_DURATION, or a new key press (or Esc) takes the controls back, but not in cheat mode, where the
+ * keys fly anyway.
+ */
+function runAgent(state: GameState, input: Input, dt: number) {
+  const agent = state.agent;
+  if (!agent) {
+    return;
+  }
+  if (agent.asking) {
+    // A new press of the jump key says yes, and with it "don't ask again" for the rest of the round.
+    // The key press that said yes does not take the controls back.
+    if (input.jump && !agent.jumpHeld) {
+      agent.asking = false;
+      state.agentAllowed = true;
+      state.events.push({ type: 'agentStart' });
+    }
+    agent.jumpHeld = input.jump;
+    return;
+  }
+  agent.elapsed += dt;
+  agent.time = Math.max(0, agent.time - dt);
+  const interrupted = input.interrupt && !state.cheat;
+  if (agent.time === 0 || interrupted) {
+    // As after the jetpack: a moment of invulnerability, then the keys steer again.
+    state.agent = null;
+    state.invulnerable = Math.max(state.invulnerable, LANDING_INVULNERABILITY);
+    const player = state.player;
+    state.events.push({ type: 'agentEnd', interrupted, x: player.x + PLAYER_WIDTH / 2, y: player.y });
+  }
+}
+
+/**
+ * Claude Code at the controls: it plays as the team mate does (`teamwork`), but for the player and with
+ * the player's jump. On a platform it waits BUDDY_REACTION, then jumps for the platform that brings it
+ * closest to its goal (`agentGoal`, `bestLanding`), or, right below a power-up, straight up for it;
+ * otherwise it walks towards the goal, off the edge if the goal is well below. In the air it steers for
+ * where that platform will be when it comes down, or picks one to come down on. It shoots an imp right
+ * above it; the ones it comes down on it jumps on, as anyone would. With the jetpack it steers for its goal.
+ */
+function pilot(state: GameState, dt: number): Control {
+  const agent = state.agent!;
+  const player = state.player;
+  let goal = agentGoal(state, agent.ignored);
+  if (goal.kind === 'powerUp' && agent.stood >= AGENT_PATIENCE) {
+    agent.ignored.push(goal.id);
+    agent.stood = 0;
+    goal = agentGoal(state, agent.ignored);
+  }
+  const fire = impAbove(state, player.x, player.y);
+  const lands = (platform: Platform) => agentLands(state, platform, goal);
+  if (state.jetpack > 0 || state.parachute || state.recall) {
+    agent.aim = null;
+    return { move: towards(wrapDistance(player.x, goal.x)), jump: false, fire };
+  }
+  const platform = player.standingOn === null ? undefined : state.platforms.find((p) => p.id === player.standingOn);
+  if (platform) {
+    agent.aim = null;
+    if (state.meeting > 0) {
+      agent.stood = 0;
+      return { move: 0, jump: false, fire };
+    }
+    agent.stood += dt;
+    const [min, max] = stance(platform);
+    const spot = closestOn([min, max], goal.x);
+    if (agent.stood >= BUDDY_REACTION) {
+      const stay = goalCost(goal)(spot, player.y);
+      const jump = { x: player.x, y: player.y, vy: -JUMP_VELOCITY };
+      const target = bestLanding(state, jump, goal, stay, -Infinity, (p) => p !== platform && lands(p), platform) ?? (hopsFor(goal, player, platform, spot) ? platform : null);
+      if (target) {
+        agent.aim = target.id;
+        agent.stood = 0;
+        return { move: 0, jump: true, fire };
+      }
+    }
+    if (goal.y < player.y + BUDDY_DROP) {
+      return { move: towards(spot - player.x), jump: false, fire };
+    }
+    // Well below: off the edge, the near one if the goal is right under the platform.
+    const edge = goal.x - min < max - goal.x ? min - PLAYER_WIDTH : max + PLAYER_WIDTH;
+    return { move: towards(goal.x < min || goal.x > max ? wrapDistance(player.x, goal.x) : edge - player.x), jump: false, fire };
+  }
+  agent.stood = 0;
+  // Held to the platform it jumped for as long as the flight can still make it (without the spare of the plan).
+  let aim = agent.aim === null ? undefined : state.platforms.find((p) => p.id === agent.aim && lands(p));
+  let landing = aim && landingOn(state, player, aim, 0);
+  if (!landing) {
+    aim = bestLanding(state, player, goal, Infinity, -Infinity, lands) ?? undefined;
+    landing = aim && landingOn(state, player, aim);
+    agent.aim = aim?.id ?? null;
+  }
+  const target = aim && landing ? closestOn(stance({ x: landing.x, width: aim.width }), goal.x) : goal.x;
+  return { move: towards(wrapDistance(player.x, target)), jump: false, fire };
+}
+
+/** The share of its speed that brings a figure `dx` further, as the team mate steers (`steerBuddy`). */
+function towards(dx: number): number {
+  return clamp((dx * 8) / MOVE_SPEED, -1, 1);
+}
+
+/**
+ * Right below a power-up it is after, at its spot on the platform: a jump straight up reaches it and
+ * comes back down onto the platform. Not from a vanishing platform: it would be gone by then.
+ */
+function hopsFor(goal: BuddyGoal, player: Player, platform: Platform, spot: number): boolean {
+  const below = Math.abs(spot - player.x) <= 4 && Math.abs(wrapDistance(player.x, goal.x)) <= POWER_UP_SIZE / 2;
+  return goal.kind === 'powerUp' && platform.kind !== 'vanishing' && !moves(platform) && below && goal.y < player.y && player.y - goal.y + PLAYER_HEIGHT / 4 <= JUMP_APEX;
+}
+
+/** What Claude Code comes down on: what the team mate stands on, and on its way up a spring too. */
+function agentLands(state: GameState, platform: Platform, goal: BuddyGoal): boolean {
+  return standsOn(platform, state.time) || (goal.kind === 'up' && platform.spring && !platform.broken && !frozen(platform, state.time));
+}
+
+/**
+ * What Claude Code is after, as the place for the player's figure (top left): the power-up on screen
+ * nearest to the player, release tags first (they need a hotfix when missed); only those out from
+ * under the score overlay, and not those the jetpack pulls in or a VPN tunnel fixes, nor those it
+ * gave up on (`ignored`). Else up: the highest platform a jump reaches, wherever it is to the side;
+ * with none in reach, straight up.
+ */
+function agentGoal(state: GameState, ignored: readonly number[] = []): BuddyGoal {
+  const player = state.player;
+  const bottom = state.cameraY + VIEW_HEIGHT;
+  const centre = { x: player.x + PLAYER_WIDTH / 2, y: player.y + PLAYER_HEIGHT / 2 };
+  const powerUps = state.powerUps.filter(
+    (p) => !p.pulled && p.tunnel === undefined && !ignored.includes(p.id) && p.y >= state.cameraY + HUD_COVER && p.y + POWER_UP_SIZE <= bottom,
+  );
+  const tags = powerUps.filter((p) => p.kind === 'tag');
+  const powerUp = nearestBy(tags.length > 0 ? tags : powerUps, (p) => Math.hypot(wrapDistance(centre.x, p.x + POWER_UP_SIZE / 2), p.y + POWER_UP_SIZE / 2 - centre.y));
+  if (powerUp) {
+    return { kind: 'powerUp', id: powerUp.id, x: powerUp.x + (POWER_UP_SIZE - PLAYER_WIDTH) / 2, y: powerUp.y + (POWER_UP_SIZE - PLAYER_HEIGHT) / 2 };
+  }
+  const feet = player.y + PLAYER_HEIGHT;
+  const up: BuddyGoal = { kind: 'up', id: 0, x: player.x, y: state.cameraY };
+  const reachable = state.platforms.filter((p) => agentLands(state, p, up) && p.y < feet - BUDDY_BETTER && feet - p.y <= JUMP_APEX - 8);
+  const top = nearestBy(reachable, (p) => p.y);
+  return top ? { kind: 'up', id: top.id, x: closestOn(stance(top), player.x), y: top.y - PLAYER_HEIGHT } : up;
+}
+
+/**
+ * Under Claude Code the player fell off the bottom of the screen: no heart, no phone, no parachute. As
+ * the team mate (`buddyReturn`) it jumps back up from the bottom edge, below its goal, about as high as
+ * the goal, but never so high that the screen scrolls on.
+ */
+function agentReturn(state: GameState) {
+  const player = state.player;
+  const goal = agentGoal(state, state.agent!.ignored);
+  const bottom = state.cameraY + VIEW_HEIGHT;
+  const apex = clamp(goal.y - PLAYER_HEIGHT / 2, state.cameraY + VIEW_HEIGHT * 0.4, bottom - BUDDY_RETURN_RISE);
+  player.x = clamp(goal.x, 0, WORLD_WIDTH - PLAYER_WIDTH);
+  player.y = bottom;
+  player.vx = 0;
+  player.vy = -Math.sqrt(2 * GRAVITY * (bottom - apex));
+  player.standingOn = null;
+  state.agent!.aim = null;
+  state.events.push({ type: 'agentReturn', x: player.x + PLAYER_WIDTH / 2 });
+}
+
 /**
  * On the jetpack everything the player flies past is collected: a power-up that comes level with the
  * player, or a little above the head, is pulled in and flies to the player, faster than the flight,
@@ -2317,9 +2935,9 @@ export function supports(platform: Platform): boolean {
   return platform.kind !== 'breaking' && platform.kind !== 'spiked';
 }
 
-/** Lowest point a platform reaches; vertical platforms move up and down. */
+/** Lowest point a platform reaches; vertical platforms move up and down, a branch curve's first node is its lower one. */
 export function lowestPoint(platform: Platform): number {
-  return platform.kind === 'vertical' ? platform.baseY + VERTICAL_AMPLITUDE : platform.y;
+  return platform.kind === 'vertical' ? platform.baseY + VERTICAL_AMPLITUDE : platform.kind === 'branch' ? platform.baseY : platform.y;
 }
 
 function gapRange(height: number): { min: number; max: number } {
@@ -2332,7 +2950,8 @@ function gapRange(height: number): { min: number; max: number } {
  * `withMonsters`, now and then a monster. `limitY` keeps the step below it.
  * Vanishing and crumbling platforms may be part of the chain, but never alone: they carry only once,
  * so a permanent platform at the same height stays as the second way up. A cloud may be alone: it
- * carries again after a short wait on the platform below.
+ * carries again after a short wait on the platform below. A branch curve and a merge platform may be
+ * alone: they always carry. Above a branch curve the next step keeps the gap from its upper node.
  */
 function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRandom, withMonsters: boolean, limitY = -Infinity): ChainLink {
   const random = randoms.layout;
@@ -2345,16 +2964,25 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   if (special === 'cloud' && (height < CLOUD_START_HEIGHT || below.platforms.some((p) => p.kind === 'cloud'))) {
     special = null;
   }
-  const { min } = gapRange(height);
-  // A vertical platform rises by its amplitude, so its base must be that much closer.
-  const max = gapRange(height).max - (special === 'vertical' ? VERTICAL_AMPLITUDE : 0);
+  const afterBranch = below.platforms.some((p) => p.kind === 'branch');
+  const min = gapRange(height).min + (afterBranch ? BRANCH_RISE : 0);
+  // A vertical platform rises by its amplitude above its base, a branch curve to its upper node: the
+  // base or lower node must be that much closer.
+  const max = gapRange(height).max - (special === 'vertical' ? VERTICAL_AMPLITUDE : special === 'branch' ? BRANCH_RISE : 0);
   const gap = Math.min(min + random() * (max - min), belowY - limitY - min);
   const y = belowY - Math.max(min, gap);
 
   const width = special === 'short' ? SHORT_PLATFORM_WIDTH : special === 'conveyor' ? CONVEYOR_WIDTH : PLATFORM_WIDTH;
   const x = random() * (WORLD_WIDTH - width);
   let platform: Platform;
-  if (special === 'vanishing' || special === 'crumbling') {
+  const step: Platform[] = [];
+  if (special === 'branch') {
+    platform = newBranch(state, x, y, random);
+  } else if (special === 'merge') {
+    const [left, right] = newMerge(state, y, random);
+    platform = left;
+    step.push(right);
+  } else if (special === 'vanishing' || special === 'crumbling') {
     platform = newPlatform(state, x, y, special);
   } else if (special === 'cloud') {
     platform = newPlatform(state, x, y, 'cloud');
@@ -2379,8 +3007,8 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
       maybeAddPowerUp(state, platform, randoms.powerUp);
     }
   }
-  state.platforms.push(platform);
-  const step = [platform];
+  state.platforms.push(platform, ...step);
+  step.unshift(platform);
   if (special === 'vanishing' || special === 'crumbling') {
     const alternative = addAlternative(state, platform, random);
     maybeAddPowerUp(state, alternative, randoms.powerUp); // a normal platform of the chain: it may carry one too
@@ -2389,7 +3017,8 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
 
   // Decoys between chain platforms, never needed to climb on: breaking, from zone 5 on also spiked.
   const decoy = randoms.decoy;
-  if (belowY - y > 60 && decoy() < DECOY_CHANCE) {
+  // None in the way of a branch curve.
+  if (belowY - y > 60 && !afterBranch && special !== 'branch' && decoy() < DECOY_CHANCE) {
     const decoyY = y + (belowY - y) / 2;
     const spiked = zone.params.spikeShare > 0 && withSpikes(state, below.platforms) && decoy() < params.spikeShare;
     const decoyX = spiked ? spikeX(below.platforms, step, decoy) : null;
@@ -2445,7 +3074,7 @@ function withSpikes(state: GameState, below: Platform[]): boolean {
  */
 function spikeX(below: Platform[], above: Platform[], random: Random): number | null {
   const neighbours = [...below, ...above];
-  if (below.length === 0 || neighbours.some((p) => p.vx !== 0 || p.kind === 'vertical')) {
+  if (below.length === 0 || neighbours.some(moves)) {
     return null;
   }
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -2489,11 +3118,69 @@ function maybeAddPowerUp(state: GameState, platform: Platform, random: Random) {
       if (kind === 'milestone') {
         powerUp.milestone = state.powerUpsPlaced.milestone;
       }
+      if (kind === 'commit' || kind === 'tag') {
+        placeCommit(state, powerUp);
+      }
       state.powerUps.push(powerUp);
       state.lastPowerUpY[kind] = platform.y;
       return; // at most one per platform
     }
   }
+}
+
+/**
+ * A branch curve whose first (lower) node is at (x, y), as far as the screen allows: the second node
+ * BRANCH_SHIFT_MIN to BRANCH_SHIFT_MAX to the side, BRANCH_RISE higher. Where in its cycle and its
+ * colour come from the seed.
+ */
+function newBranch(state: GameState, x: number, y: number, random: Random): Platform {
+  const shift = BRANCH_SHIFT_MIN + random() * (BRANCH_SHIFT_MAX - BRANCH_SHIFT_MIN);
+  const room = WORLD_WIDTH - PLATFORM_WIDTH - shift;
+  const fromX = (x / (WORLD_WIDTH - PLATFORM_WIDTH)) * room;
+  const [left, right] = [fromX, fromX + shift];
+  const rightwards = random() < 0.5;
+  const platform = newPlatform(state, 0, y, 'branch');
+  platform.branch = { fromX: rightwards ? left : right, toX: rightwards ? right : left, rise: BRANCH_RISE, color: BRANCH_COLORS[Math.floor(random() * BRANCH_COLORS.length)] };
+  platform.phase = random() * BRANCH_CYCLE;
+  Object.assign(platform, glide(platform, state.time));
+  return platform;
+}
+
+/** The two halves of a merge platform at height y; its middle, where in its cycle and its colour come from the seed. */
+function newMerge(state: GameState, y: number, random: Random): [Platform, Platform] {
+  const spread = 2 * MERGE_HALF + MERGE_SPREAD;
+  const centre = spread / 2 + random() * (WORLD_WIDTH - spread);
+  const phase = random() * MERGE_CYCLE;
+  const color = BRANCH_COLORS[Math.floor(random() * BRANCH_COLORS.length)];
+  const [left, right] = [0, 1].map(() => {
+    const half = newPlatform(state, 0, y, 'merge', MERGE_HALF);
+    half.phase = phase;
+    return half;
+  });
+  left.merge = { centre, side: -1, partner: right.id, color, paid: false };
+  right.merge = { centre, side: 1, partner: left.id, color, paid: false };
+  for (const half of [left, right]) {
+    Object.assign(half, glide(half, state.time));
+  }
+  return [left, right];
+}
+
+/**
+ * A commit or release tag placed: a commit gets its hash and with it its colour, a tag its number. It
+ * goes into the git graph of the report, open until it is merged or missed.
+ */
+function placeCommit(state: GameState, powerUp: PowerUp) {
+  const tag = powerUp.kind === 'tag';
+  if (tag) {
+    powerUp.tag = state.powerUpsPlaced.tag;
+  } else {
+    powerUp.hash = commitHash(state.seed, state.powerUpsPlaced.commit);
+    powerUp.skin = COMMIT_COLORS[parseInt(powerUp.hash, 16) % COMMIT_COLORS.length];
+  }
+  const item = { id: powerUp.id, y: powerUp.y, tag, color: tag ? 'yellow' : powerUp.skin!, status: 'open' as const };
+  // In the order they lie, bottom up: a tag and a commit of the same step can come in either order.
+  const at = state.commits.items.findIndex((i) => i.y < item.y);
+  state.commits.items.splice(at < 0 ? state.commits.items.length : at, 0, item);
 }
 
 export function newMonster(state: GameState, kind: MonsterKind, x: number, y: number, skin = impSkin(0, kind)): Monster {
@@ -2534,6 +3221,7 @@ function removeBelowScreen(state: GameState) {
     state.milestones.missed += countOf(gonePowerUps, 'milestone');
   }
   leaveTickets(state, gonePowerUps);
+  leaveCommits(state, gonePowerUps);
   state.enemyBullets = state.enemyBullets.filter(onScreen);
 }
 
@@ -2558,6 +3246,44 @@ function leaveTickets(state: GameState, powerUps: PowerUp[]) {
       state.events.push({ type: 'escalation', points: -PRIO_PENALTY });
     }
   }
+}
+
+/**
+ * Commits and release tags left behind uncollected (off the screen at the bottom, or when Development
+ * is done) are not pushed; a release tag needs a hotfix, which costs TAG_PENALTY points.
+ */
+function leaveCommits(state: GameState, powerUps: PowerUp[]) {
+  if (state.commits.final) {
+    return;
+  }
+  for (const powerUp of powerUps) {
+    const item = state.commits.items.find((i) => i.id === powerUp.id);
+    if (!item || item.status !== 'open') {
+      continue;
+    }
+    item.status = 'missed';
+    if (item.tag) {
+      state.bonus -= TAG_PENALTY;
+      state.events.push({ type: 'hotfix', points: -TAG_PENALTY });
+    }
+  }
+}
+
+/**
+ * Development is done (at the zone change after it): commits and release tags still left uncollected
+ * are not pushed, and the report is final. Returns it, or null if none was passed or it was final already.
+ */
+function finishDevelopment(state: GameState): CommitReport | null {
+  if (state.commits.final) {
+    return null;
+  }
+  leaveCommits(state, state.powerUps);
+  state.commits.final = true;
+  const report = commitReport(state.commits);
+  if (report !== null) {
+    state.events.push({ type: 'commitReport', report });
+  }
+  return report;
 }
 
 /**
@@ -2639,6 +3365,15 @@ function bringBack(state: GameState) {
     state.tickets.escalated -= prio;
     state.bonus += prio * PRIO_PENALTY;
   }
+  // Commits too; a release tag's hotfix is refunded.
+  if (!state.commits.final) {
+    for (const item of state.commits.items) {
+      if (item.status === 'missed' && returning.some((p) => p.id === item.id)) {
+        item.status = 'open';
+        state.bonus += item.tag ? TAG_PENALTY : 0;
+      }
+    }
+  }
 }
 
 /** The items that pass `test`, and the others. */
@@ -2653,6 +3388,11 @@ function split<T>(items: T[], test: (item: T) => boolean): [T[], T[]] {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/** 0 to 1, slow at both ends, fastest (1.5 times the average) in the middle. */
+function smoothstep(t: number): number {
+  return t * t * (3 - 2 * t);
 }
 
 /** 0 to 1, slow at both ends. */

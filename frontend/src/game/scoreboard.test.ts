@@ -1,7 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { formatMilestones, formatSatisfaction, formatScore, hiScore, nextTarget, placeFor, projectDone, projectProgress } from './scoreboard';
+import {
+  commitLegend,
+  formatCommits,
+  formatMilestones,
+  formatSatisfaction,
+  formatScore,
+  gitGraph,
+  hiScore,
+  nextTarget,
+  placeFor,
+  projectDone,
+  projectProgress,
+  releaseShipped,
+  tagVersion,
+} from './scoreboard';
+import type { CommitItem, CommitReport } from './zoneChange';
+
+/** A commit report of the given items, as at the end of Development (5 release tags of 30). */
+function commitReport(items: CommitItem[]): CommitReport {
+  return { merged: items.filter((i) => i.status === 'merged').length, total: 30, tags: 5, items };
+}
+
+const commit = (status: CommitItem['status'], color = 'blue'): CommitItem => ({ tag: false, color, status });
+const tag = (status: CommitItem['status']): CommitItem => ({ tag: true, color: 'yellow', status });
 
 describe('scoreboard', () => {
+  it('counts the commits as "merged / all", with a legend; the release is shipped with every tag', () => {
+    const report = commitReport([commit('merged'), tag('merged'), commit('missed'), tag('missed'), commit('open')]);
+    expect(formatCommits(report)).toBe('2 / 30');
+    expect(commitLegend(report)).toBe('2 GEMERGT · 2 NICHT GEPUSHT');
+    expect(releaseShipped(report)).toBe(false);
+    expect(releaseShipped(commitReport(Array.from({ length: 5 }, () => tag('merged'))))).toBe(true);
+    expect([1, 2, 5].map(tagVersion)).toEqual(['v4.3.0', 'v4.3.1', 'v4.3.4']);
+  });
+
+  it('lays out the git graph: merged above main, not pushed below, side by side on one branch; tags numbered', () => {
+    const report = commitReport([commit('merged', 'red'), commit('merged', 'green'), commit('missed'), tag('merged'), commit('open'), tag('missed')]);
+    const { nodes, branches } = gitGraph(report, 10);
+    expect(nodes.map((n) => [n.x, n.lane])).toEqual([
+      [0, -1],
+      [10, -1],
+      [20, 1],
+      [30, -1],
+      [40, 0],
+      [50, 1],
+    ]);
+    expect(nodes.filter((n) => n.tag).map((n) => n.number)).toEqual([1, 2]);
+    expect(branches).toEqual([
+      { from: 0, to: 10, lane: -1 },
+      { from: 20, to: 20, lane: 1 },
+      { from: 30, to: 30, lane: -1 },
+      { from: 50, to: 50, lane: 1 },
+    ]);
+  });
+
   it('shows the customer satisfaction with one decimal and a comma', () => {
     expect(formatSatisfaction(4.84)).toBe('4,8/5');
     expect(formatSatisfaction(4.86)).toBe('4,9/5');

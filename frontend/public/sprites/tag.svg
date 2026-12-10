@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 20" width="64" height="20">
+  <!-- Release-Tag (Development): ein gelbes Etikett wie die Tags im Git-Graph des Hintergrunds, aber heller,
+       mit Glanzkante; Strahlen, Schein und Funkeln zeichnet render.ts dahinter, die Version darauf. -->
+  <path d="M10 1 H61 A2 2 0 0 1 63 3 V17 A2 2 0 0 1 61 19 H10 L1 10 Z" fill="#f1c40f"/>
+  <path d="M11 16.5 H60" stroke="#b7950b" stroke-width="2" stroke-linecap="round"/>
+  <path d="M12 3.8 H60" stroke="#fefae0" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="8" cy="10" r="1.9" fill="#3b3a2f"/>
+  <path d="M10 1 H61 A2 2 0 0 1 63 3 V17 A2 2 0 0 1 61 19 H10 L1 10 Z" fill="none" stroke="#3b3a2f" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>
