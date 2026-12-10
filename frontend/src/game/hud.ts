@@ -1,8 +1,8 @@
 import { CORD_TOP, drawHandsetOnCord, HANDSET_ON_HEAD, HANDSET_SIZE, ringAngle } from './cord';
-import { heightOf, JETPACK_DURATION, MAX_LIVES, type GameState } from './engine';
+import { heightOf, JETPACK_DURATION, MAX_LIVES, REMOTE_DURATION, REMOTE_WARNING, TOOLBOX_DURATION, TOOLBOX_WARNING, WORLD_WIDTH, type GameState } from './engine';
 import { PALETTE } from './palette';
-import { formatSatisfaction, formatScore, hiScore, nextTarget, roundSatisfaction } from './scoreboard';
-import type { Sprites } from './sprites';
+import { fixedLabel, formatSatisfaction, formatScore, hiScore, nextTarget, roundSatisfaction, TICKET_PARTS } from './scoreboard';
+import type { SpriteName, Sprites } from './sprites';
 import {
   TERMINAL_CLOSE,
   TERMINAL_OPEN,
@@ -11,6 +11,7 @@ import {
   ZONE_CHANGE_DIM,
   ZONE_CHANGE_SKIP_GRACE,
   zoneChangeTimeline,
+  type TicketReport,
   type ZoneChange,
   type ZoneChangeTimeline,
 } from './zoneChange';
@@ -29,7 +30,22 @@ const PULSE_SECONDS = 0.15;
 const NEXT_BLINK_SECONDS = 1;
 
 const METER = { x: 6, top: 112, bottom: 488, width: 8 };
+/** The zone label above the height meter: this far above its top, in 8 px text. */
+const METER_LABEL_OFFSET = 14;
+/**
+ * Lowest y of the score overlay at the top: the zone label above the height meter, below the HI and
+ * NEXT lines and SEED. The engine's HUD_COVER must reach at least this far.
+ */
+export const OVERLAY_BOTTOM = METER.top - METER_LABEL_OFFSET + 8;
 const HEART_SIZE = 24;
+/** A text popup (16 px font) keeps this far from the world's edges with its middle, so it is not cut off. */
+const LABEL_MARGIN = 92;
+/** Bars of the power-ups with a duration under the hearts: first one's top, distance, size of their symbols. */
+const TIMER_TOP = 38;
+const TIMER_SPACING = 10;
+const TIMER_ICON = 12;
+/** Power-up sprites are drawn in a box of this size. */
+const POWER_UP_ICON = 24;
 const HEART_SPACING = 28;
 const FLASH_SECONDS = 0.3;
 const BURST_SECONDS = 0.6;
@@ -37,10 +53,21 @@ const BURST_SECONDS = 0.6;
 const BEST_MARKER_DISTANCE = 300;
 const RATING_STARS = 5;
 /**
+ * An escalated priority ticket: the points deducted drop out of the score tab in red, and the tab
+ * flashes red and shakes (GameScreen.tsx) this long.
+ */
+const PENALTY_SECONDS = 1.2;
+export const SCORE_ALARM_SECONDS = 0.6;
+const SCORE_SHAKE = 4;
+/** The ticket report: its bar fills (and the number counts up) over this time, after a short moment. */
+const REPORT_DELAY = 0.3;
+const REPORT_FILL = 1.2;
+const REPORT_BAR = { x: 50, y: 272, width: 300, height: 18 };
+/**
  * The "Rückruf" phone the player holds: at the top left beside the speaker, the only free corner (the
  * score tab and NEXT fill the middle, the hearts and their lines the right).
  */
-const CALLBACK_ICON = { x: 38, y: 6, size: 22 };
+const CALLBACK_ICON = { x: 38, y: 6, size: 22, spacing: 26 };
 /** After the landing the handset goes back up on its cord. */
 const RETRACT_SECONDS = 0.4;
 /** How dark the screen gets during the zone change. */
@@ -70,11 +97,24 @@ interface Popup {
   age: number;
 }
 
+/** Points deducted (negative), dropping out of the score tab. */
+interface Penalty {
+  points: number;
+  age: number;
+}
+
+/** Deductions this close together show as one, e.g. two priority tickets leaving the screen at once. */
+const PENALTY_MERGE_SECONDS = 0.15;
+
 export interface Hud {
   /** Scores of the filled top-10 places, best first. */
   top: readonly number[];
   /** "+50" rising from defeated monsters, in world coordinates. */
   popups: Popup[];
+  /** "-100" dropping out of the score tab after an escalated priority ticket. */
+  penalties: Penalty[];
+  /** Seconds left of the red, shaking score tab after points were deducted. */
+  alarm: number;
   /** Seconds left of the score pulse (score tab in GameScreen.tsx). */
   pulse: number;
   /** Place shown in the NEXT line (null = NEW #1); undefined before the first frame. */
@@ -101,7 +141,7 @@ export interface Hud {
 }
 
 export function createHud(top: readonly number[], seed: string, name: string): Hud {
-  return { top, popups: [], pulse: 0, nextRank: undefined, nextBlink: 0, flash: 0, particles: [], muted: false, paused: false, banner: null, seed, name, retract: null, time: 0 };
+  return { top, popups: [], penalties: [], alarm: 0, pulse: 0, nextRank: undefined, nextBlink: 0, flash: 0, particles: [], muted: false, paused: false, banner: null, seed, name, retract: null, time: 0 };
 }
 
 /**
@@ -116,6 +156,11 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
     popup.age += dt;
   }
   hud.popups = hud.popups.filter((p) => p.age < POPUP_SECONDS);
+  for (const penalty of hud.penalties) {
+    penalty.age += dt;
+  }
+  hud.penalties = hud.penalties.filter((p) => p.age < PENALTY_SECONDS);
+  hud.alarm = Math.max(0, hud.alarm - dt);
   hud.flash = Math.max(0, hud.flash - dt);
   for (const particle of hud.particles) {
     particle.age += dt;
@@ -162,9 +207,27 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
       case 'heartBonus':
       case 'points':
       case 'star':
+      case 'ticket':
+      case 'prio':
+      case 'repair':
         hud.popups.push({ text: `+${event.points}`, x: event.x, y: event.y, age: 0 });
         hud.pulse = PULSE_SECONDS;
         break;
+      case 'laptop':
+        // Remote maintenance: the label rises where the laptop was, inside the screen.
+        hud.popups.push({ text: 'FERNWARTUNG', x: Math.min(WORLD_WIDTH - LABEL_MARGIN, Math.max(LABEL_MARGIN, event.x)), y: event.y, age: 0 });
+        break;
+      case 'escalation': {
+        const last = hud.penalties.at(-1);
+        if (last && last.age < PENALTY_MERGE_SECONDS) {
+          last.points += event.points;
+          last.age = 0;
+        } else {
+          hud.penalties.push({ points: event.points, age: 0 });
+        }
+        hud.alarm = SCORE_ALARM_SECONDS;
+        break;
+      }
       case 'hurt': {
         hud.flash = FLASH_SECONDS;
         const heart = heartPosition(state.lives);
@@ -183,8 +246,9 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
     }
   }
 
+  // Only a better place counts: deducted points can also drop the player back a place.
   const next = nextTarget(hud.top, state.score)?.rank ?? null;
-  const overtaken = hud.nextRank !== undefined && next !== hud.nextRank;
+  const overtaken = hud.nextRank !== undefined && (next ?? 0) < (hud.nextRank ?? 0);
   if (overtaken) {
     hud.nextBlink = NEXT_BLINK_SECONDS;
   }
@@ -214,6 +278,11 @@ export function drawRetract(ctx: CanvasRenderingContext2D, hud: Hud, state: Game
   drawHandsetOnCord(ctx, sprites, scale, retract.x, from + (to - from) * t * t, cordTop);
 }
 
+/** Horizontal offset of the shaking score tab, in world pixels (0 when it is still). */
+export function scoreShake(hud: Hud): number {
+  return hud.alarm > 0 ? Math.sin(hud.time * 70) * SCORE_SHAKE * (hud.alarm / SCORE_ALARM_SECONDS) : 0;
+}
+
 /** Draws the HUD in screen coordinates (world pixels without the camera). */
 export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, sprites: Sprites, scale: number) {
   const blinkOn = Math.floor(hud.time * 8) % 2 === 0;
@@ -227,6 +296,8 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
   }
 
   // HI and NEXT start just below the score tab, which reaches about 26 world pixels into the playfield.
+  // They step back while deducted points drop out of the tab over them.
+  ctx.globalAlpha = hud.penalties.length > 0 ? 0.25 : 1;
   const hi = hiScore(hud.top, state.score);
   text(ctx, `HI ${formatScore(hi.score)}`, center, 34, 16, hi.beaten && blinkOn ? PALETTE.yellow : PALETTE.white, 'center');
 
@@ -235,10 +306,12 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
     const line = next ? `NEXT #${next.rank} ${formatScore(next.score)}` : 'NEW #1';
     text(ctx, line, center, 56, 16, next ? PALETTE.white : PALETTE.gold, 'center');
   }
+  ctx.globalAlpha = 1;
+  drawPenalties(ctx, hud);
 
   drawHearts(ctx, hud, state, sprites, scale);
-  if (state.callback) {
-    drawCallback(ctx, hud, sprites, scale);
+  for (let i = 0; i < state.callbacks; i++) {
+    drawCallback(ctx, hud, sprites, scale, i);
   }
   drawMeter(ctx, state);
   drawSpeaker(ctx, hud.muted);
@@ -247,7 +320,9 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
     text(ctx, 'CHEAT', 392, 50, 8, PALETTE.yellow, 'right');
   }
   if (state.phase === 'playing' && !state.stars.final) {
-    drawStarCount(ctx, state.stars.collected, sprites, scale);
+    drawCount(ctx, 'star', state.stars.collected, sprites, scale);
+  } else if (state.phase === 'playing' && state.zone === 1 && !state.tickets.final) {
+    drawCount(ctx, 'ticket', state.tickets.fixed, sprites, scale);
   }
   // Below the NEXT line, which reaches x = 320: a long seed at y = 50 would run into it.
   text(ctx, `SEED ${hud.seed}`, 392, 78, 8, PALETTE.white, 'right');
@@ -276,26 +351,27 @@ function skippable(state: GameState): boolean {
   if (!change) {
     return state.phase === 'intro';
   }
-  return change.time >= ZONE_CHANGE_SKIP_GRACE && change.time < zoneChangeTimeline(change.zone, change.rating).close;
+  return change.time >= ZONE_CHANGE_SKIP_GRACE && change.time < zoneChangeTimeline(change.zone, change.summary).close;
 }
 
-/** The "Rückruf" phone the player holds, beside the speaker; it rings now and then. */
-function drawCallback(ctx: CanvasRenderingContext2D, hud: Hud, sprites: Sprites, scale: number) {
-  const { x, y, size } = CALLBACK_ICON;
+/** A "Rückruf" phone the player holds (`index`: the first or the second), beside the speaker; it rings now and then. */
+function drawCallback(ctx: CanvasRenderingContext2D, hud: Hud, sprites: Sprites, scale: number, index: number) {
+  const { x, y, size, spacing } = CALLBACK_ICON;
   ctx.save();
-  ctx.translate(x + size / 2, y + size / 2);
-  ctx.rotate(ringAngle(hud.time));
+  ctx.translate(x + index * spacing + size / 2, y + size / 2);
+  ctx.rotate(ringAngle(hud.time + index * 0.4)); // not both in step
   ctx.scale(size / HANDSET_SIZE, size / HANDSET_SIZE);
   sprites.draw(ctx, 'callback', -HANDSET_SIZE / 2, -HANDSET_SIZE / 2, scale);
   ctx.restore();
 }
 
 /**
- * The zone change (zoneChange.ts): the screen dims; after the hotline its customer satisfaction; then
- * the terminal opens, the command is typed and the window closes again over the start of the zone.
+ * The zone change (zoneChange.ts): the screen dims; after the hotline its customer satisfaction, after
+ * Professional Service its ticket report; then the terminal opens, the command is typed and the window
+ * closes again over the start of the zone.
  */
 function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneChange, sprites: Sprites, scale: number) {
-  const timeline = zoneChangeTimeline(change.zone, change.rating);
+  const timeline = zoneChangeTimeline(change.zone, change.summary);
   const time = change.time;
   const fadeIn = Math.min(1, time / ZONE_CHANGE_DIM);
   const closing = clamp01((time - timeline.close) / TERMINAL_CLOSE);
@@ -304,16 +380,21 @@ function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneCha
   ctx.fillRect(0, 0, 400, 600);
 
   const center = 200;
-  if (change.rating !== null && time < timeline.ratingEnd) {
-    ctx.globalAlpha = Math.min(fadeIn, (timeline.ratingEnd - time) / ZONE_CHANGE_DIM);
-    text(ctx, `${ZONE_NAMES[change.zone - 1]} GESCHAFFT!`, center, 196, 16, PALETTE.white, 'center');
-    text(ctx, formatSatisfaction(change.rating), center, 236, 32, PALETTE.white, 'center');
-    text(ctx, 'KUNDENZUFRIEDENHEIT', center, 276, 16, PALETTE.yellow, 'center');
-    drawRating(ctx, change.rating, center, 300, sprites, scale);
+  const summary = change.summary;
+  if (summary !== null && time < timeline.summaryEnd) {
+    ctx.globalAlpha = Math.min(fadeIn, (timeline.summaryEnd - time) / ZONE_CHANGE_DIM);
+    if (summary.kind === 'satisfaction') {
+      text(ctx, `${ZONE_NAMES[change.zone - 1]} GESCHAFFT!`, center, 196, 16, PALETTE.white, 'center');
+      text(ctx, formatSatisfaction(summary.rating), center, 236, 32, PALETTE.white, 'center');
+      text(ctx, 'KUNDENZUFRIEDENHEIT', center, 276, 16, PALETTE.yellow, 'center');
+      drawRating(ctx, summary.rating, center, 300, sprites, scale);
+    } else {
+      drawTicketReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
+    }
   }
   ctx.globalAlpha = 1;
 
-  const opening = clamp01((time - timeline.ratingEnd) / TERMINAL_OPEN);
+  const opening = clamp01((time - timeline.summaryEnd) / TERMINAL_OPEN);
   const size = (1 - (1 - opening) ** 3) * (1 - closing ** 2);
   if (size > 0) {
     drawTerminal(ctx, hud, timeline, time, size);
@@ -440,18 +521,7 @@ function drawHearts(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
     sprites.draw(ctx, filled ? 'heart' : 'heart-empty', -HEART_SIZE / 2, -HEART_SIZE / 2, scale * pulse);
     ctx.restore();
   }
-  // Time left on the jetpack, as a bar under the hearts.
-  if (state.jetpack > 0) {
-    const { x } = heartPosition(0);
-    const width = MAX_LIVES * HEART_SPACING - (HEART_SPACING - HEART_SIZE);
-    ctx.fillStyle = PALETTE.black;
-    ctx.fillRect(x, 38, width, 6);
-    ctx.fillStyle = PALETTE.orange;
-    ctx.fillRect(x, 38, width * (state.jetpack / JETPACK_DURATION), 6);
-    ctx.strokeStyle = PALETTE.white;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x, 38, width, 6);
-  }
+  drawTimers(ctx, hud, state, sprites, scale);
   ctx.fillStyle = PALETTE.red;
   for (const particle of hud.particles) {
     ctx.globalAlpha = 1 - particle.age / BURST_SECONDS;
@@ -460,16 +530,112 @@ function drawHearts(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
   ctx.globalAlpha = 1;
 }
 
-/** Rating stars collected in the hotline, small under the hearts (between CHEAT and SEED). */
-function drawStarCount(ctx: CanvasRenderingContext2D, count: number, sprites: Sprites, scale: number) {
+/**
+ * What the current zone collects, small under the hearts (between CHEAT and SEED): the rating stars of
+ * the hotline, the fixed tickets of Professional Service.
+ */
+function drawCount(ctx: CanvasRenderingContext2D, sprite: SpriteName, count: number, sprites: Sprites, scale: number) {
   const value = String(count);
   const right = 392;
   text(ctx, value, right, 64, 8, PALETTE.white, 'right');
   ctx.save();
   ctx.translate(right - value.length * 8 - 15, 61);
   ctx.scale(0.5, 0.5);
-  sprites.draw(ctx, 'star', 0, 0, scale);
+  sprites.draw(ctx, sprite, 0, 0, scale);
   ctx.restore();
+}
+
+/**
+ * Time left of the power-ups with a duration, as bars under the hearts, one below the other, each
+ * with its symbol in front: the jetpack, the toolbox. The toolbox bar blinks shortly before it runs out.
+ */
+function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, sprites: Sprites, scale: number) {
+  const timers = [
+    { left: state.jetpack / JETPACK_DURATION, color: PALETTE.orange, icon: 'jetpack' as const, blink: false },
+    { left: state.toolbox / TOOLBOX_DURATION, color: PALETTE.blue, icon: 'toolbox' as const, blink: state.toolbox < TOOLBOX_WARNING },
+    { left: state.remote / REMOTE_DURATION, color: PALETTE.teal, icon: 'laptop' as const, blink: state.remote < REMOTE_WARNING },
+  ].filter((timer) => timer.left > 0);
+  const { x } = heartPosition(0);
+  const width = MAX_LIVES * HEART_SPACING - (HEART_SPACING - HEART_SIZE);
+  timers.forEach((timer, i) => {
+    const y = TIMER_TOP + i * TIMER_SPACING;
+    ctx.save();
+    ctx.translate(x - TIMER_ICON - 3, y + 3 - TIMER_ICON / 2);
+    ctx.scale(TIMER_ICON / POWER_UP_ICON, TIMER_ICON / POWER_UP_ICON);
+    sprites.draw(ctx, timer.icon, 0, 0, scale * (TIMER_ICON / POWER_UP_ICON));
+    ctx.restore();
+    if (timer.blink && Math.floor(hud.time * 8) % 2 === 0) {
+      return;
+    }
+    ctx.fillStyle = PALETTE.black;
+    ctx.fillRect(x, y, width, 6);
+    ctx.fillStyle = timer.color;
+    ctx.fillRect(x, y, width * timer.left, 6);
+    ctx.strokeStyle = PALETTE.white;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, width, 6);
+  });
+}
+
+/** Deducted points drop out of the score tab in red and fade, over the HI and NEXT lines. */
+function drawPenalties(ctx: CanvasRenderingContext2D, hud: Hud) {
+  for (const penalty of hud.penalties) {
+    const t = penalty.age / PENALTY_SECONDS;
+    ctx.globalAlpha = Math.min(1, 3 * (1 - t));
+    text(ctx, String(penalty.points), 200, 30 + 30 * Math.sqrt(t), 16, PALETTE.red, 'center');
+  }
+  ctx.globalAlpha = 1;
+}
+
+/**
+ * The ticket report after Professional Service: "42 STÖRUNGEN BEHOBEN!" and a bar in traffic-light
+ * colours (fixed, left open, escalated) with a legend. The bar fills from the left while the number
+ * counts up. `time` in seconds since the report appeared.
+ */
+function drawTicketReport(ctx: CanvasRenderingContext2D, report: TicketReport, zoneName: string, time: number) {
+  const center = 200;
+  const fill = clamp01((time - REPORT_DELAY) / REPORT_FILL);
+  text(ctx, zoneName, center, 136, 16, PALETTE.white, 'center');
+  text(ctx, 'GESCHAFFT!', center, 158, 16, PALETTE.white, 'center');
+  text(ctx, String(Math.round(report.fixed * fill)), center, 196, 32, PALETTE.white, 'center');
+  text(ctx, `${fixedLabel(report.fixed)}!`, center, 238, 16, PALETTE.yellow, 'center');
+
+  const { x, y, width, height } = REPORT_BAR;
+  const total = TICKET_PARTS.reduce((sum, part) => sum + report[part.key], 0);
+  ctx.fillStyle = PALETTE.black;
+  ctx.fillRect(x, y, width, height);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, width * fill, height);
+  ctx.clip();
+  let left = x;
+  for (const part of TICKET_PARTS) {
+    const segment = (width * report[part.key]) / total;
+    ctx.fillStyle = part.color;
+    ctx.fillRect(left, y, segment, height);
+    left += segment;
+  }
+  ctx.restore();
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, width, height);
+
+  // Legend: a coloured box, the count and what it means; centred as one line.
+  const items = TICKET_PARTS.map((part) => ({ color: part.color, label: `${report[part.key]} ${part.label}` }));
+  const box = 8;
+  const gap = 16;
+  const itemWidth = (label: string) => box + 6 + label.length * 8;
+  let itemX = center - (items.reduce((sum, item) => sum + itemWidth(item.label), 0) + gap * (items.length - 1)) / 2;
+  const legendY = y + height + 12;
+  for (const { color, label } of items) {
+    ctx.fillStyle = color;
+    ctx.fillRect(itemX, legendY, box, box);
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(itemX, legendY, box, box);
+    text(ctx, label, itemX + box + 6, legendY, 8, PALETTE.white);
+    itemX += itemWidth(label) + gap;
+  }
 }
 
 /** Five stars, filled as far as the rating goes (to one decimal, as shown), e.g. 4,8: four and most of the fifth. */
@@ -512,7 +678,7 @@ function drawMeter(ctx: CanvasRenderingContext2D, state: GameState) {
   ctx.strokeRect(x, top, width, bottom - top);
 
   const nextZone = zone < ZONE_NAMES.length - 1 ? ` ${ZONE_NAMES[zone + 1]}` : '';
-  text(ctx, `${end} m${nextZone}`, x, top - 14, 8, PALETTE.white);
+  text(ctx, `${end} m${nextZone}`, x, top - METER_LABEL_OFFSET, 8, PALETTE.white);
   text(ctx, `${start} m`, x, bottom + 4, 8, PALETTE.white);
 
   ctx.fillStyle = PALETTE.white;

@@ -1,4 +1,10 @@
-/** The top 10 as seen from a running game: HI, NEXT and the place a score would reach. */
+import { PALETTE } from './palette';
+import type { TicketReport } from './zoneChange';
+
+/**
+ * The top 10 as seen from a running game: HI, NEXT and the place a score would reach. Also how the
+ * collectibles of the zones are reported (customer satisfaction, tickets).
+ */
 
 export const TOP_PLACES = 10;
 const SCORE_DIGITS = 6;
@@ -45,4 +51,19 @@ export function roundSatisfaction(rating: number): number {
 /** Customer satisfaction as on a rating portal: one decimal with a comma, e.g. "4,8/5". */
 export function formatSatisfaction(rating: number): string {
   return `${roundSatisfaction(rating).toFixed(1).replace('.', ',')}/5`;
+}
+
+/**
+ * The parts of the ticket report of Professional Service, in the order of its bar, in traffic-light
+ * colours: fixed green, left open yellow, escalated red.
+ */
+export const TICKET_PARTS = [
+  { key: 'fixed', label: 'BEHOBEN', color: PALETTE.green },
+  { key: 'open', label: 'OFFEN', color: PALETTE.yellow },
+  { key: 'escalated', label: 'ESKALIERT', color: PALETTE.red },
+] as const satisfies readonly { key: keyof TicketReport; label: string; color: string }[];
+
+/** What the number of fixed tickets is: "STÖRUNGEN BEHOBEN", for one "STÖRUNG BEHOBEN". */
+export function fixedLabel(fixed: number): string {
+  return fixed === 1 ? 'STÖRUNG BEHOBEN' : 'STÖRUNGEN BEHOBEN';
 }

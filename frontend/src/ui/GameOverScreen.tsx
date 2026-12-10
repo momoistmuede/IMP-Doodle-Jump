@@ -3,6 +3,7 @@ import PersonIcon from '@mui/icons-material/Person';
 import RepeatIcon from '@mui/icons-material/Repeat';
 import ReplayIcon from '@mui/icons-material/Replay';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -13,7 +14,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { submitScore, type Highscore, type SubmitResult } from '../api';
 import { sound } from '../audio/sound';
 import { PALETTE } from '../game/palette';
-import { formatSatisfaction, formatScore, placeFor, roundSatisfaction } from '../game/scoreboard';
+import { fixedLabel, formatSatisfaction, formatScore, placeFor, roundSatisfaction, TICKET_PARTS } from '../game/scoreboard';
+import type { TicketReport } from '../game/zoneChange';
 import { KeyLegend, type KeyLegendEntry } from './Controls';
 import { blink } from './theme';
 import { Title } from './Title';
@@ -30,6 +32,8 @@ interface Props {
   seed: string;
   /** Customer satisfaction of the hotline (1 to 5, so far if the round ended there); null if no rating star was passed. */
   satisfaction: number | null;
+  /** Tickets of Professional Service (so far, if the round ended there); null if no ticket was passed. */
+  tickets: TicketReport | null;
   /** The top 10 before this round, for "NEUER HIGHSCORE – PLATZ 3!". */
   highscores: Highscore[];
   /** The score was saved; the caller reloads the top list. */
@@ -49,7 +53,7 @@ type SaveState = { kind: 'saving' } | { kind: 'saved'; result: SubmitResult } | 
  * the best one, so a bad round does no harm), unless the cheat mode was on. No "Continue?": whoever
  * dies starts again.
  */
-export function GameOverScreen({ name, score, cheated, seed, satisfaction, highscores, onSaved, onReplay, onReplaySeed, onChangePlayer, onHighscores }: Props) {
+export function GameOverScreen({ name, score, cheated, seed, satisfaction, tickets, highscores, onSaved, onReplay, onReplaySeed, onChangePlayer, onHighscores }: Props) {
   const [state, setState] = useState<SaveState>({ kind: 'saving' });
   const place = cheated
     ? null
@@ -132,6 +136,7 @@ export function GameOverScreen({ name, score, cheated, seed, satisfaction, highs
                 <Typography variant="body2">KUNDENZUFRIEDENHEIT {formatSatisfaction(satisfaction)}</Typography>
               </Stack>
             )}
+            {tickets !== null && <TicketSummary report={tickets} />}
             <Typography variant="body2" color="text.secondary">
               SEED {seed}
             </Typography>
@@ -188,5 +193,23 @@ export function GameOverScreen({ name, score, cheated, seed, satisfaction, highs
         </Stack>
       </CardContent>
     </Card>
+  );
+}
+
+/** The tickets of Professional Service: how many were fixed, and a bar in traffic-light colours as at the end of the zone. */
+function TicketSummary({ report }: { report: TicketReport }) {
+  const legend = TICKET_PARTS.map((part) => `${report[part.key]} ${part.label}`).join(' · ');
+  return (
+    <Stack spacing={0.5} sx={{ alignItems: 'center', width: '100%', maxWidth: 300 }}>
+      <Typography variant="body2">
+        {report.fixed} {fixedLabel(report.fixed)}
+      </Typography>
+      <Box role="img" aria-label={legend} sx={{ display: 'flex', width: '100%', height: 12, bgcolor: PALETTE.black, border: `2px solid ${PALETTE.ink}` }}>
+        {TICKET_PARTS.map((part) => (report[part.key] > 0 ? <Box key={part.key} sx={{ flexGrow: report[part.key], bgcolor: part.color }} /> : null))}
+      </Box>
+      <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+        {legend}
+      </Typography>
+    </Stack>
   );
 }

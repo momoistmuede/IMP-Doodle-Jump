@@ -1,25 +1,42 @@
 import { ZONE_NAMES } from './zones';
 
 /**
+ * Tickets of Professional Service: fixed (collected, priority tickets included), left open (missed)
+ * and escalated (missed priority tickets).
+ */
+export interface TicketReport {
+  fixed: number;
+  open: number;
+  escalated: number;
+}
+
+/**
+ * What the zone just finished brings, shown before the terminal: the customer satisfaction of the
+ * hotline (1 to 5), or the ticket report of Professional Service.
+ */
+export type ZoneSummary = { kind: 'satisfaction'; rating: number } | { kind: 'tickets'; report: TicketReport };
+
+/**
  * The pause between two zones (see docs/konzept-arcade.md, 4.6): the screen dims; after the hotline
- * the customer satisfaction is shown; then a terminal window opens, the command `jump <zone>` is typed
- * after the prompt and confirmed with Enter; the window closes and the round goes on at the start of
- * the new zone. The engine runs the clock and puts the player at the start of the zone, the HUD draws
- * the stages, the sound plays a key click per character. All times in seconds since the zone was reached.
+ * and after Professional Service their summary is shown; then a terminal window opens, the command
+ * `jump <zone>` is typed after the prompt and confirmed with Enter; the window closes and the round
+ * goes on at the start of the new zone. The engine runs the clock and puts the player at the start of
+ * the zone, the HUD draws the stages, the sound plays a key click per character. All times in seconds
+ * since the zone was reached.
  */
 export interface ZoneChange {
   /** The zone just reached (index). */
   zone: number;
   time: number;
-  /** Customer satisfaction of the hotline (1 to 5), shown before the terminal; null = no rating stage. */
-  rating: number | null;
+  /** Shown before the terminal; null = no summary stage. */
+  summary: ZoneSummary | null;
 }
 
 export interface ZoneChangeTimeline {
   /** Typed in the terminal, e.g. "jump professional-service". */
   command: string;
-  /** End of the rating stage; without a rating the end of the dimming. */
-  ratingEnd: number;
+  /** End of the summary stage; without a summary the end of the dimming. */
+  summaryEnd: number;
   /** The terminal window is fully open. */
   opened: number;
   /** When each character of the command appears. */
@@ -33,7 +50,8 @@ export interface ZoneChangeTimeline {
 }
 
 export const ZONE_CHANGE_DIM = 0.3;
-const RATING_SECONDS = 3;
+/** The ticket report takes a little longer: its bar fills first. */
+const SUMMARY_SECONDS: Record<ZoneSummary['kind'], number> = { satisfaction: 3, tickets: 3.5 };
 export const TERMINAL_OPEN = 0.35;
 /** The prompt stands alone for a moment before the first key. */
 const PROMPT_SECONDS = 0.5;
@@ -54,9 +72,9 @@ export function terminalPrompt(name: string): string {
   return `${name.trim().replace(/\s+/g, '-') || 'player'}@jump:~>`;
 }
 
-export function zoneChangeTimeline(zone: number, rating: number | null): ZoneChangeTimeline {
-  const ratingEnd = ZONE_CHANGE_DIM + (rating === null ? 0 : RATING_SECONDS);
-  const opened = ratingEnd + TERMINAL_OPEN;
+export function zoneChangeTimeline(zone: number, summary: ZoneSummary | null): ZoneChangeTimeline {
+  const summaryEnd = ZONE_CHANGE_DIM + (summary === null ? 0 : SUMMARY_SECONDS[summary.kind]);
+  const opened = summaryEnd + TERMINAL_OPEN;
   const command = zoneCommand(zone);
   const keys: number[] = [];
   let time = opened + PROMPT_SECONDS;
@@ -66,7 +84,7 @@ export function zoneChangeTimeline(zone: number, rating: number | null): ZoneCha
   }
   const enter = keys[keys.length - 1] + ENTER_PAUSE;
   const close = enter + AFTER_ENTER;
-  return { command, ratingEnd, opened, keys, enter, close, end: close + TERMINAL_CLOSE };
+  return { command, summaryEnd, opened, keys, enter, close, end: close + TERMINAL_CLOSE };
 }
 
 /** Characters of the command typed by `time`. */

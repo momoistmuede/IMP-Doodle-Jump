@@ -8,6 +8,7 @@ import { fetchHighscores, fetchSkin, saveSkin, type Highscore, type SubmitResult
 import { sound } from './audio/sound';
 import { randomSeed } from './game/seed';
 import { DEFAULT_SKIN, sanitizeSkin, type Skin } from './game/skin';
+import type { TicketReport } from './game/zoneChange';
 import { GameOverScreen } from './ui/GameOverScreen';
 import { GameScreen } from './ui/GameScreen';
 import { HighscoreScreen } from './ui/HighscoreScreen';
@@ -28,7 +29,7 @@ type Screen =
   | { kind: 'name' }
   | { kind: 'skin'; returning: boolean }
   | { kind: 'playing'; round: number; seed: string }
-  | { kind: 'gameOver'; score: number; cheated: boolean; seed: string; satisfaction: number | null };
+  | { kind: 'gameOver'; score: number; cheated: boolean; seed: string; satisfaction: number | null; tickets: TicketReport | null };
 
 /** Who is playing, and on which map; stays until "Spieler wechseln". */
 interface PlayerInfo {
@@ -128,9 +129,9 @@ export function App() {
           skin={player.skin}
           seed={screen.seed}
           highscores={highscores.entries ?? []}
-          onGameOver={(score, cheated, satisfaction) => {
+          onGameOver={(score, cheated, satisfaction, tickets) => {
             lastResult.current = null;
-            setScreen({ kind: 'gameOver', score, cheated, seed: screen.seed, satisfaction });
+            setScreen({ kind: 'gameOver', score, cheated, seed: screen.seed, satisfaction, tickets });
           }}
         />
       );
@@ -143,6 +144,7 @@ export function App() {
           cheated={screen.cheated}
           seed={screen.seed}
           satisfaction={screen.satisfaction}
+          tickets={screen.tickets}
           highscores={highscores.entries ?? []}
           onSaved={(result) => {
             lastResult.current = result;

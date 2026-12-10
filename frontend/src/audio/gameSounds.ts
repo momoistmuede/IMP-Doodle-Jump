@@ -31,6 +31,15 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
       case 'heartBonus':
       case 'points':
       case 'star':
+      case 'ticket':
+      case 'prio':
+      case 'escalation':
+      case 'toolbox':
+      case 'laptop':
+      case 'tunnel':
+      case 'remoteEnd':
+      case 'toolboxEnd':
+      case 'repair':
       case 'callback':
       case 'recall':
       case 'recallLand':
@@ -38,6 +47,9 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
         break;
       case 'satisfaction':
         sound.play('rating');
+        break;
+      case 'ticketReport':
+        sound.play('report');
         break;
       case 'introStart':
         // No zone music during the descent, only quiet wind.

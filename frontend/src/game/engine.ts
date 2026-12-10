@@ -1,5 +1,5 @@
 import { mixSeed, seededRandom, type Random } from './seed';
-import { typedCount, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, type ZoneChange } from './zoneChange';
+import { typedCount, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, type TicketReport, type ZoneChange, type ZoneSummary } from './zoneChange';
 import { impSkin, PIXELS_PER_METER, ZONE_HEIGHT_M, ZONES, zoneIndexAtPx, zoneParams, type MonsterKind } from './zones';
 
 export type { MonsterKind } from './zones';
@@ -38,6 +38,8 @@ export const MAX_GAP = 170;
 export const MONSTER_WIDTH = 50;
 export const MONSTER_HEIGHT = 40;
 const MONSTER_START_HEIGHT = 1500;
+/** A flyer bobs up and down by this much (px). */
+const MONSTER_BOB = 6;
 /** Chance of a breaking decoy between two chain platforms. */
 const DECOY_CHANCE = 0.25;
 /** A monster this far above the screen announces itself with a sound. */
@@ -95,6 +97,56 @@ export const STAR_BONUS = 50;
 const ZONE_HEIGHT_PX = ZONE_HEIGHT_M * PIXELS_PER_METER;
 const HOTLINE_HEIGHT = ZONE_HEIGHT_PX;
 /**
+ * Tickets of Professional Service, the second zone: every collected one is a fixed fault. A priority
+ * ticket gives more, and costs points when it leaves the screen uncollected (it escalates).
+ */
+export const TICKET_BONUS = 50;
+export const PRIO_BONUS = 150;
+export const PRIO_PENALTY = 100;
+const SERVICE_TOP = 2 * ZONE_HEIGHT_PX;
+/**
+ * No power-up and no monster within this distance (px) of a zone boundary, above or below it: at the
+ * start of a zone nothing waits right beside the player, and what belongs to a zone (the hotline's
+ * stars, the tickets) can be collected before the zone change.
+ */
+export const ZONE_EDGE = 500;
+/**
+ * Remote maintenance, the power-up of Professional Service (the laptop): for REMOTE_DURATION seconds the
+ * player's laptop shoots a VPN tunnel to one ticket on screen after the other, every TUNNEL_INTERVAL
+ * seconds; TUNNEL_TIME after the shot the ticket is fixed where it is. The last REMOTE_WARNING seconds
+ * the HUD warns that it runs out.
+ */
+export const REMOTE_DURATION = 15;
+export const REMOTE_WARNING = 3;
+export const TUNNEL_INTERVAL = 0.35;
+export const TUNNEL_TIME = 0.25;
+/**
+ * The top of the screen down to here (px) is covered by the score overlay (hud.ts: score tab, HI and
+ * NEXT, SEED, the zone label above the height meter). Remote maintenance only targets a ticket that is
+ * completely below it, so the player sees the ticket before it gets fixed.
+ */
+export const HUD_COVER = 110;
+/** "Rückruf" phones the player can hold at once; another one gives points instead. */
+export const MAX_CALLBACKS = 2;
+/**
+ * On the jetpack everything the player flies past is pulled in: whatever comes within this distance
+ * above the head (or is level with the player), at this speed, faster than the flight.
+ */
+export const MAGNET_LEAD = 120;
+const MAGNET_SPEED = 2000;
+/**
+ * Toolbox, the power-up of Operations: for TOOLBOX_DURATION seconds a breaking platform the player
+ * lands on is repaired (for good) and carries, worth REPAIR_BONUS points. The last TOOLBOX_WARNING
+ * seconds the HUD warns that it runs out. Twice per round through Operations (`FIXED_SPAWNS`).
+ */
+export const TOOLBOX_DURATION = 20;
+export const TOOLBOX_WARNING = 3;
+export const REPAIR_BONUS = 25;
+/** Conveyor belt, a chain platform of Professional Service: carries a standing player sideways at this speed. */
+export const CONVEYOR_SPEED = 120;
+/** A conveyor belt is longer than a normal platform, so there is time to walk or jump before its end. */
+export const CONVEYOR_WIDTH = 90;
+/**
  * "Rückruf" phone: an extra life for one fall. Instead of the parachute (and a heart) the player is
  * called back: a handset comes down on its curly cord, then the cord pulls the player up onto a
  * platform near the bottom edge of the screen.
@@ -142,7 +194,7 @@ const CLOUD_CYCLE = CLOUD_CARRY + CLOUD_FROZEN;
 /** No clouds in the first metres, where a new player learns to jump. */
 const CLOUD_START_HEIGHT = 500;
 
-export type PlatformKind = 'normal' | 'moving' | 'breaking' | 'rescue' | 'vanishing' | 'crumbling' | 'vertical' | 'spiked' | 'cloud';
+export type PlatformKind = 'normal' | 'moving' | 'breaking' | 'repaired' | 'rescue' | 'vanishing' | 'crumbling' | 'vertical' | 'spiked' | 'cloud' | 'conveyor';
 
 export interface Platform {
   id: number;
@@ -154,6 +206,8 @@ export interface Platform {
   vx: number;
   /** Horizontal movement in the current frame, carries a standing player along. */
   dx: number;
+  /** Conveyor belts: the speed at which the belt carries a standing player, px/s (+ right, − left); else 0. */
+  belt: number;
   spring: boolean;
   /** Breaking platforms break when landed on and fall down. */
   broken: boolean;
@@ -202,7 +256,7 @@ export interface Bullet {
   y: number;
 }
 
-export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket';
 
 export interface PowerUp {
   id: number;
@@ -211,6 +265,10 @@ export interface PowerUp {
   y: number;
   /** Motif from the zone the power-up was created in (only 'points'). */
   skin?: string;
+  /** Pulled in by the jetpack: it flies to the player (`magnet`). */
+  pulled?: boolean;
+  /** Tickets: seconds since remote maintenance shot a VPN tunnel to it; at TUNNEL_TIME it is fixed. */
+  tunnel?: number;
 }
 
 export interface Player {
@@ -273,6 +331,26 @@ export type GameEvent =
   | { type: 'star'; x: number; y: number; points: number }
   /** The hotline is done: the customer satisfaction from its stars, 1 to 5 (`satisfaction`). */
   | { type: 'satisfaction'; rating: number }
+  /** Collected a ticket of Professional Service: a fixed fault. */
+  | { type: 'ticket'; x: number; y: number; points: number }
+  /** Collected a priority ticket. */
+  | { type: 'prio'; x: number; y: number; points: number }
+  /** A priority ticket left the screen uncollected: escalated, `points` (negative) are deducted. */
+  | { type: 'escalation'; points: number }
+  /** Professional Service is done: its tickets, fixed, left open and escalated. */
+  | { type: 'ticketReport'; report: TicketReport }
+  /** Collected a toolbox (Operations). */
+  | { type: 'toolbox' }
+  /** Collected a remote laptop (Professional Service): remote maintenance starts. */
+  | { type: 'laptop'; x: number; y: number }
+  /** Remote maintenance shot a VPN tunnel to a ticket. */
+  | { type: 'tunnel' }
+  /** Remote maintenance ran out. */
+  | { type: 'remoteEnd' }
+  /** The toolbox ran out. */
+  | { type: 'toolboxEnd' }
+  /** Landed on a breaking platform with the toolbox: repaired, it carries. */
+  | { type: 'repair'; x: number; y: number; points: number }
   | { type: 'jetpackStart' }
   | { type: 'jetpackSputter' }
   | { type: 'jetpackEnd' }
@@ -325,8 +403,14 @@ export interface GameState {
   parachute: boolean;
   /** Seconds of jetpack flight left (0 = none). */
   jetpack: number;
-  /** Holds a "Rückruf" phone: the next fall costs nothing (`recall`). */
-  callback: boolean;
+  /** Seconds of the toolbox left (0 = none): breaking platforms get repaired on landing. */
+  toolbox: number;
+  /** Seconds of remote maintenance left (0 = none): VPN tunnels fix the tickets on screen. */
+  remote: number;
+  /** Seconds until remote maintenance shoots the next tunnel. */
+  tunnelCooldown: number;
+  /** "Rückruf" phones held, up to MAX_CALLBACKS: each makes one fall cost nothing (`recall`). */
+  callbacks: number;
   /** Being pulled up on the cord: seconds since the fall, from where to where, and onto which platform. */
   recall: { time: number; fromX: number; fromY: number; toX: number; platformId: number } | null;
   /** The pause at a zone boundary while phase is 'zoneChange'. */
@@ -353,6 +437,11 @@ export interface GameState {
    * of the hotline is on screen any more, the rating is final (`satisfaction`).
    */
   stars: { collected: number; missed: number; final: boolean };
+  /**
+   * Tickets of Professional Service: fixed, left open and escalated (see `TicketReport`). Final once
+   * the zone is done (`ticketReport`).
+   */
+  tickets: TicketReport & { final: boolean };
   nextId: number;
   /** The world comes from this seed (seed.ts): each step of the chain gets its own random numbers from it. */
   seed: number;
@@ -369,8 +458,8 @@ export interface GameState {
 }
 
 interface PowerUpType {
-  /** Chance per chain platform. */
-  chance: (state: GameState) => number;
+  /** Chance per chain platform, at `height` (px above the start). */
+  chance: (state: GameState, height: number) => number;
   /** Minimum distance to the last power-up of the same kind, in px. */
   minDistance: number;
   /** Lowest height (px) at which it appears, and the height from which on it no longer does. */
@@ -383,6 +472,20 @@ interface PowerUpType {
  * Every power-up is one entry here; the game loop needs no changes for a new one. The order is the
  * order of the spawn checks: the rare jetpack first, so the frequent points do not crowd it out.
  */
+/**
+ * Power-ups that do not come by chance but a fixed number of times, in one zone (index into ZONES):
+ * once in each part of it, from a height the seed picks (`fixedHeights`).
+ */
+/** Random numbers for where the power-ups of FIXED_SPAWNS are due (`fixedHeights`). */
+const FIXED_STREAM = 3;
+/** Room (px) a due power-up of FIXED_SPAWNS keeps up to the end of its part of the zone, to find a standing platform. */
+const FIXED_SLACK = 1500;
+const FIXED_SPAWNS: Partial<Record<PowerUpKind, { zone: number; count: number }>> = {
+  callback: { zone: 0, count: 3 }, // hotline: three, so the limit of two held phones matters
+  laptop: { zone: 1, count: 2 }, // Professional Service
+  toolbox: { zone: 4, count: 2 }, // Operations
+};
+
 const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
   jetpack: {
     chance: () => 0.004,
@@ -410,15 +513,13 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
     },
   },
   // "Rückruf" phone: an extra life for one fall (see `recall`). Only in the hotline, in place of the
-  // points power-up there, and only one at a time; the player keeps it beyond the hotline.
+  // points power-up there, three times (`FIXED_SPAWNS`); the player holds up to two and keeps them
+  // beyond the hotline.
   callback: {
-    chance: (state) => (state.callback ? 0 : 0.02),
-    minDistance: 2000,
-    minHeight: 1000,
-    maxHeight: HOTLINE_HEIGHT,
+    ...fixedSpawn('callback'),
     collect: (state, powerUp) => {
-      if (!state.callback) {
-        state.callback = true;
+      if (state.callbacks < MAX_CALLBACKS) {
+        state.callbacks++;
         state.events.push({ type: 'callback' });
       } else {
         state.bonus += HEART_BONUS;
@@ -430,7 +531,8 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
   points: {
     chance: () => 0.02,
     minDistance: 300,
-    minHeight: HOTLINE_HEIGHT, // not in the hotline: there the "Rückruf" phone takes its place
+    // From zone 3 on: the hotline has the "Rückruf" phone in its place, Professional Service its tickets and the laptop.
+    minHeight: SERVICE_TOP,
     collect: (state, powerUp) => {
       state.bonus += POINTS_BONUS;
       state.events.push({ type: 'points', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: POINTS_BONUS });
@@ -450,7 +552,103 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
       state.events.push({ type: 'star', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: STAR_BONUS });
     },
   },
+  // Only in Operations, twice (`FIXED_SPAWNS`): 20 s of repairing breaking platforms.
+  toolbox: {
+    ...fixedSpawn('toolbox'),
+    collect: (state) => {
+      state.toolbox = TOOLBOX_DURATION; // a second one fills it up again
+      state.events.push({ type: 'toolbox' });
+    },
+  },
+  // Only in Professional Service, twice (`FIXED_SPAWNS`): 15 s of remote maintenance (`remoteMaintenance`).
+  laptop: {
+    ...fixedSpawn('laptop'),
+    collect: (state, powerUp) => {
+      state.remote = REMOTE_DURATION; // a second one fills it up again
+      state.events.push({ type: 'laptop', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y });
+    },
+  },
+  // Only in Professional Service: a priority ticket blinks red; missed, it escalates and costs points
+  // (`leaveTickets`). Before the frequent tickets, so they do not crowd it out.
+  prio: {
+    chance: (state) => (state.tickets.final ? 0 : 0.12),
+    minDistance: 600,
+    minHeight: ZONE_HEIGHT_PX,
+    maxHeight: SERVICE_TOP,
+    collect: (state, powerUp) => fixTicket(state, powerUp, 'prio', PRIO_BONUS),
+  },
+  // The collectible of Professional Service: every ticket is a fixed fault.
+  ticket: {
+    chance: (state) => (state.tickets.final ? 0 : 0.5),
+    minDistance: 100,
+    minHeight: ZONE_HEIGHT_PX,
+    maxHeight: SERVICE_TOP,
+    collect: (state, powerUp) => fixTicket(state, powerUp, 'ticket', TICKET_BONUS),
+  },
 };
+
+/**
+ * The heights (px) from which on a power-up of FIXED_SPAWNS is due: one in each part of its zone (the
+ * zone divided into `count` equal parts), where exactly comes from the seed. Each leaves FIXED_SLACK up
+ * to its part's end, so a standing platform for it comes in time; none in the zone's edges.
+ */
+export function fixedHeights(seed: number, kind: PowerUpKind): number[] {
+  const spawn = FIXED_SPAWNS[kind];
+  if (!spawn) {
+    return [];
+  }
+  const random = seededRandom(mixSeed(seed, FIXED_STREAM, Object.keys(FIXED_SPAWNS).indexOf(kind)));
+  const bottom = spawn.zone * ZONE_HEIGHT_PX;
+  const part = ZONE_HEIGHT_PX / spawn.count;
+  return Array.from({ length: spawn.count }, (_, i) => {
+    const from = bottom + i * part + (i === 0 ? ZONE_EDGE : 0);
+    const to = bottom + (i + 1) * part - FIXED_SLACK - (i === spawn.count - 1 ? ZONE_EDGE : 0);
+    return from + random() * (to - from);
+  });
+}
+
+/**
+ * Spawn rule of a power-up of FIXED_SPAWNS: only in its zone, and there on the first standing chain
+ * platform after each of its heights (`fixedHeights`), if there was none since.
+ */
+function fixedSpawn(kind: PowerUpKind): Pick<PowerUpType, 'chance' | 'minDistance' | 'minHeight' | 'maxHeight'> {
+  const { zone } = FIXED_SPAWNS[kind]!;
+  return {
+    chance: (state, height) => {
+      const placed = state.startY - state.lastPowerUpY[kind]; // -Infinity before the first one
+      return fixedHeights(state.seed, kind).some((due) => height >= due && placed < due) ? 1 : 0;
+    },
+    minDistance: FIXED_SLACK,
+    minHeight: zone * ZONE_HEIGHT_PX,
+    maxHeight: (zone + 1) * ZONE_HEIGHT_PX,
+  };
+}
+
+/** Within ZONE_EDGE of a zone boundary: nothing to collect or to fear there (see ZONE_EDGE). */
+export function nearZoneEdge(height: number): boolean {
+  const inZone = ((height % ZONE_HEIGHT_PX) + ZONE_HEIGHT_PX) % ZONE_HEIGHT_PX;
+  return inZone < ZONE_EDGE || inZone > ZONE_HEIGHT_PX - ZONE_EDGE;
+}
+
+/** Whether something between the y coordinates `top` and `bottom` reaches within ZONE_EDGE of a zone boundary. */
+function touchesZoneEdge(state: GameState, top: number, bottom: number): boolean {
+  return nearZoneEdge(state.startY - top) || nearZoneEdge(state.startY - bottom);
+}
+
+/** A ticket or priority ticket collected: points, and a fixed fault until the report is final. */
+function fixTicket(state: GameState, powerUp: PowerUp, kind: 'ticket' | 'prio', points: number) {
+  state.bonus += points;
+  if (!state.tickets.final) {
+    state.tickets.fixed++;
+  }
+  state.events.push({ type: kind, x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points });
+}
+
+/** The tickets of Professional Service as reported, or null before the first ticket was passed. */
+export function ticketReport(tickets: TicketReport): TicketReport | null {
+  const { fixed, open, escalated } = tickets;
+  return fixed + open + escalated === 0 ? null : { fixed, open, escalated };
+}
 
 /**
  * Customer satisfaction of the hotline: every collected star is a satisfied customer (5 stars), every
@@ -485,6 +683,7 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     kind: 'normal',
     vx: 0,
     dx: 0,
+    belt: 0,
     spring: false,
     broken: false,
     fallVelocity: 0,
@@ -524,7 +723,10 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     invulnerable: 0,
     parachute: false,
     jetpack: 0,
-    callback: false,
+    toolbox: 0,
+    remote: 0,
+    tunnelCooldown: 0,
+    callbacks: 0,
     recall: null,
     zoneChange: null,
     rescueId: null,
@@ -534,6 +736,7 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     cheat: false,
     cheated: false,
     stars: { collected: 0, missed: 0, final: false },
+    tickets: { fixed: 0, open: 0, escalated: 0, final: false },
     nextId: 2,
     seed,
     fills: 0,
@@ -562,7 +765,7 @@ function startOfWorld(startPlatform: Platform) {
     chainTop: [startPlatform],
     chainSteps: 0,
     lastMonsterY: 0,
-    lastPowerUpY: { jetpack: Infinity, heart: Infinity, callback: Infinity, points: Infinity, star: Infinity },
+    lastPowerUpY: { jetpack: Infinity, heart: Infinity, callback: Infinity, points: Infinity, star: Infinity, toolbox: Infinity, laptop: Infinity, prio: Infinity, ticket: Infinity },
   };
 }
 
@@ -593,6 +796,12 @@ export function update(state: GameState, input: Input, dt: number): void {
   }
   state.fireCooldown = Math.max(0, state.fireCooldown - dt);
   state.invulnerable = Math.max(0, state.invulnerable - dt);
+  if (state.toolbox > 0) {
+    state.toolbox = Math.max(0, state.toolbox - dt);
+    if (state.toolbox === 0) {
+      state.events.push({ type: 'toolboxEnd' });
+    }
+  }
   const player = state.player;
   player.shootPose = Math.max(0, player.shootPose - dt);
 
@@ -619,7 +828,9 @@ export function update(state: GameState, input: Input, dt: number): void {
   moveMonsters(state, previousY, dt);
   moveBullets(state, dt);
   moveEnemyBullets(state, dt);
+  magnet(state, dt);
   collectPowerUps(state);
+  remoteMaintenance(state, dt);
 
   if (state.parachute) {
     // The camera follows the player down, for the first time; eased, so it does not jump.
@@ -639,25 +850,32 @@ export function update(state: GameState, input: Input, dt: number): void {
     state.zone = zone;
     startZoneChange(state, zone);
   }
-  state.score = Math.floor(state.maxHeight / PIXELS_PER_POINT) + state.killPoints + state.bonus;
-
   generatePlatforms(state);
   if (state.cheat) {
     bringBack(state);
   }
   removeBelowScreen(state);
+  // After what left the screen: escalated priority tickets cost points. The score never goes below 0.
+  state.score = Math.max(0, Math.floor(state.maxHeight / PIXELS_PER_POINT) + state.killPoints + state.bonus);
 
   if (!state.parachute && !state.recall && player.y > state.cameraY + VIEW_HEIGHT) {
     fellOff(state);
   }
 }
 
-/** A new zone: the game pauses (zoneChange.ts); the first zone change also makes the hotline's rating final. */
+/**
+ * A new zone: the game pauses (zoneChange.ts). What the jetpack is pulling in arrives first. The
+ * first zone change makes the hotline's rating final, the second the ticket report of Professional
+ * Service; the pause shows them.
+ */
 function startZoneChange(state: GameState, zone: number) {
   state.events.push({ type: 'zoneChange', zone });
+  collectAll(state, state.powerUps.filter((p) => p.pulled));
   const rating = finishHotline(state);
+  const report = zone >= 2 ? finishService(state) : null;
+  const summary: ZoneSummary | null = rating !== null ? { kind: 'satisfaction', rating } : report !== null ? { kind: 'tickets', report } : null;
   state.phase = 'zoneChange';
-  state.zoneChange = { zone, time: 0, rating };
+  state.zoneChange = { zone, time: 0, summary };
 }
 
 /**
@@ -667,7 +885,7 @@ function startZoneChange(state: GameState, zone: number) {
  */
 function updateZoneChange(state: GameState, input: Input, dt: number) {
   const change = state.zoneChange!;
-  const timeline = zoneChangeTimeline(change.zone, change.rating);
+  const timeline = zoneChangeTimeline(change.zone, change.summary);
   const skip = input.skip && change.time >= ZONE_CHANGE_SKIP_GRACE && change.time < timeline.close;
   // Skipped keys stay silent: the clock goes straight to the closing window.
   const before = skip ? timeline.close : change.time;
@@ -842,7 +1060,7 @@ function movePlayer(state: GameState, input: Input, dt: number) {
   if (player.standingOn !== null) {
     const platform = state.platforms.find((p) => p.id === player.standingOn);
     if (platform && !platform.broken) {
-      player.x += platform.dx;
+      player.x += platform.dx + platform.belt * dt; // a moving platform or a conveyor belt carries the player
     }
     if (!platform || platform.broken || frozen(platform, state.time) || !feetOverlap(player, platform)) {
       player.standingOn = null; // walked off the edge, or the cloud froze
@@ -885,9 +1103,12 @@ function movePlayer(state: GameState, input: Input, dt: number) {
     return;
   }
   if (landing.kind === 'breaking') {
-    landing.broken = true; // no support: the player falls through
-    state.events.push({ type: 'break' });
-    return;
+    if (state.toolbox === 0) {
+      landing.broken = true; // no support: the player falls through
+      state.events.push({ type: 'break' });
+      return;
+    }
+    repair(state, landing);
   }
   player.y = landing.y - PLAYER_HEIGHT;
   if (landing.kind === 'spiked') {
@@ -919,6 +1140,13 @@ function movePlayer(state: GameState, input: Input, dt: number) {
   }
 }
 
+/** With the toolbox a breaking platform is repaired on landing: from now on it carries, for good. */
+function repair(state: GameState, platform: Platform) {
+  platform.kind = 'repaired';
+  state.bonus += REPAIR_BONUS;
+  state.events.push({ type: 'repair', x: platform.x + platform.width / 2, y: platform.y, points: REPAIR_BONUS });
+}
+
 /** A vanishing platform carries exactly once: it is gone as soon as the player jumps off. */
 function vanish(state: GameState, platform: Platform) {
   state.platforms = state.platforms.filter((p) => p !== platform);
@@ -940,7 +1168,7 @@ function fellOff(state: GameState) {
     state.over = true; // already dead
     return;
   }
-  if (state.callback) {
+  if (state.callbacks > 0) {
     recall(state);
     return;
   }
@@ -1003,7 +1231,7 @@ function fly(state: GameState, input: Input, dt: number) {
  */
 function recall(state: GameState) {
   const player = state.player;
-  state.callback = false;
+  state.callbacks--;
   const y = state.cameraY + VIEW_HEIGHT - RECALL_PLATFORM_OFFSET;
   const platform = newPlatform(state, 0, y, 'rescue', RESCUE_PLATFORM_WIDTH);
   platform.x = freeX(state, y, RESCUE_PLATFORM_WIDTH, player.x + PLAYER_WIDTH / 2 - RESCUE_PLATFORM_WIDTH / 2);
@@ -1136,7 +1364,7 @@ function moveMonster(state: GameState, monster: Monster, dt: number) {
         monster.x = clamp(monster.x, 0, WORLD_WIDTH - MONSTER_WIDTH);
         monster.vx = -monster.vx;
       }
-      monster.y = monster.baseY + Math.sin(t * 3 + monster.phase) * 6;
+      monster.y = monster.baseY + Math.sin(t * 3 + monster.phase) * MONSTER_BOB;
       break;
     case 'chaser': {
       // Slowly after the player, as long as it is on screen and the player is not floating down.
@@ -1252,12 +1480,91 @@ function collectPowerUps(state: GameState) {
   if (player.hit) {
     return;
   }
-  const collected = state.powerUps.filter((p) => overlaps(player.x, player.y, PLAYER_WIDTH, PLAYER_HEIGHT, p.x, p.y, POWER_UP_SIZE, POWER_UP_SIZE, 2));
+  collectAll(
+    state,
+    state.powerUps.filter((p) => overlaps(player.x, player.y, PLAYER_WIDTH, PLAYER_HEIGHT, p.x, p.y, POWER_UP_SIZE, POWER_UP_SIZE, 2)),
+  );
+}
+
+function collectAll(state: GameState, collected: PowerUp[]) {
   for (const powerUp of collected) {
     POWER_UPS[powerUp.kind].collect(state, powerUp);
   }
   if (collected.length > 0) {
     state.powerUps = state.powerUps.filter((p) => !collected.includes(p));
+  }
+}
+
+/**
+ * Remote maintenance: while it runs, a VPN tunnel goes from the player's laptop to one ticket on screen
+ * (below the score overlay, HUD_COVER) after the other, priority tickets first, then the lowest (the next to leave the screen). A tunnel
+ * reaches its ticket after TUNNEL_TIME; the ticket is fixed where it is, as if collected. Tunnels on
+ * their way still arrive when the time runs out.
+ */
+function remoteMaintenance(state: GameState, dt: number) {
+  const arrived: PowerUp[] = [];
+  for (const powerUp of state.powerUps) {
+    if (powerUp.tunnel !== undefined) {
+      powerUp.tunnel += dt;
+      if (powerUp.tunnel >= TUNNEL_TIME) {
+        arrived.push(powerUp);
+      }
+    }
+  }
+  collectAll(state, arrived);
+  if (state.remote === 0) {
+    return;
+  }
+  state.remote = Math.max(0, state.remote - dt);
+  state.tunnelCooldown = Math.max(0, state.tunnelCooldown - dt);
+  if (state.tunnelCooldown === 0) {
+    const open = state.powerUps.filter(
+      (p) =>
+        (p.kind === 'ticket' || p.kind === 'prio') &&
+        p.tunnel === undefined &&
+        !p.pulled &&
+        p.y >= state.cameraY + HUD_COVER && // out from under the score overlay
+        p.y + POWER_UP_SIZE < state.cameraY + VIEW_HEIGHT,
+    );
+    const target = open.sort((a, b) => Number(b.kind === 'prio') - Number(a.kind === 'prio') || b.y - a.y)[0];
+    if (target) {
+      target.tunnel = 0;
+      state.tunnelCooldown = TUNNEL_INTERVAL;
+      state.events.push({ type: 'tunnel' });
+    }
+  }
+  if (state.remote === 0) {
+    state.events.push({ type: 'remoteEnd' });
+  }
+}
+
+/**
+ * On the jetpack everything the player flies past is collected: a power-up that comes level with the
+ * player, or a little above the head, is pulled in and flies to the player, faster than the flight,
+ * also after the jetpack has fallen off. So the jetpack never makes a star or ticket get missed.
+ */
+function magnet(state: GameState, dt: number) {
+  const player = state.player;
+  if (state.jetpack > 0) {
+    for (const powerUp of state.powerUps) {
+      if (powerUp.y + POWER_UP_SIZE > player.y - MAGNET_LEAD && powerUp.y < player.y + PLAYER_HEIGHT) {
+        powerUp.pulled = true;
+      }
+    }
+  }
+  const step = MAGNET_SPEED * dt;
+  const targetX = player.x + (PLAYER_WIDTH - POWER_UP_SIZE) / 2;
+  const targetY = player.y + (PLAYER_HEIGHT - POWER_UP_SIZE) / 2;
+  for (const powerUp of state.powerUps) {
+    if (!powerUp.pulled) {
+      continue;
+    }
+    const dx = targetX - powerUp.x;
+    const dy = targetY - powerUp.y;
+    const distance = Math.hypot(dx, dy);
+    const share = distance <= step ? 1 : step / distance;
+    powerUp.x += dx * share;
+    powerUp.y += dy * share;
   }
 }
 
@@ -1289,6 +1596,7 @@ export function fillRange(state: GameState, fromY: number, toY: number, below: P
 
 const CHAIN_STREAM = 1;
 const FILL_STREAM = 2;
+
 
 /**
  * The random numbers of one step of the chain: derived from the seed and the step's number, one
@@ -1357,7 +1665,7 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   const gap = Math.min(min + random() * (max - min), belowY - limitY - min);
   const y = belowY - Math.max(min, gap);
 
-  const width = special === 'short' ? SHORT_PLATFORM_WIDTH : PLATFORM_WIDTH;
+  const width = special === 'short' ? SHORT_PLATFORM_WIDTH : special === 'conveyor' ? CONVEYOR_WIDTH : PLATFORM_WIDTH;
   const x = random() * (WORLD_WIDTH - width);
   let platform: Platform;
   if (special === 'vanishing' || special === 'crumbling') {
@@ -1365,6 +1673,9 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   } else if (special === 'cloud') {
     platform = newPlatform(state, x, y, 'cloud');
     platform.phase = random() * CLOUD_CYCLE; // not all clouds freeze at the same time
+  } else if (special === 'conveyor') {
+    platform = newPlatform(state, x, y, 'conveyor', width);
+    platform.belt = (random() < 0.5 ? -1 : 1) * CONVEYOR_SPEED;
   } else if (special === 'vertical') {
     platform = newPlatform(state, x, y, 'vertical');
     platform.phase = random() * Math.PI * 2;
@@ -1396,10 +1707,17 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   }
 
   const monsterRandom = randoms.monster;
-  if (withMonsters && height > MONSTER_START_HEIGHT && state.lastMonsterY - y > VIEW_HEIGHT && monsterRandom() < params.monsterChance) {
-    const zoneIndex = zoneIndexAtPx(height);
+  const monsterY = y - MONSTER_HEIGHT - 30;
+  if (
+    withMonsters &&
+    height > MONSTER_START_HEIGHT &&
+    state.lastMonsterY - y > VIEW_HEIGHT &&
+    !touchesZoneEdge(state, monsterY - MONSTER_BOB, monsterY + MONSTER_HEIGHT + MONSTER_BOB) &&
+    monsterRandom() < params.monsterChance
+  ) {
+    const zoneIndex = zoneIndexAtPx(state.startY - monsterY);
     const kind = ZONES[zoneIndex].monsters[Math.floor(monsterRandom() * ZONES[zoneIndex].monsters.length)];
-    const monster = newMonster(state, kind, 30 + monsterRandom() * (WORLD_WIDTH - MONSTER_WIDTH - 60), y - MONSTER_HEIGHT - 30, impSkin(zoneIndex, kind));
+    const monster = newMonster(state, kind, 30 + monsterRandom() * (WORLD_WIDTH - MONSTER_WIDTH - 60), monsterY, impSkin(zoneIndex, kind));
     monster.phase = monsterRandom() * Math.PI * 2;
     monster.vx = (monsterRandom() < 0.5 ? -1 : 1) * FLYER_SPEED;
     monster.reload = SHOOT_INTERVAL * (0.5 + monsterRandom() * 0.5);
@@ -1459,6 +1777,10 @@ function maybeAddPowerUp(state: GameState, platform: Platform, random: Random) {
     return;
   }
   const height = state.startY - platform.y;
+  const y = platform.y - POWER_UP_HOVER - POWER_UP_SIZE / 2;
+  if (touchesZoneEdge(state, y, platform.y)) {
+    return;
+  }
   for (const kind of Object.keys(POWER_UPS) as PowerUpKind[]) {
     const type = POWER_UPS[kind];
     const roll = random(); // for every kind, so skipping one does not shift the others
@@ -1468,13 +1790,8 @@ function maybeAddPowerUp(state: GameState, platform: Platform, random: Random) {
     if (kind === 'jetpack' && state.parachute) {
       continue; // not on the way back up from the rescue platform
     }
-    if (roll < type.chance(state)) {
-      const powerUp: PowerUp = {
-        id: state.nextId++,
-        kind,
-        x: platform.x + platform.width / 2 - POWER_UP_SIZE / 2,
-        y: platform.y - POWER_UP_HOVER - POWER_UP_SIZE / 2,
-      };
+    if (roll < type.chance(state, height)) {
+      const powerUp: PowerUp = { id: state.nextId++, kind, x: platform.x + platform.width / 2 - POWER_UP_SIZE / 2, y };
       if (kind === 'points') {
         powerUp.skin = ZONES[zoneIndexAtPx(height)].pointsSkin;
       }
@@ -1490,7 +1807,7 @@ export function newMonster(state: GameState, kind: MonsterKind, x: number, y: nu
 }
 
 function newPlatform(state: GameState, x: number, y: number, kind: PlatformKind, width = PLATFORM_WIDTH): Platform {
-  return { id: state.nextId++, x, y, width, kind, vx: 0, dx: 0, spring: false, broken: false, fallVelocity: 0, crumble: -1, baseY: y, phase: 0, omega: 0 };
+  return { id: state.nextId++, x, y, width, kind, vx: 0, dx: 0, belt: 0, spring: false, broken: false, fallVelocity: 0, crumble: -1, baseY: y, phase: 0, omega: 0 };
 }
 
 /** Lowest y that still counts as on screen: below it things are left behind. */
@@ -1519,11 +1836,49 @@ function removeBelowScreen(state: GameState) {
   if (!state.stars.final) {
     state.stars.missed += countStars(gonePowerUps);
   }
+  leaveTickets(state, gonePowerUps);
   state.enemyBullets = state.enemyBullets.filter(onScreen);
 }
 
 function countStars(powerUps: PowerUp[]): number {
   return powerUps.filter((p) => p.kind === 'star').length;
+}
+
+/**
+ * Tickets left behind uncollected (off the screen at the bottom, or when Professional Service is done)
+ * stay open; a priority ticket escalates and costs PRIO_PENALTY points.
+ */
+function leaveTickets(state: GameState, powerUps: PowerUp[]) {
+  if (state.tickets.final) {
+    return;
+  }
+  for (const powerUp of powerUps) {
+    if (powerUp.kind === 'ticket') {
+      state.tickets.open++;
+    } else if (powerUp.kind === 'prio') {
+      state.tickets.escalated++;
+      state.bonus -= PRIO_PENALTY;
+      state.events.push({ type: 'escalation', points: -PRIO_PENALTY });
+    }
+  }
+}
+
+/**
+ * Professional Service is done (at the zone change after it): tickets still left uncollected stay
+ * open or escalate, and the report is final. Returns it, or null if no ticket was passed or it was
+ * final already.
+ */
+function finishService(state: GameState): TicketReport | null {
+  if (state.tickets.final) {
+    return null;
+  }
+  leaveTickets(state, state.powerUps);
+  state.tickets.final = true;
+  const report = ticketReport(state.tickets);
+  if (report !== null) {
+    state.events.push({ type: 'ticketReport', report });
+  }
+  return report;
 }
 
 /**
@@ -1554,11 +1909,18 @@ function bringBack(state: GameState) {
   const left = state.leftBehind;
   left.platforms = back(left.platforms, state.platforms);
   left.monsters = back(left.monsters, state.monsters);
-  const starsLeft = countStars(left.powerUps);
-  left.powerUps = back(left.powerUps, state.powerUps);
-  // A star that comes back can still be collected: not missed (yet).
+  const [returning, staying] = split(left.powerUps, (thing) => thing.y < limit);
+  state.powerUps.push(...returning);
+  left.powerUps = staying;
+  // A star or ticket that comes back can still be collected: not missed (yet), the penalty is refunded.
   if (!state.stars.final) {
-    state.stars.missed -= starsLeft - countStars(left.powerUps);
+    state.stars.missed -= countStars(returning);
+  }
+  if (!state.tickets.final) {
+    const prio = returning.filter((p) => p.kind === 'prio').length;
+    state.tickets.open -= returning.filter((p) => p.kind === 'ticket').length;
+    state.tickets.escalated -= prio;
+    state.bonus += prio * PRIO_PENALTY;
   }
 }
 

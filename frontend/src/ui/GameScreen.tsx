@@ -5,15 +5,17 @@ import type { Highscore } from '../api';
 import { playEventSounds } from '../audio/gameSounds';
 import { sound } from '../audio/sound';
 import { cheatCodeKey, createCheatCode } from '../game/cheatCode';
-import { createGame, createInput, satisfaction, toggleCheat, update, VIEW_HEIGHT, WORLD_WIDTH } from '../game/engine';
-import { createHud, FONT_FAMILY, updateHud } from '../game/hud';
+import { createGame, createInput, satisfaction, ticketReport, toggleCheat, update, VIEW_HEIGHT, WORLD_WIDTH } from '../game/engine';
+import { createHud, FONT_FAMILY, scoreShake, updateHud } from '../game/hud';
 import { loadPictures, type Pictures } from '../game/pictures';
-import { Renderer, viewBackground } from '../game/render';
+import { viewBackground } from '../game/background';
+import { Renderer } from '../game/render';
 import { formatScore } from '../game/scoreboard';
 import { seedNumber } from '../game/seed';
 import { Sprites } from '../game/sprites';
 import { PALETTE } from '../game/palette';
 import { sanitizeSkin, skinColors, type Skin } from '../game/skin';
+import type { TicketReport } from '../game/zoneChange';
 import { SoundSettings } from './SoundSettings';
 import { ARCADE_FONT } from './theme';
 
@@ -83,9 +85,10 @@ interface Props {
   highscores: Highscore[];
   /**
    * `cheated`: the cheat mode was on in this round. `satisfaction`: the customer satisfaction of the
-   * hotline (1 to 5, so far if the round ended there), null if no star was passed.
+   * hotline (1 to 5, so far if the round ended there), null if no star was passed. `tickets`: the
+   * tickets of Professional Service (so far, if the round ended there), null if no ticket was passed.
    */
-  onGameOver: (score: number, cheated: boolean, satisfaction: number | null) => void;
+  onGameOver: (score: number, cheated: boolean, satisfaction: number | null, tickets: TicketReport | null) => void;
 }
 
 export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) {
@@ -118,20 +121,25 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
     let muffled = false;
     let gameOverTimer: ReturnType<typeof setTimeout> | undefined;
     let shownScore = '';
-    let shownPulse = false;
+    let shownTransform = '';
     let shownBackground = '';
 
-    /** Writes score and background straight into the tab, so React does not re-render every frame. */
+    /**
+     * Writes score and background straight into the tab, so React does not re-render every frame. It
+     * pulses after bonus points; after deducted points it flashes red and shakes.
+     */
     const updateTab = () => {
       const score = formatScore(state.score);
       if (score !== shownScore) {
         tab.textContent = shownScore = score;
       }
-      const pulse = hud.pulse > 0;
-      if (pulse !== shownPulse) {
-        tab.style.transform = (shownPulse = pulse) ? `${TAB_CENTERED} scale(${SCORE_PULSE})` : '';
+      const shake = scoreShake(hud);
+      const transform =
+        hud.pulse > 0 || shake !== 0 ? `${TAB_CENTERED} translateX(${world(shake)}) scale(${hud.pulse > 0 ? SCORE_PULSE : 1})` : '';
+      if (transform !== shownTransform) {
+        tab.style.transform = shownTransform = transform;
       }
-      const background = viewBackground(state).color;
+      const background = hud.alarm > 0 ? PALETTE.red : viewBackground(state).color;
       if (background !== shownBackground) {
         tab.style.backgroundColor = shownBackground = background;
       }
@@ -208,7 +216,10 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
       renderer!.render(state, hud, canvas.width / WORLD_WIDTH);
 
       if (state.over) {
-        gameOverTimer = setTimeout(() => onGameOverRef.current(state.score, state.cheated, satisfaction(state.stars)), GAME_OVER_DELAY_MS);
+        gameOverTimer = setTimeout(
+          () => onGameOverRef.current(state.score, state.cheated, satisfaction(state.stars), ticketReport(state.tickets)),
+          GAME_OVER_DELAY_MS,
+        );
       } else {
         frame = requestAnimationFrame(loop);
       }
