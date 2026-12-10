@@ -1,5 +1,5 @@
 import { PALETTE } from './palette';
-import type { CommitReport, CommitStatus, MilestoneReport, TicketReport } from './zoneChange';
+import type { CableItem, CableReport, CommitReport, CommitStatus, MilestoneReport, TicketReport } from './zoneChange';
 
 /**
  * The top 10 as seen from a running game: HI, NEXT and the place a score would reach. Also how the
@@ -116,6 +116,71 @@ export function commitLegend(report: CommitReport): string {
 /** The version of the n-th release tag (1, 2, …): "v4.3.0", "v4.3.1", … */
 export function tagVersion(n: number): string {
   return `v4.3.${n - 1}`;
+}
+
+/** Under the count of the cable report. */
+export const PORTS_PATCHED = 'PORTS GEPATCHT';
+/** Every uplink up. */
+export const SLA_MET = 'SLA ERFÜLLT!';
+/** The patch panel of the cable report, in the style of the panels PP-01 to PP-06 of the background. */
+export const REPORT_PANEL = 'PP-07';
+/** Over the block of uplink ports on it. */
+export const UPLINK_LABEL = 'UPLINK';
+/** Copper ports per row of the report's patch panel; beside them the uplink ports, UPLINK_COLUMNS to a row. */
+export const PANEL_COLUMNS = 13;
+export const UPLINK_COLUMNS = 3;
+
+/** Patch cables patched (uplinks included) of all: "27 / 30". */
+export function formatCables(report: CableReport): string {
+  return formatCount(report.patched, report.total);
+}
+
+/** Uplinks up (patched). */
+function uplinksUp(report: CableReport): number {
+  return report.items.filter((item) => item.uplink && item.status === 'patched').length;
+}
+
+/** Every uplink up: the SLA is met. */
+export function slaMet(report: CableReport): boolean {
+  return uplinksUp(report) >= report.uplinks;
+}
+
+/** Under the patch panel: the copper cables, then the uplinks, "23 GEPATCHT · 2 OFFEN · 4/5 UPLINKS". */
+export function cableLegend(report: CableReport): string {
+  const copper = report.patched - uplinksUp(report);
+  return `${copper} GEPATCHT · ${report.total - report.uplinks - copper} OFFEN · ${uplinksUp(report)}/${report.uplinks} UPLINKS`;
+}
+
+/**
+ * A port of the report's patch panel: a copper port or one of the uplink ports beside them, its row and
+ * column within its block, and what is patched into it (null: nothing, never placed). `order`: when the
+ * report fills it in, the place of its cable in the order they lay (Infinity: none).
+ */
+export interface PatchPort {
+  uplink: boolean;
+  row: number;
+  column: number;
+  item: CableItem | null;
+  order: number;
+}
+
+/**
+ * The patch panel of the cable report: on the left a port for every copper cable, PANEL_COLUMNS to a row,
+ * on the right one for every uplink, UPLINK_COLUMNS to a row; each block in the order its cables lay,
+ * from the left. A shorter last row of the uplink block is centred (half columns).
+ */
+export function patchPanel(report: CableReport): PatchPort[] {
+  const block = (uplink: boolean, count: number, columns: number): PatchPort[] => {
+    const cables = report.items.map((item, order) => ({ item, order })).filter(({ item }) => item.uplink === uplink);
+    const rows = Math.ceil(count / columns);
+    return Array.from({ length: count }, (_, i) => {
+      const row = Math.floor(i / columns);
+      const inRow = row < rows - 1 ? columns : count - row * columns;
+      const shift = uplink ? (columns - inRow) / 2 : 0;
+      return { uplink, row, column: (i % columns) + shift, item: cables[i]?.item ?? null, order: cables[i]?.order ?? Infinity };
+    });
+  };
+  return [...block(false, report.total - report.uplinks, PANEL_COLUMNS), ...block(true, report.uplinks, UPLINK_COLUMNS)];
 }
 
 /** A commit or release tag in the git graph of the report: where it lies (0 is main, −1 above, 1 below). */

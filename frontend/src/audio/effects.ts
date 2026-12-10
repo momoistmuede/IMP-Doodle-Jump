@@ -240,6 +240,65 @@ export const EFFECTS = {
     { wave: 'square', freq: n('E6'), duration: 0.12, volume: 0.22, envelope: 'hold' },
     { wave: 'square', freq: n('G6'), duration: 0.6, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
   ],
+  /** Patch cable collected (Operations): the latch of the RJ45 plug clicks in, then the link comes up, two quick blips. */
+  cable: [
+    { wave: 'noise', freq: 7000, duration: 0.012, volume: 0.45 },
+    { wave: 'noise', freq: 3000, duration: 0.02, volume: 0.3, at: 0.025 },
+    { wave: 'square', freq: n('E6'), duration: 0.04, volume: 0.16, envelope: 'hold', duty: 0.25, at: 0.07 },
+    { wave: 'square', freq: n('B6'), duration: 0.1, volume: 0.16, duty: 0.25, at: 0.12 },
+  ],
+  /** Fibre uplink patched: the LC plug clicks in, the laser sweeps up, then link up, a bright chord. */
+  uplink: [
+    { wave: 'noise', freq: 4500, duration: 0.02, volume: 0.45 },
+    { wave: 'square', freq: 600, to: 2400, duration: 0.08, volume: 0.12, duty: 0.125, at: 0.03 },
+    ...['C6', 'E6', 'G6', 'C7'].map((note, i): Tone => ({ wave: 'triangle', freq: n(note), duration: 0.32 - i * 0.04, volume: 0.28, at: 0.11 + i * 0.035 })),
+  ],
+  /** A fibre uplink missed: the link goes down, two flat alarm beeps and a falling buzz. */
+  uplinkDown: [
+    { wave: 'square', freq: n('F5'), duration: 0.09, volume: 0.2, envelope: 'hold', duty: 0.5 },
+    { wave: 'square', freq: n('F5'), duration: 0.09, volume: 0.2, envelope: 'hold', duty: 0.5, at: 0.13 },
+    { wave: 'saw', freq: n('C4'), to: n('F#3'), duration: 0.35, volume: 0.25, at: 0.27, vibrato: { depth: 0.4, rate: 25 } },
+  ],
+  /** Every uplink up: the SLA is met, a stamp and a fanfare. */
+  sla: [
+    { wave: 'noise', freq: 600, duration: 0.07, volume: 0.5 },
+    ...arpeggio(['A4', 'D5', 'F#5', 'A5', 'D6'], 0.07, 'square', 0.22, 'hold'),
+    { wave: 'square', freq: n('F#6'), duration: 0.12, volume: 0.22, envelope: 'hold' },
+    { wave: 'square', freq: n('A6'), duration: 0.6, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
+  ],
+  /** UPS collected: a switch clicks and the battery charges, a hum rising to a held tone. */
+  ups: [
+    { wave: 'noise', freq: 2000, duration: 0.03, volume: 0.45 },
+    { wave: 'saw', freq: 110, to: 440, duration: 0.3, volume: 0.18, envelope: 'hold', at: 0.04, vibrato: { depth: 0.3, rate: 50 } },
+    { wave: 'square', freq: n('A5'), duration: 0.16, volume: 0.18, duty: 0.25, at: 0.36 },
+  ],
+  /**
+   * The UPS bridged a hit: a power cut, the mains hum dies away; the relay clunks over to battery as the
+   * lights flicker back, and it beeps twice, like a UPS on battery power.
+   */
+  upsSave: [
+    { wave: 'saw', freq: 120, to: 40, duration: 0.14, volume: 0.3 },
+    { wave: 'noise', freq: 400, duration: 0.06, volume: 0.55, at: 0.1 },
+    { wave: 'square', freq: 1000, duration: 0.11, volume: 0.2, envelope: 'hold', duty: 0.5, at: 0.2 },
+    { wave: 'square', freq: 1000, duration: 0.11, volume: 0.2, envelope: 'hold', duty: 0.5, at: 0.45 },
+  ],
+  /** Jumped off a cable trampoline: the spanned cable twangs, a plucked tone bending up. */
+  trampoline: [
+    { wave: 'triangle', freq: 160, to: 520, duration: 0.28, volume: 0.5, vibrato: { depth: 0.8, rate: 22 } },
+    { wave: 'square', freq: 320, to: 1040, duration: 0.16, volume: 0.12, duty: 0.25, at: 0.02 },
+  ],
+  /** A disk of a RAID platform failed: it clunks out and spins down. */
+  diskFail: [
+    { wave: 'noise', freq: 900, duration: 0.05, volume: 0.5 },
+    { wave: 'square', freq: 600, to: 70, duration: 0.45, volume: 0.15, duty: 0.25, at: 0.04 },
+  ],
+  /** A RAID platform rebuilt with the toolbox: the new disk slides in, spins up and syncs. */
+  rebuild: [
+    { wave: 'noise', freq: 3000, duration: 0.03, volume: 0.4 },
+    { wave: 'square', freq: 70, to: 600, duration: 0.25, volume: 0.15, duty: 0.25, at: 0.04 },
+    { wave: 'triangle', freq: n('E6'), duration: 0.06, volume: 0.35, envelope: 'hold', at: 0.3 },
+    { wave: 'triangle', freq: n('A6'), duration: 0.18, volume: 0.35, at: 0.36 },
+  ],
   /** The customer satisfaction of the hotline is shown. */
   rating: [
     ...arpeggio(['E5', 'G5', 'B5'], 0.08, 'square', 0.22, 'hold'),

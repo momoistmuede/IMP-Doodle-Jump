@@ -20,11 +20,13 @@ describe('zone change', () => {
     const reported = zoneChangeTimeline(2, { kind: 'tickets', report: { fixed: 42, open: 7, escalated: 2 } });
     const planned = zoneChangeTimeline(3, { kind: 'milestones', report: { reached: 7, total: 10 } });
     const merged = zoneChangeTimeline(4, { kind: 'commits', report: { merged: 1, total: 30, tags: 5, items: [{ tag: false, color: 'red', status: 'merged' }] } });
+    const patched = zoneChangeTimeline(5, { kind: 'cables', report: { patched: 1, total: 30, uplinks: 5, items: [{ uplink: false, color: 'red', status: 'patched' }] } });
     expect(rated.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(2.5);
     expect(reported.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(3);
     expect(planned.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(3);
     expect(merged.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(3);
-    for (const t of [plain, rated, reported, planned, merged]) {
+    expect(patched.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(3);
+    for (const t of [plain, rated, reported, planned, merged, patched]) {
       expect(t.keys).toHaveLength(t.command.length);
       expect(t.keys[0]).toBeGreaterThan(t.opened);
       for (let i = 1; i < t.keys.length; i++) {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cableLegend,
   commitLegend,
+  formatCables,
   formatCommits,
   formatMilestones,
   formatSatisfaction,
@@ -8,13 +10,24 @@ import {
   gitGraph,
   hiScore,
   nextTarget,
+  PANEL_COLUMNS,
+  patchPanel,
   placeFor,
   projectDone,
   projectProgress,
   releaseShipped,
+  slaMet,
   tagVersion,
 } from './scoreboard';
-import type { CommitItem, CommitReport } from './zoneChange';
+import type { CableItem, CableReport, CommitItem, CommitReport } from './zoneChange';
+
+/** A cable report of the given items, as at the end of Operations (5 uplinks of 30). */
+function cableReport(items: CableItem[]): CableReport {
+  return { patched: items.filter((i) => i.status === 'patched').length, total: 30, uplinks: 5, items };
+}
+
+const cable = (status: CableItem['status'], color = 'blue'): CableItem => ({ uplink: false, color, status });
+const uplink = (status: CableItem['status']): CableItem => ({ uplink: true, color: 'orange', status });
 
 /** A commit report of the given items, as at the end of Development (5 release tags of 30). */
 function commitReport(items: CommitItem[]): CommitReport {
@@ -32,6 +45,45 @@ describe('scoreboard', () => {
     expect(releaseShipped(report)).toBe(false);
     expect(releaseShipped(commitReport(Array.from({ length: 5 }, () => tag('merged'))))).toBe(true);
     expect([1, 2, 5].map(tagVersion)).toEqual(['v4.3.0', 'v4.3.1', 'v4.3.4']);
+  });
+
+  it('counts the patch cables as "patched / all", with a legend of copper and uplinks; the SLA is met with every uplink up', () => {
+    const report = cableReport([cable('patched'), uplink('patched'), cable('missed'), uplink('missed'), cable('open')]);
+    expect(formatCables(report)).toBe('2 / 30');
+    expect(cableLegend(report)).toBe('1 GEPATCHT · 24 OFFEN · 1/5 UPLINKS');
+    expect(slaMet(report)).toBe(false);
+    expect(slaMet(cableReport(Array.from({ length: 5 }, () => uplink('patched'))))).toBe(true);
+  });
+
+  it('lays out the patch panel: copper ports on the left, uplink ports on the right, each in the order they lay', () => {
+    const items = [cable('patched', 'red'), uplink('missed'), cable('missed'), uplink('patched')];
+    const ports = patchPanel(cableReport(items));
+    expect(ports).toHaveLength(30);
+    const copper = ports.filter((p) => !p.uplink);
+    const uplinks = ports.filter((p) => p.uplink);
+    expect(copper).toHaveLength(25);
+    expect(uplinks).toHaveLength(5);
+    expect(copper.slice(0, 2).map((p) => [p.item, p.order])).toEqual([
+      [items[0], 0],
+      [items[2], 2],
+    ]);
+    expect(uplinks.slice(0, 2).map((p) => [p.item, p.order])).toEqual([
+      [items[1], 1],
+      [items[3], 3],
+    ]);
+    expect([...copper.slice(2), ...uplinks.slice(2)].every((p) => p.item === null && p.order === Infinity)).toBe(true); // never placed: empty
+    expect(copper.map((p) => [p.row, p.column]).slice(PANEL_COLUMNS - 1, PANEL_COLUMNS + 1)).toEqual([
+      [0, PANEL_COLUMNS - 1],
+      [1, 0],
+    ]);
+    // Three uplink ports on top, the other two centred below them.
+    expect(uplinks.map((p) => [p.row, p.column])).toEqual([
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [1, 0.5],
+      [1, 1.5],
+    ]);
   });
 
   it('lays out the git graph: merged above main, not pushed below, side by side on one branch; tags numbered', () => {

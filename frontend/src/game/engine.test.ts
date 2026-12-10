@@ -80,6 +80,9 @@ import {
   PLAYER_HEIGHT,
   PLAYER_WIDTH,
   update,
+  UPLINK_BONUS,
+  UPLINK_COUNT,
+  UPLINK_PENALTY,
   VIEW_HEIGHT,
   WORLD_WIDTH,
   GRAVITY,
@@ -107,8 +110,19 @@ import {
   TAG_PENALTY,
   type Agent,
 } from './engine';
+import {
+  CABLE_BONUS,
+  CABLE_COLORS,
+  CABLE_COUNT,
+  CABLE_TOTAL,
+  cableReport,
+  MAX_UPS,
+  patchedCables,
+  RAID_DISK,
+  RAID_DISKS,
+  TRAMPOLINE_VELOCITY,
+} from './engine';
 import { TERMINAL_CLOSE, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, zoneCommand } from './zoneChange';
-import { DIFFICULTY_RISES } from './zones';
 
 const DT = 1 / 60;
 
@@ -530,15 +544,15 @@ describe('engine', () => {
       expect(state.events.some((e) => e.type === 'points')).toBe(true);
     });
 
-    it('has no points power-up in the first four zones: phone, tickets and laptop, milestones and team mate, commits and Claude Code take its place', () => {
+    it('has no points power-up in the first five zones: phone, tickets and laptop, milestones and team mate, commits and Claude Code, patch cables and UPS take its place', () => {
       for (const seed of [1, 2, 3]) {
         const state = createGame(seed);
         state.platforms = [];
         state.powerUps = [];
         fillRange(state, state.startY, state.startY - 80000);
         const points = state.powerUps.filter((p) => p.kind === 'points').map((p) => state.startY - p.y);
-        expect(points.length).toBeGreaterThan(0); // from zone 5 on
-        expect(points.every((height) => height > 40000)).toBe(true);
+        expect(points.length).toBeGreaterThan(0); // from zone 6 on
+        expect(points.every((height) => height > 50000)).toBe(true);
       }
     });
 
@@ -548,13 +562,13 @@ describe('engine', () => {
         const state = createGame(seed);
         state.platforms = [];
         state.powerUps = [];
-        const fromY = state.startY - 4000 * 10 - 100; // zone 5, operations
-        fillRange(state, fromY, fromY - 40000);
+        const fromY = state.startY - 5000 * 10 - 100; // zone 6, Vertrieb
+        fillRange(state, fromY, fromY - 30000);
         state.powerUps.filter((p) => p.kind === 'points').forEach((p) => skins.add(p.skin));
       }
       expect(skins.size).toBeGreaterThan(0);
-      expect([...skins].every((skin) => skin === 'uptime' || skin === 'contract' || skin === 'idea' || skin === 'bonus-check')).toBe(true);
-      expect(skins.has('uptime')).toBe(true);
+      expect([...skins].every((skin) => skin === 'contract' || skin === 'idea' || skin === 'bonus-check')).toBe(true);
+      expect(skins.has('contract')).toBe(true);
     });
   });
 
@@ -692,7 +706,7 @@ describe('engine', () => {
     });
 
     it('never makes a one-time platform the only way up: the chain stays climbable without them', () => {
-      const oneTime = (p: Platform) => p.kind === 'vanishing' || p.kind === 'crumbling';
+      const oneTime = (p: Platform) => p.kind === 'vanishing' || p.kind === 'crumbling' || p.kind === 'raid';
       let total = 0;
       for (let zone = 1; zone <= 8; zone++) {
         const state = createGame(60 + zone);
@@ -736,7 +750,9 @@ describe('engine', () => {
       expect(kinds(3).has('spiked')).toBe(false);
       expect(['branch', 'merge'].every((k) => kinds(3).has(k))).toBe(true);
       expect([0, 1, 2, 4].some((zone) => kinds(zone).has('branch') || kinds(zone).has('merge'))).toBe(false); // the git graph only in Development
-      expect(kinds(4).has('spiked')).toBe(DIFFICULTY_RISES); // spikes make it harder: none while the difficulty does not rise
+      expect(['raid', 'trampoline', 'spiked'].every((k) => kinds(4).has(k))).toBe(true); // Operations: its server room, and spikes
+      expect([0, 1, 2, 3, 5].some((zone) => kinds(zone).has('raid') || kinds(zone).has('trampoline'))).toBe(false); // only in Operations
+      expect([0, 1, 2, 3].some((zone) => kinds(zone).has('spiked'))).toBe(false); // no spikes before Operations
     });
   });
 
@@ -785,7 +801,7 @@ describe('engine', () => {
       expect(state.over).toBe(true);
     });
 
-    it.skipIf(!DIFFICULTY_RISES)('never makes the chain need a spike and never sits right above or below its neighbours', () => {
+    it('never makes the chain need a spike and never sits right above or below its neighbours', () => {
       let total = 0;
       for (let zone = 4; zone <= 8; zone++) {
         const state = createGame(40 + zone);
@@ -1727,7 +1743,7 @@ describe('engine', () => {
       state.powerUps.push({ id: 901, kind: 'milestone', x: state.player.x, y: state.player.y, milestone: 10 });
       update(state, createInput(), DT);
       expect(state.milestones).toEqual({ reached: 8, missed: 2, final: true });
-      expect(zoneResults(state)).toEqual({ satisfaction: null, stars: null, tickets: null, milestones: report, commits: null });
+      expect(zoneResults(state)).toEqual({ satisfaction: null, stars: null, tickets: null, milestones: report, commits: null, cables: null });
     });
 
     it('the team mate joins for 30 s where the resource was, drops down and lands; a second one fills it up again', () => {
@@ -2640,8 +2656,323 @@ describe('engine', () => {
     });
   });
 
+  describe('operations', () => {
+    /** The player stands in Operations (4500 m), on the only platform of the world; the zones below are done. */
+    function inOperations() {
+      const state = emptyGame();
+      state.zone = 4;
+      state.stars.final = true;
+      state.tickets.final = true;
+      state.milestones.final = true;
+      state.commits.final = true;
+      const platform = state.platforms[0];
+      platform.y = platform.baseY = state.startY + PLAYER_HEIGHT - 45000;
+      state.player.y = platform.y - PLAYER_HEIGHT;
+      state.maxHeight = 45000;
+      state.cameraY = state.player.y - VIEW_HEIGHT * 0.4;
+      return state;
+    }
+
+    /** A platform of the test world, `y` its top. */
+    function addPlatform(state: GameState, x: number, y: number, kind: Platform['kind'] = 'normal', width = PLATFORM_WIDTH): Platform {
+      const platform: Platform = { ...state.platforms[0], id: state.nextId++, x, y, baseY: y, kind, width, vx: 0, dx: 0, belt: 0, spring: false };
+      state.platforms.push(platform);
+      return platform;
+    }
+
+    /** The player falls onto the platform from just above, the middle of the feet at `feetX`. */
+    function dropOnto(state: GameState, platform: Platform, feetX = platform.x + platform.width / 2) {
+      state.player.standingOn = null;
+      state.player.x = feetX - PLAYER_WIDTH / 2;
+      state.player.y = platform.y - PLAYER_HEIGHT - 10;
+      state.player.vy = 200;
+    }
+
+    describe('patch cables and fibre uplinks', () => {
+      it('come 25 and 5 times at fixed places: copper cables with a port and a colour of the background picture, uplinks orange', () => {
+        const state = blankWorld(7);
+        fillRange(state, state.startY, state.startY - 50000);
+        const cables = state.powerUps.filter((p) => p.kind === 'cable');
+        expect(cables).toHaveLength(CABLE_COUNT);
+        expect(cables.every((p) => /^PP-0[1-6]:(0[1-9]|1\d|2[0-4])$/.test(p.port!))).toBe(true);
+        expect(cables.every((p) => (CABLE_COLORS as readonly string[]).includes(p.skin!))).toBe(true);
+        expect(new Set(cables.map((p) => p.skin)).size).toBeGreaterThan(2);
+        expect(state.powerUps.filter((p) => p.kind === 'uplink')).toHaveLength(UPLINK_COUNT);
+        // The patch panel of the report: all in the order they lie, bottom up, none passed yet.
+        const items = state.cables.items;
+        expect(items).toHaveLength(CABLE_TOTAL);
+        expect(items.every((item, i) => i === 0 || item.y <= items[i - 1].y)).toBe(true);
+        expect(items.filter((i) => i.uplink)).toHaveLength(UPLINK_COUNT);
+        expect(items.filter((i) => i.uplink).every((i) => i.color === 'orange')).toBe(true);
+        expect(items.every((i) => i.status === 'open')).toBe(true);
+        expect(cableReport(state.cables)).toBeNull();
+      });
+
+      it('come back with the same ports and colours with the same seed', () => {
+        const ports = (seed: number) => {
+          const state = blankWorld(seed);
+          fillRange(state, state.startY - 40000, state.startY - 50000);
+          return state.powerUps.filter((p) => p.kind === 'cable').map((p) => `${p.port} ${p.skin}`);
+        };
+        expect(ports(11)).toEqual(ports(11));
+        expect(ports(11)).not.toEqual(ports(12));
+      });
+
+      it('a cable is patched: +50, and it shows its port; an uplink gives +150', () => {
+        const state = inOperations();
+        const p = state.player;
+        state.powerUps.push({ id: 900, kind: 'cable', x: p.x, y: p.y, port: 'PP-03:12', skin: 'red' }, { id: 901, kind: 'uplink', x: p.x, y: p.y });
+        state.cables.items.push({ id: 900, y: p.y, uplink: false, color: 'red', status: 'open' }, { id: 901, y: p.y, uplink: true, color: 'orange', status: 'open' });
+        update(state, createInput(), DT);
+        expect(state.bonus).toBe(CABLE_BONUS + UPLINK_BONUS);
+        expect(state.events).toContainEqual({ type: 'cable', x: p.x + 12, y: p.y, points: CABLE_BONUS, port: 'PP-03:12' });
+        expect(state.events).toContainEqual({ type: 'uplink', x: p.x + 12, y: p.y, points: UPLINK_BONUS });
+        expect(patchedCables(state)).toBe(2);
+      });
+
+      it('a missed uplink stays down: -100; a missed cable leaves its port open; the cheat mode brings both back and refunds', () => {
+        const state = inOperations();
+        const below = state.cameraY + VIEW_HEIGHT + 150;
+        state.powerUps.push({ id: 900, kind: 'cable', x: 100, y: below, port: 'PP-01:01', skin: 'blue' }, { id: 901, kind: 'uplink', x: 200, y: below });
+        state.cables.items.push({ id: 900, y: below, uplink: false, color: 'blue', status: 'open' }, { id: 901, y: below, uplink: true, color: 'orange', status: 'open' });
+        state.bonus = 500;
+        update(state, createInput(), DT);
+        expect(state.cables.items.map((i) => i.status)).toEqual(['missed', 'missed']);
+        expect(state.bonus).toBe(500 - UPLINK_PENALTY);
+        expect(state.events.filter((e) => e.type === 'uplinkDown')).toEqual([{ type: 'uplinkDown', points: -UPLINK_PENALTY }]);
+        toggleCheat(state);
+        const down = createInput();
+        down.down = true;
+        run(state, down, 0.5);
+        expect(state.cables.items.map((i) => i.status)).toEqual(['open', 'open']);
+        expect(state.bonus).toBe(500);
+      });
+
+      it('reports when Operations is done: what is left stays open, then it is final', () => {
+        const state = inOperations();
+        state.player.y = state.startY - 49900; // 4990 m
+        state.maxHeight = 49900;
+        state.cameraY = state.player.y - VIEW_HEIGHT * 0.4;
+        state.player.standingOn = null;
+        state.player.vy = -JUMP_VELOCITY;
+        state.cables.items.push(
+          { id: 1, y: 0, uplink: false, color: 'blue', status: 'patched' },
+          { id: 2, y: 0, uplink: true, color: 'orange', status: 'patched' },
+          { id: 3, y: 0, uplink: false, color: 'red', status: 'missed' },
+        );
+        // Left behind just below, not collected when the zone is done.
+        state.powerUps.push({ id: 900, kind: 'uplink', x: 0, y: state.player.y + 200 });
+        state.cables.items.push({ id: 900, y: state.player.y + 200, uplink: true, color: 'orange', status: 'open' });
+        const events = collect(state, createInput(), 0.2); // crosses 5000 m
+        const report = {
+          patched: 2,
+          total: CABLE_TOTAL,
+          uplinks: UPLINK_COUNT,
+          items: [
+            { uplink: false, color: 'blue', status: 'patched' },
+            { uplink: true, color: 'orange', status: 'patched' },
+            { uplink: false, color: 'red', status: 'missed' },
+            { uplink: true, color: 'orange', status: 'missed' },
+          ],
+        };
+        expect(state.cables.final).toBe(true);
+        expect(events).toContainEqual({ type: 'uplinkDown', points: -UPLINK_PENALTY });
+        expect(events).toContainEqual({ type: 'cableReport', report });
+        expect(state.zoneChange?.summary).toEqual({ kind: 'cables', report });
+        expect(zoneResults(state).cables).toEqual(report);
+      });
+
+      it('the cheat mode jumping past Operations finishes it silently', () => {
+        const state = createGame(6);
+        toggleCheat(state);
+        jumpToZone(state, 5);
+        expect(state.cables.final).toBe(true);
+        expect(state.events.some((e) => e.type === 'cableReport')).toBe(false);
+      });
+    });
+
+    describe('UPS', () => {
+      it('is held, up to MAX_UPS; another one gives points instead', () => {
+        const state = inOperations();
+        const p = state.player;
+        for (let i = 1; i <= MAX_UPS; i++) {
+          state.powerUps.push({ id: 900 + i, kind: 'ups', x: p.x, y: p.y });
+          update(state, createInput(), DT);
+          expect(state.ups).toBe(i);
+          expect(state.events).toContainEqual({ type: 'ups', x: p.x + 12, y: p.y });
+          state.events = [];
+        }
+        state.powerUps.push({ id: 999, kind: 'ups', x: p.x, y: p.y });
+        update(state, createInput(), DT);
+        expect(state.ups).toBe(MAX_UPS);
+        expect(state.bonus).toBe(HEART_BONUS);
+        expect(state.events.some((e) => e.type === 'heartBonus')).toBe(true);
+      });
+
+      it('bridges the next hit: spikes cost no heart, the UPS is used up, the player bounces and blinks; the next hit costs a heart', () => {
+        const state = inOperations();
+        state.ups = 1;
+        const spikes = addPlatform(state, 100, state.player.y - 100, 'spiked');
+        dropOnto(state, spikes);
+        const events = collect(state, createInput(), 0.1);
+        expect(state.lives).toBe(MAX_LIVES);
+        expect(state.ups).toBe(0);
+        expect(state.player.vy).toBeLessThan(0);
+        expect(state.invulnerable).toBeGreaterThan(1.5);
+        expect(events.filter((e) => e.type === 'upsSave')).toEqual([expect.objectContaining({ type: 'upsSave', cause: 'spikes' })]);
+        expect(events.some((e) => e.type === 'hurt')).toBe(false);
+
+        state.invulnerable = 0;
+        dropOnto(state, spikes);
+        run(state, createInput(), 0.1);
+        expect(state.lives).toBe(MAX_LIVES - 1);
+      });
+
+      it('bridges an imp too, and stays with the player beyond Operations', () => {
+        const state = createGame(3);
+        state.ups = 1;
+        toggleCheat(state);
+        jumpToZone(state, 6);
+        toggleCheat(state);
+        expect(state.ups).toBe(1);
+        const p = state.player;
+        state.monsters = [newMonster(state, 'wobbler', p.x, p.y)];
+        state.invulnerable = 0;
+        const events = collect(state, createInput(), DT);
+        expect(state.lives).toBe(MAX_LIVES);
+        expect(state.ups).toBe(0);
+        expect(events.some((e) => e.type === 'upsSave' && e.cause === 'monster')).toBe(true);
+      });
+    });
+
+    describe('cable trampoline', () => {
+      function onTrampoline() {
+        const state = inOperations();
+        const trampoline = addPlatform(state, 100, state.player.y - 100, 'trampoline', 104);
+        trampoline.cable = { color: 'green', twang: -Infinity };
+        dropOnto(state, trampoline);
+        return { state, trampoline };
+      }
+
+      /** How high the player rises from leaving the platform with velocity vy up to the top of the jump. */
+      function rise(state: GameState): number {
+        const startY = state.player.y;
+        let top = startY;
+        for (let i = 0; i < 120 && state.player.vy < 0; i++) {
+          update(state, createInput(), DT);
+          top = Math.min(top, state.player.y);
+        }
+        return startY - top;
+      }
+
+      it('carries; a jump off it goes about one and a half times as high, and it swings', () => {
+        const { state, trampoline } = onTrampoline();
+        run(state, createInput(), 0.2);
+        expect(state.player.standingOn).toBe(trampoline.id);
+        expect(trampoline.cable!.twang).toBeGreaterThan(0); // the landing made it give
+        const input = createInput();
+        input.jump = true;
+        const events = collect(state, input, DT);
+        expect(state.player.vy).toBeCloseTo(-TRAMPOLINE_VELOCITY + GRAVITY * DT, 0);
+        expect(events.some((e) => e.type === 'trampoline')).toBe(true);
+        expect(events.some((e) => e.type === 'jump')).toBe(false);
+        const high = rise(state);
+        const normal = JUMP_VELOCITY ** 2 / (2 * GRAVITY);
+        expect(high / normal).toBeGreaterThan(1.4);
+        expect(high / normal).toBeLessThan(1.7);
+      });
+
+      it('landing with jump held bounces off it just as high', () => {
+        const { state } = onTrampoline();
+        const input = createInput();
+        input.jump = true;
+        let vy = 0;
+        for (let i = 0; i < 20 && vy >= 0; i++) {
+          update(state, input, DT);
+          vy = state.player.vy;
+        }
+        expect(vy).toBeLessThan(-JUMP_VELOCITY - 100);
+      });
+    });
+
+    it('has more brown platforms to repair than the other zones, but no more spikes', () => {
+      const count = (zone: number) => {
+        let brown = 0;
+        let spikes = 0;
+        for (let seed = 1; seed <= 40; seed++) {
+          const state = createGame(seed);
+          state.platforms = [];
+          const fromY = state.startY - zone * 10000;
+          fillRange(state, fromY, fromY - 10000);
+          brown += state.platforms.filter((p) => p.kind === 'breaking').length;
+          spikes += state.platforms.filter((p) => p.kind === 'spiked').length;
+        }
+        return { brown, spikes };
+      };
+      const operations = count(4);
+      const vertrieb = count(5); // the same decoys and spikes, with the default chance
+      expect(operations.brown).toBeGreaterThan(2 * vertrieb.brown);
+      expect(operations.spikes).toBeLessThan(1.4 * vertrieb.spikes);
+    });
+
+    describe('RAID platform', () => {
+      function raidAt(state: GameState, x = 100) {
+        const raid = addPlatform(state, x, state.player.y - 100, 'raid', RAID_DISKS * RAID_DISK);
+        raid.raid = { left: x, from: 0, to: RAID_DISKS, critical: false, failed: [] };
+        return raid;
+      }
+
+      it('every landing fails the disk farthest away; the last one carries, but drops when jumped off', () => {
+        const state = inOperations();
+        const raid = raidAt(state);
+        // Landing on the left: the right disk fails.
+        dropOnto(state, raid, raid.x + 10);
+        let events = collect(state, createInput(), 0.2);
+        expect(state.player.standingOn).toBe(raid.id);
+        expect([raid.raid!.from, raid.raid!.to, raid.x, raid.width]).toEqual([0, 2, 100, 2 * RAID_DISK]);
+        expect(events.filter((e) => e.type === 'diskFail')).toHaveLength(1);
+        // Landing on the right of what is left: the left disk fails.
+        dropOnto(state, raid, raid.x + raid.width - 10);
+        collect(state, createInput(), 0.2);
+        expect([raid.raid!.from, raid.raid!.to, raid.x, raid.width]).toEqual([1, 2, 100 + RAID_DISK, RAID_DISK]);
+        expect(raid.raid!.failed.map((f) => f.disk)).toEqual([2, 0]);
+        // The last one: it carries, critical.
+        dropOnto(state, raid);
+        events = collect(state, createInput(), 0.2);
+        expect(state.player.standingOn).toBe(raid.id);
+        expect(raid.raid!.critical).toBe(true);
+        expect(raid.broken).toBe(false);
+        expect(events.some((e) => e.type === 'diskFail')).toBe(false);
+        // Jumped off, it drops.
+        const input = createInput();
+        input.jump = true;
+        events = collect(state, input, DT);
+        expect(raid.broken).toBe(true);
+        expect(events.some((e) => e.type === 'diskFail')).toBe(true);
+      });
+
+      it('with the toolbox a landing rebuilds a degraded one: all disks back, +25; a whole one loses none', () => {
+        const state = inOperations();
+        state.toolbox = 10;
+        const raid = raidAt(state);
+        Object.assign(raid.raid!, { from: 1, to: 2, critical: true });
+        raid.x = 100 + RAID_DISK;
+        raid.width = RAID_DISK;
+        dropOnto(state, raid);
+        const events = collect(state, createInput(), 0.2);
+        expect([raid.raid!.from, raid.raid!.to, raid.raid!.critical, raid.x, raid.width]).toEqual([0, RAID_DISKS, false, 100, RAID_DISKS * RAID_DISK]);
+        expect(state.bonus).toBe(REPAIR_BONUS);
+        expect(events.filter((e) => e.type === 'rebuild')).toHaveLength(1);
+        dropOnto(state, raid);
+        collect(state, createInput(), 0.2);
+        expect([raid.raid!.from, raid.raid!.to]).toEqual([0, RAID_DISKS]);
+        expect(state.bonus).toBe(REPAIR_BONUS);
+      });
+    });
+  });
+
   describe('power-ups at fixed places', () => {
-    it('phones three times and the stars in the hotline, laptops twice and the tickets in Professional Service, milestones ten times and team mates twice in Projektmanagement, Claude Code twice and the commits in Development, toolboxes twice in Operations: one in each part', () => {
+    it('phones three times and the stars in the hotline, laptops twice and the tickets in Professional Service, milestones ten times and team mates twice in Projektmanagement, Claude Code twice and the commits in Development, toolboxes and UPS twice and the patch cables in Operations: one in each part', () => {
       // Kind, zone, count, and where its parts start and end (px above the zone's bottom): stars,
       // tickets and the project plan up to 850 m of the zone.
       const fixed = [
@@ -2656,6 +2987,9 @@ describe('engine', () => {
         ['agent', 3, 2, 0, 10000],
         ['tag', 3, TAG_COUNT, ZONE_EDGE, 8500],
         ['commit', 3, COMMIT_COUNT, ZONE_EDGE, 8500],
+        ['ups', 4, 2, 0, 10000],
+        ['uplink', 4, UPLINK_COUNT, ZONE_EDGE, 8500],
+        ['cable', 4, CABLE_COUNT, ZONE_EDGE, 8500],
       ] as const;
       const firsts = new Set<number>();
       for (let seed = 1; seed <= 30; seed++) {
@@ -2692,13 +3026,14 @@ describe('engine', () => {
       expect(fixedHeights(5, 'points')).toEqual([]);
     });
 
-    it('one that comes late does not swallow the next: every star, ticket, milestone, commit and release tag comes, over many seeds', () => {
+    it('one that comes late does not swallow the next: every star, ticket, milestone, commit, release tag, patch cable and uplink comes, over many seeds', () => {
       for (let seed = 100; seed < 300; seed++) {
         const state = blankWorld(seed);
-        fillRange(state, state.startY, state.startY - 40000);
+        fillRange(state, state.startY, state.startY - 50000);
         const count = (kind: string) => state.powerUps.filter((p) => p.kind === kind).length;
         expect([count('star'), count('ticket'), count('prio')], `seed ${seed}`).toEqual([STAR_COUNT, TICKET_COUNT, PRIO_COUNT]);
         expect([count('commit'), count('tag'), count('agent')], `seed ${seed}`).toEqual([COMMIT_COUNT, TAG_COUNT, 2]);
+        expect([count('cable'), count('uplink'), count('ups'), count('toolbox')], `seed ${seed}`).toEqual([CABLE_COUNT, UPLINK_COUNT, 2, 2]);
         const milestones = state.powerUps.filter((p) => p.kind === 'milestone').sort((a, b) => b.y - a.y);
         expect(milestones.map((p) => p.milestone), `seed ${seed}`).toEqual(Array.from({ length: MILESTONE_COUNT }, (_, i) => i + 1));
       }

@@ -5,6 +5,7 @@ import {
   agentPlays,
   BUDDY_DURATION,
   BUDDY_WARNING,
+  CABLE_TOTAL,
   COMMIT_TOTAL,
   heightOf,
   JETPACK_DURATION,
@@ -18,13 +19,16 @@ import {
   TOOLBOX_WARNING,
   WORLD_WIDTH,
   mergedCommits,
+  patchedCables,
   type GameState,
 } from './engine';
-import { GIT_COLORS, PALETTE } from './palette';
+import { GIT_COLORS, PALETTE, PATCH_COLORS } from './palette';
 import {
+  cableLegend,
   commitLegend,
   COMMITS_MERGED,
   fixedLabel,
+  formatCables,
   formatCommits,
   formatCount,
   formatMilestones,
@@ -34,14 +38,22 @@ import {
   hiScore,
   MILESTONES_REACHED,
   nextTarget,
+  PANEL_COLUMNS,
+  patchPanel,
+  PORTS_PATCHED,
   PROJECT_DONE,
   projectDone,
   projectProgress,
   RELEASE_SHIPPED,
   releaseShipped,
+  REPORT_PANEL,
   roundSatisfaction,
+  SLA_MET,
+  slaMet,
   tagVersion,
   TICKET_PARTS,
+  UPLINK_COLUMNS,
+  UPLINK_LABEL,
 } from './scoreboard';
 import type { SpriteName, Sprites } from './sprites';
 import {
@@ -52,6 +64,7 @@ import {
   ZONE_CHANGE_DIM,
   ZONE_CHANGE_SKIP_GRACE,
   zoneChangeTimeline,
+  type CableReport,
   type CommitReport,
   type MilestoneReport,
   type TicketReport,
@@ -89,15 +102,25 @@ const TIMER_ICON = 12;
 const POWER_UP_ICON = 24;
 const HEART_SPACING = 28;
 const FLASH_SECONDS = 0.3;
+/**
+ * A UPS bridged a hit: a power cut. The lights go out, flicker back for a moment, go out again and come
+ * back slowly, OUTAGE_SECONDS in all. Two dark phases: fewer than three flashes in a second.
+ */
+export const OUTAGE_SECONDS = 0.9;
+const OUTAGE_DARK = 0.85;
+/** Ends of the phases: dark, flickering back, dark again; then the lights come back. */
+const OUTAGE_PHASES = { cut: 0.1, flicker: 0.18, dark: 0.42 };
 const BURST_SECONDS = 0.6;
 /** The best-height marker appears once the player is this far below it, e.g. after a parachute fall. */
 const BEST_MARKER_DISTANCE = 300;
 const RATING_STARS = 5;
 /**
- * An escalated priority ticket: the points deducted drop out of the score tab in red, and the tab
- * flashes red and shakes (GameScreen.tsx) this long.
+ * Points deducted (an escalated priority ticket, a hotfix, an uplink down) drop out of the score tab in
+ * red with what it was, and the tab flashes red and shakes (GameScreen.tsx) this long.
  */
 const PENALTY_SECONDS = 1.2;
+/** What the points deducted were for, before them: "ESKALIERT -100", "HOTFIX -100", "UPLINK DOWN -100". */
+const PENALTY_LABELS = { escalation: 'ESKALIERT', hotfix: 'HOTFIX', uplinkDown: 'UPLINK DOWN' } as const;
 export const SCORE_ALARM_SECONDS = 0.6;
 const SCORE_SHAKE = 4;
 /** The ticket report: its bar fills (and the number counts up) over this time, after a short moment. */
@@ -112,6 +135,11 @@ const MILESTONE_DIAMOND = 5;
  */
 const GIT_GRAPH = { y: 304, lane: 16, step: 11, ring: 4 };
 const MERGE_COLORS = ['red', 'violet', 'green'] as const;
+/**
+ * The patch panel PP-07 of the cable report: its top on the screen, the ears with the screws left and
+ * right, the strip with its label at the top, the distance of two ports and two rows, a port's size.
+ */
+const PATCH_PANEL = { y: 266, ear: 16, top: 14, step: 18, row: 30, port: 14, portHeight: 10, gap: 14 };
 /**
  * The "Rückruf" phone the player holds: at the top left beside the speaker, the only free corner (the
  * score tab and NEXT fill the middle, the hearts and their lines the right).
@@ -152,7 +180,7 @@ interface Popup {
 interface Penalty {
   points: number;
   age: number;
-  label?: string;
+  label: string;
 }
 
 /** Deductions this close together show as one, e.g. two priority tickets leaving the screen at once. */
@@ -163,7 +191,7 @@ export interface Hud {
   top: readonly number[];
   /** "+50" rising from defeated monsters, in world coordinates. */
   popups: Popup[];
-  /** "-100" dropping out of the score tab after an escalated priority ticket. */
+  /** "ESKALIERT -100" dropping out of the score tab after points were deducted. */
   penalties: Penalty[];
   /** Seconds left of the red, shaking score tab after points were deducted. */
   alarm: number;
@@ -175,6 +203,8 @@ export interface Hud {
   nextBlink: number;
   /** Red flash after losing a heart. */
   flash: number;
+  /** Seconds left of the power cut after a UPS bridged a hit (`outageDarkness`). */
+  outage: number;
   /** Pieces of the heart that just burst, in screen coordinates. */
   particles: Particle[];
   /** Sound switched off (key M): shown as a crossed-out speaker. */
@@ -193,7 +223,7 @@ export interface Hud {
 }
 
 export function createHud(top: readonly number[], seed: string, name: string): Hud {
-  return { top, popups: [], penalties: [], alarm: 0, pulse: 0, nextRank: undefined, nextBlink: 0, flash: 0, particles: [], muted: false, paused: false, banner: null, seed, name, retract: null, time: 0 };
+  return { top, popups: [], penalties: [], alarm: 0, pulse: 0, nextRank: undefined, nextBlink: 0, flash: 0, outage: 0, particles: [], muted: false, paused: false, banner: null, seed, name, retract: null, time: 0 };
 }
 
 /**
@@ -214,6 +244,7 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
   hud.penalties = hud.penalties.filter((p) => p.age < PENALTY_SECONDS);
   hud.alarm = Math.max(0, hud.alarm - dt);
   hud.flash = Math.max(0, hud.flash - dt);
+  hud.outage = Math.max(0, hud.outage - dt);
   for (const particle of hud.particles) {
     particle.age += dt;
     particle.vy += 600 * dt;
@@ -266,6 +297,25 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
         hud.popups.push({ text: `+${event.points}`, x: event.x, y: event.y, age: 0 });
         hud.pulse = PULSE_SECONDS;
         break;
+      case 'cable':
+        hud.popups.push({ text: `+${event.points}`, sub: event.port, x: event.x, y: event.y, age: 0 });
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'uplink':
+        hud.popups.push({ text: `+${event.points}`, sub: 'LINK UP', x: event.x, y: event.y, age: 0 });
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'rebuild':
+        hud.popups.push(label(`REBUILD +${event.points}`, event.x, event.y));
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'ups':
+        hud.popups.push(label('USV GELADEN', event.x, event.y));
+        break;
+      case 'upsSave':
+        hud.popups.push(label('STROMAUSFALL ÜBERBRÜCKT', event.x, event.y));
+        hud.outage = OUTAGE_SECONDS;
+        break;
       case 'commit':
         hud.popups.push({ text: `+${event.points}`, sub: event.hash, x: event.x, y: event.y, age: 0 });
         hud.pulse = PULSE_SECONDS;
@@ -295,8 +345,9 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
         hud.popups.push(label('TSCHÜSS!', event.x, event.y));
         break;
       case 'escalation':
-      case 'hotfix': {
-        const why = event.type === 'hotfix' ? 'HOTFIX' : undefined;
+      case 'hotfix':
+      case 'uplinkDown': {
+        const why = PENALTY_LABELS[event.type];
         const last = hud.penalties.at(-1);
         if (last && last.age < PENALTY_MERGE_SECONDS && last.label === why) {
           last.points += event.points;
@@ -339,6 +390,36 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
 function label(text: string, x: number, y: number): Popup {
   const half = (text.length * 16) / 2 + 4;
   return { text, x: Math.min(WORLD_WIDTH - half, Math.max(half, x)), y, age: 0 };
+}
+
+/** How dark the screen is `elapsed` seconds into a power cut (0: not at all). */
+export function outageDarkness(elapsed: number): number {
+  const { cut, flicker, dark } = OUTAGE_PHASES;
+  if (elapsed < 0 || elapsed >= OUTAGE_SECONDS) {
+    return 0;
+  }
+  if (elapsed < cut || (elapsed >= flicker && elapsed < dark)) {
+    return OUTAGE_DARK;
+  }
+  if (elapsed < flicker) {
+    return 0.2; // the lights flicker back, not quite
+  }
+  return 0.55 * (1 - (elapsed - dark) / (OUTAGE_SECONDS - dark)) ** 2;
+}
+
+/**
+ * The power cut after a UPS bridged a hit: the playfield goes dark and flickers (`outageDarkness`). In
+ * screen coordinates, over the world but under the popups and the HUD, which run on the UPS.
+ */
+export function drawOutage(ctx: CanvasRenderingContext2D, hud: Hud) {
+  const darkness = outageDarkness(OUTAGE_SECONDS - hud.outage);
+  if (hud.outage === 0 || darkness === 0) {
+    return;
+  }
+  ctx.globalAlpha = darkness;
+  ctx.fillStyle = PALETTE.black;
+  ctx.fillRect(0, 0, 400, 600);
+  ctx.globalAlpha = 1;
 }
 
 /** Popups live in the world; call with the camera transform applied. */
@@ -402,6 +483,9 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
   for (let i = 0; i < state.callbacks; i++) {
     drawCallback(ctx, hud, sprites, scale, i);
   }
+  for (let i = 0; i < state.ups; i++) {
+    drawUps(ctx, hud, sprites, scale, i);
+  }
   drawMeter(ctx, state);
   drawSpeaker(ctx, hud.muted);
   if (state.cheat) {
@@ -416,6 +500,8 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
     drawCount(ctx, 'milestone', `${state.milestones.reached}/${MILESTONE_COUNT}`, sprites, scale);
   } else if (state.phase === 'playing' && state.zone === 3 && !state.commits.final) {
     drawCount(ctx, 'commit-blue', `${mergedCommits(state)}/${COMMIT_TOTAL}`, sprites, scale);
+  } else if (state.phase === 'playing' && state.zone === 4 && !state.cables.final) {
+    drawCount(ctx, 'cable-blue', `${patchedCables(state)}/${CABLE_TOTAL}`, sprites, scale);
   }
   // Below the NEXT line, which reaches x = 320: a long seed at y = 50 would run into it.
   text(ctx, `SEED ${hud.seed}`, 392, 78, 8, PALETTE.white, 'right');
@@ -459,9 +545,32 @@ function drawCallback(ctx: CanvasRenderingContext2D, hud: Hud, sprites: Sprites,
 }
 
 /**
+ * A UPS the player holds (`index`: the first or the second): a battery in a row under the "Rückruf"
+ * phones (beside them the score tab could cover it); a glint runs over it now and then.
+ */
+function drawUps(ctx: CanvasRenderingContext2D, hud: Hud, sprites: Sprites, scale: number, index: number) {
+  const { x, size, spacing } = CALLBACK_ICON;
+  const left = x + index * spacing;
+  const y = CALLBACK_ICON.y + spacing;
+  ctx.save();
+  ctx.translate(left, y);
+  ctx.scale(size / POWER_UP_ICON, size / POWER_UP_ICON);
+  sprites.draw(ctx, 'ups', 0, 0, scale * (size / POWER_UP_ICON));
+  ctx.restore();
+  // Every two seconds a glint runs over it: it is charged and ready.
+  const glint = ((hud.time + index * 0.3) % 2) / 0.4;
+  if (glint < 1) {
+    ctx.globalAlpha = 0.5 * Math.sin(glint * Math.PI);
+    ctx.fillStyle = PALETTE.white;
+    ctx.fillRect(left + 3 + glint * (size - 8), y + 7, 3, size - 13);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/**
  * The zone change (zoneChange.ts): the screen dims; after the hotline its customer satisfaction, after
  * Professional Service its ticket report, after Projektmanagement its milestones, after Development its
- * commits; then the terminal opens, the command is typed and the window closes again over the start of
+ * commits, after Operations its patch cables; then the terminal opens, the command is typed and the window closes again over the start of
  * the zone.
  */
 function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneChange, sprites: Sprites, scale: number) {
@@ -487,8 +596,10 @@ function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneCha
       drawTicketReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
     } else if (summary.kind === 'milestones') {
       drawMilestoneReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
-    } else {
+    } else if (summary.kind === 'commits') {
       drawCommitReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
+    } else {
+      drawCableReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
     }
   }
   ctx.globalAlpha = 1;
@@ -680,13 +791,12 @@ function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
   });
 }
 
-/** Deducted points drop out of the score tab in red and fade, over the HI and NEXT lines; "HOTFIX -100" says why. */
+/** Deducted points drop out of the score tab in red and fade, over the HI and NEXT lines, with why: "HOTFIX -100". */
 function drawPenalties(ctx: CanvasRenderingContext2D, hud: Hud) {
   for (const penalty of hud.penalties) {
     const t = penalty.age / PENALTY_SECONDS;
     ctx.globalAlpha = Math.min(1, 3 * (1 - t));
-    const value = penalty.label ? `${penalty.label} ${penalty.points}` : String(penalty.points);
-    text(ctx, value, 200, 30 + 30 * Math.sqrt(t), 16, PALETTE.red, 'center');
+    text(ctx, `${penalty.label} ${penalty.points}`, 200, 30 + 30 * Math.sqrt(t), 16, PALETTE.red, 'center');
   }
   ctx.globalAlpha = 1;
 }
@@ -896,6 +1006,164 @@ function drawGitGraph(ctx: CanvasRenderingContext2D, report: CommitReport, fill:
     }
   }
   ctx.restore();
+}
+
+/**
+ * The patch cables after Operations: "27 / 30" counts up, "PORTS GEPATCHT" below, and the patch panel
+ * PP-07 in the style of the background, whose ports fill in the order the cables lay: a patched copper
+ * port with its plug in its colour and a green LED, an uplink port with its orange fibre plug glowing, an
+ * open one empty with a red LED. With every uplink up, once the panel is full, "SLA ERFÜLLT!" comes in
+ * below it in gold. `time` in seconds since the report appeared.
+ */
+function drawCableReport(ctx: CanvasRenderingContext2D, report: CableReport, zoneName: string, time: number) {
+  const center = 200;
+  const fill = clamp01((time - REPORT_DELAY) / REPORT_FILL);
+  text(ctx, zoneName, center, 136, 16, PALETTE.white, 'center');
+  text(ctx, 'GESCHAFFT!', center, 158, 16, PALETTE.white, 'center');
+  const shown = Math.floor(fill * report.total);
+  const patched = report.items.slice(0, shown).filter((item) => item.status === 'patched').length;
+  text(ctx, formatCables({ ...report, patched: fill === 1 ? report.patched : patched }), center, 196, 32, PALETTE.white, 'center');
+  text(ctx, PORTS_PATCHED, center, 238, 16, PALETTE.yellow, 'center');
+  const bottom = drawPatchPanel(ctx, report, shown);
+  text(ctx, cableLegend(report), center, bottom + 10, 8, PALETTE.white, 'center');
+  if (slaMet(report) && fill === 1) {
+    // The panel is full: comes in big and settles, like a stamp.
+    const size = 1 + 0.6 * Math.max(0, 1 - (time - REPORT_DELAY - REPORT_FILL) / 0.25);
+    ctx.save();
+    ctx.translate(center, bottom + 40);
+    ctx.scale(size, size);
+    text(ctx, SLA_MET, 0, -8, 16, PALETTE.gold, 'center');
+    ctx.restore();
+  }
+}
+
+/**
+ * The patch panel PP-07 of the cable report (`patchPanel`), centred on the screen: the copper ports on
+ * the left, the block of uplink ports on the right, a seam between them. The ports of the first `shown`
+ * cables in the order they lay are filled in; once all are, the ports nothing was ever placed for show
+ * red too. Returns the y of its bottom edge.
+ */
+function drawPatchPanel(ctx: CanvasRenderingContext2D, report: CableReport, shown: number): number {
+  const { y, ear, top, step, row, port, gap } = PATCH_PANEL;
+  const ports = patchPanel(report);
+  const rows = Math.max(...ports.map((p) => p.row)) + 1;
+  const copperWidth = PANEL_COLUMNS * step;
+  const width = ear + copperWidth + gap + UPLINK_COLUMNS * step + ear;
+  const height = top + rows * row;
+  const left = 200 - width / 2;
+  const uplinkLeft = left + ear + copperWidth + gap;
+  ctx.fillStyle = PALETTE.rackPanel;
+  ctx.strokeStyle = PALETTE.greyDark;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(left, y, width, height, 3);
+  ctx.fill();
+  ctx.stroke();
+  // The ears with their screws, as the panels of the rack behind.
+  for (const x of [left + ear / 2, left + width - ear / 2]) {
+    for (const screwY of [y + 12, y + height - 12]) {
+      ctx.fillStyle = PALETTE.grey;
+      ctx.beginPath();
+      ctx.arc(x, screwY, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = PALETTE.greyDark;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x - 2, screwY);
+      ctx.lineTo(x + 2, screwY);
+      ctx.stroke();
+    }
+  }
+  // The seam between the copper ports and the uplink module.
+  ctx.strokeStyle = PALETTE.black;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(uplinkLeft - gap / 2, y + 3);
+  ctx.lineTo(uplinkLeft - gap / 2, y + height - 3);
+  ctx.stroke();
+  text(ctx, REPORT_PANEL, left + ear + 2, y + 3, 8, PALETTE.white);
+  text(ctx, UPLINK_LABEL, uplinkLeft + (UPLINK_COLUMNS * step) / 2, y + 3, 8, PALETTE.orange, 'center');
+  for (const p of ports) {
+    const x = (p.uplink ? uplinkLeft : left + ear) + p.column * step + (step - port) / 2;
+    const portY = y + top + p.row * row + 6;
+    const item = p.order < shown || shown >= report.total ? p.item : undefined;
+    const patched = item?.status === 'patched';
+    if (p.uplink) {
+      drawUplinkPort(ctx, x, portY, patched);
+    } else {
+      drawCopperPort(ctx, x, portY, patched ? (PATCH_COLORS[item.color] ?? PALETTE.blue) : null);
+    }
+    // The LED above it, over an uplink's glow: dark until it is filled in, then green or red.
+    ctx.fillStyle = item === undefined ? PALETTE.greyDark : patched ? PALETTE.neon : PALETTE.red;
+    ctx.beginPath();
+    ctx.arc(x + port / 2, portY - 4, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return y + height;
+}
+
+/** A copper port of the report's patch panel at x, y: a dark hole with a light rim; with a cable (`color`) its plug and the cable hanging down. */
+function drawCopperPort(ctx: CanvasRenderingContext2D, x: number, y: number, color: string | null) {
+  const { port, portHeight } = PATCH_PANEL;
+  ctx.fillStyle = PALETTE.black;
+  ctx.fillRect(x, y, port, portHeight);
+  ctx.strokeStyle = PALETTE.grey;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x, y, port, portHeight);
+  if (color === null) {
+    return;
+  }
+  ctx.fillStyle = color;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.beginPath();
+  ctx.roundRect(x + 2, y + 1, port - 4, portHeight - 1, 1);
+  ctx.fill();
+  ctx.stroke();
+  drawHangingCable(ctx, x + port / 2, y + portHeight, color, 2.5);
+}
+
+/**
+ * An uplink port of the report's patch panel at x, y: an LC duplex adapter, teal, with its two openings;
+ * patched, the two cream plugs sit in them, the port glows orange and the orange fibre hangs down.
+ */
+function drawUplinkPort(ctx: CanvasRenderingContext2D, x: number, y: number, patched: boolean) {
+  const { port, portHeight } = PATCH_PANEL;
+  if (patched) {
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = PALETTE.orange;
+    ctx.beginPath();
+    ctx.arc(x + port / 2, y + portHeight / 2, port * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = PALETTE.teal;
+  ctx.strokeStyle = PALETTE.black;
+  ctx.lineWidth = 1;
+  ctx.fillRect(x, y, port, portHeight);
+  ctx.strokeRect(x, y, port, portHeight);
+  for (const hole of [x + 2, x + port / 2 + 1]) {
+    ctx.fillStyle = patched ? PALETTE.paper : PALETTE.black;
+    ctx.fillRect(hole, y + 2, port / 2 - 3, portHeight - 4);
+  }
+  if (patched) {
+    drawHangingCable(ctx, x + port / 2, y + portHeight, PALETTE.orange, 3.5);
+  }
+}
+
+/** A patch cable hanging down out of a port, from (x, y), in its colour with a dark outline. */
+function drawHangingCable(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, lineWidth: number) {
+  ctx.lineCap = 'round';
+  for (const [stroke, strokeWidth] of [
+    [PALETTE.ink, lineWidth + 1.5],
+    [color, lineWidth],
+  ] as const) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x, y + 8, x + 4, y + 8, x + 5, y + 12);
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = strokeWidth;
+    ctx.stroke();
+  }
 }
 
 /** A small label like a release tag of the git graph, with its middle at x and its top at `top`. */

@@ -15,11 +15,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { submitScore, type Highscore, type SubmitResult } from '../api';
 import { sound } from '../audio/sound';
 import { TICKET_TOTAL, type ZoneResults } from '../game/engine';
-import { GIT_COLORS, PALETTE } from '../game/palette';
+import { GIT_COLORS, PALETTE, PATCH_COLORS } from '../game/palette';
 import {
+  cableLegend,
   commitLegend,
   COMMITS_MERGED,
   fixedLabel,
+  formatCables,
   formatCommits,
   formatCount,
   formatMilestones,
@@ -27,16 +29,24 @@ import {
   formatScore,
   gitGraph,
   MILESTONES_REACHED,
+  PANEL_COLUMNS,
+  patchPanel,
   placeFor,
+  PORTS_PATCHED,
   PROJECT_DONE,
   projectDone,
   projectProgress,
   RELEASE_SHIPPED,
   releaseShipped,
+  REPORT_PANEL,
   roundSatisfaction,
+  SLA_MET,
+  slaMet,
   TICKET_PARTS,
+  UPLINK_COLUMNS,
+  UPLINK_LABEL,
 } from '../game/scoreboard';
-import type { CommitReport, MilestoneReport, TicketReport } from '../game/zoneChange';
+import type { CableReport, CommitReport, MilestoneReport, TicketReport } from '../game/zoneChange';
 import { KeyLegend, type KeyLegendEntry } from './Controls';
 import { blink } from './theme';
 import { Title } from './Title';
@@ -54,7 +64,8 @@ interface Props {
   /**
    * What the zones' collectibles brought (so far, if the round ended in that zone): the customer
    * satisfaction of the hotline, the tickets of Professional Service, the milestones of
-   * Projektmanagement, the commits of Development; each null if the player passed none of them.
+   * Projektmanagement, the commits of Development, the patch cables of Operations; each null if the
+   * player passed none of them.
    */
   zones: ZoneResults;
   /** The top 10 before this round, for "NEUER HIGHSCORE – PLATZ 3!". */
@@ -77,7 +88,7 @@ type SaveState = { kind: 'saving' } | { kind: 'saved'; result: SubmitResult } | 
  * dies starts again.
  */
 export function GameOverScreen({ name, score, cheated, seed, zones, highscores, onSaved, onReplay, onReplaySeed, onChangePlayer, onHighscores }: Props) {
-  const { satisfaction, stars, tickets, milestones, commits } = zones;
+  const { satisfaction, stars, tickets, milestones, commits, cables } = zones;
   const [state, setState] = useState<SaveState>({ kind: 'saving' });
   const place = cheated
     ? null
@@ -164,6 +175,7 @@ export function GameOverScreen({ name, score, cheated, seed, zones, highscores, 
             {tickets !== null && <TicketSummary report={tickets} />}
             {milestones !== null && <MilestoneSummary report={milestones} />}
             {commits !== null && <CommitSummary report={commits} />}
+            {cables !== null && <CableSummary report={cables} />}
             <Typography variant="body2" color="text.secondary">
               SEED {seed}
             </Typography>
@@ -377,6 +389,84 @@ function CommitSummary({ report }: { report: CommitReport }) {
       {releaseShipped(report) && (
         <Typography variant="body2" sx={{ color: PALETTE.gold, animation: `${stamp} 0.25s ease-out 0.3s both`, ...STILL }}>
           {RELEASE_SHIPPED}
+        </Typography>
+      )}
+    </Stack>
+  );
+}
+
+/** The patch panel of the cables: distance of two ports and two rows, a port's size, the ears, the seam before the uplinks (SVG units). */
+const PANEL = { step: 12, row: 20, port: 9, portHeight: 7, ear: 10, top: 10, gap: 8 };
+
+/** A patch cable hanging down out of a port at (x, y). */
+const hangingCable = (x: number, y: number) => `M ${x} ${y} C ${x} ${y + 5} ${x + 3} ${y + 5} ${x + 3.5} ${y + 8}`;
+
+/**
+ * The patch cables of Operations, as at the end of the zone: how many of all were patched, and the patch
+ * panel PP-07: on the left the copper ports, a patched one with its plug in the cable's colour and a
+ * green LED, an open one empty with a red LED; on the right the uplink ports, LC duplex adapters, a
+ * patched one glowing orange with its fibre. With every uplink up "SLA ERFÜLLT!" comes in below in gold.
+ */
+function CableSummary({ report }: { report: CableReport }) {
+  const { step, row, port, portHeight, ear, top, gap } = PANEL;
+  const ports = patchPanel(report);
+  const rows = Math.max(...ports.map((p) => p.row)) + 1;
+  const uplinkLeft = ear + PANEL_COLUMNS * step + gap;
+  const width = uplinkLeft + UPLINK_COLUMNS * step + ear;
+  const height = top + rows * row;
+  return (
+    <Stack spacing={0.5} sx={{ alignItems: 'center', width: '100%', maxWidth: 300 }}>
+      <Typography variant="body2">
+        {formatCables(report)} {PORTS_PATCHED}
+      </Typography>
+      <Box component="svg" role="img" aria-label={cableLegend(report)} viewBox={`0 0 ${width} ${height}`} sx={{ width: '100%', height: 'auto', display: 'block' }}>
+        <rect x={0.5} y={0.5} width={width - 1} height={height - 1} rx={2} fill={PALETTE.rackPanel} stroke={PALETTE.greyDark} />
+        <line x1={uplinkLeft - gap / 2} y1={2} x2={uplinkLeft - gap / 2} y2={height - 2} stroke={PALETTE.black} strokeWidth={1.2} />
+        <text x={ear} y={7} fontSize={5} fill={PALETTE.white} fontFamily="inherit">
+          {REPORT_PANEL}
+        </text>
+        <text x={uplinkLeft + (UPLINK_COLUMNS * step) / 2} y={7} fontSize={5} fill={PALETTE.orange} fontFamily="inherit" textAnchor="middle">
+          {UPLINK_LABEL}
+        </text>
+        {ports.map((p, i) => {
+          const x = (p.uplink ? uplinkLeft : ear) + p.column * step + (step - port) / 2;
+          const y = top + p.row * row + 4;
+          const patched = p.item?.status === 'patched';
+          const led = <circle cx={x + port / 2} cy={y - 2.5} r={1.2} fill={patched ? PALETTE.neon : PALETTE.red} />;
+          if (p.uplink) {
+            return (
+              <g key={i}>
+                {patched && <circle cx={x + port / 2} cy={y + portHeight / 2} r={port * 0.65} fill={PALETTE.orange} opacity={0.35} />}
+                <rect x={x} y={y} width={port} height={portHeight} fill={PALETTE.teal} stroke={PALETTE.black} strokeWidth={0.6} />
+                {[x + 1.2, x + port / 2 + 0.6].map((hole) => (
+                  <rect key={hole} x={hole} y={y + 1.2} width={port / 2 - 1.8} height={portHeight - 2.4} fill={patched ? PALETTE.paper : PALETTE.black} />
+                ))}
+                {patched && <path d={hangingCable(x + port / 2, y + portHeight)} fill="none" stroke={PALETTE.orange} strokeWidth={2.2} strokeLinecap="round" />}
+                {led}
+              </g>
+            );
+          }
+          const color = PATCH_COLORS[p.item?.color ?? ''] ?? PALETTE.blue;
+          return (
+            <g key={i}>
+              {led}
+              <rect x={x} y={y} width={port} height={portHeight} fill={PALETTE.black} stroke={PALETTE.grey} strokeWidth={0.7} />
+              {patched && (
+                <>
+                  <rect x={x + 1.5} y={y + 1} width={port - 3} height={portHeight - 1} rx={0.8} fill={color} stroke={PALETTE.ink} strokeWidth={0.6} />
+                  <path d={hangingCable(x + port / 2, y + portHeight)} fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+                </>
+              )}
+            </g>
+          );
+        })}
+      </Box>
+      <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+        {cableLegend(report)}
+      </Typography>
+      {slaMet(report) && (
+        <Typography variant="body2" sx={{ color: PALETTE.gold, animation: `${stamp} 0.25s ease-out 0.3s both`, ...STILL }}>
+          {SLA_MET}
         </Typography>
       )}
     </Stack>

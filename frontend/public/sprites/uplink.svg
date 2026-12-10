@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Glasfaser-Uplink (Operations): ein LC-Duplex-Stecker nach oben, zwei Steckerkörper mit Duplex-Klammer,
+       aus den Keramik-Ferrulen leuchtet Licht; orange Knickschutze und das orange Duplex-Kabel, das herunterhängt
+       (Orange wie Multimode-Glasfaser, keine der Kupferfarben). Schein in Orange. -->
+  <circle cx="12" cy="12" r="11.5" fill="#f39c12" opacity="0.3"/>
+  <path d="M12 15.5 C12 20 15 22.5 20 21.5" fill="none" stroke="#3b3a2f" stroke-width="5.2" stroke-linecap="round"/>
+  <path d="M12 15.5 C12 20 15 22.5 20 21.5" fill="none" stroke="#f39c12" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M12 16 C12 20 15 22.2 19.6 21.4" fill="none" stroke="#b9650f" stroke-width="0.7" stroke-linecap="round"/>
+  <path d="M7.4 11.5 H11.4 L10.8 16.5 H8 Z" fill="#f39c12" stroke="#3b3a2f" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M12.6 11.5 H16.6 L16 16.5 H13.2 Z" fill="#f39c12" stroke="#3b3a2f" stroke-width="1.2" stroke-linejoin="round"/>
+  <rect x="7" y="4.6" width="4.8" height="7.4" rx="0.7" fill="#f8f4e6" stroke="#3b3a2f" stroke-width="1.2"/>
+  <rect x="12.2" y="4.6" width="4.8" height="7.4" rx="0.7" fill="#f8f4e6" stroke="#3b3a2f" stroke-width="1.2"/>
+  <rect x="6.4" y="8.4" width="11.2" height="2.2" rx="0.5" fill="#2a9d8f" stroke="#3b3a2f" stroke-width="0.9"/>
+  <path d="M8.2 6.2 H10.6 M13.4 6.2 H15.8" stroke="#9d9e9e" stroke-width="0.8" stroke-linecap="round"/>
+  <circle cx="9.4" cy="2.6" r="2.4" fill="#ffd6a5" opacity="0.85"/>
+  <circle cx="14.6" cy="2.6" r="2.4" fill="#ffd6a5" opacity="0.85"/>
+  <rect x="8.6" y="2.4" width="1.6" height="2.4" fill="#ffffff" stroke="#3b3a2f" stroke-width="0.7"/>
+  <rect x="13.8" y="2.4" width="1.6" height="2.4" fill="#ffffff" stroke="#3b3a2f" stroke-width="0.7"/>
+  <circle cx="9.4" cy="2.2" r="0.9" fill="#ffffff"/>
+  <circle cx="14.6" cy="2.2" r="0.9" fill="#ffffff"/>
+</svg>
