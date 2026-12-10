@@ -506,7 +506,7 @@ Zonenwechsel gibt es einen deutlichen Sprung.
 | # | Name | Höhe | Hintergrund (Ziel, später) | Neue Plattformen | Monster (Aussehen · Verhalten) | Musik |
 |---|---|---|---|---|---|---|
 | 1 | Hotline | 0–1000 m | Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife (fertig, siehe „Grafik“) | normal, bewegt, brechend, Feder, **„Bitte warten“-Wolke** (4.5) | **Telefon-Imp** (schwingt einen klingelnden Hörer) · wackelt auf der Stelle (wie der heutige Blob), ab 150 m, selten | Pub-Rock in d-Moll, 16 Takte: Strophe (d – C – B – A, gesungene Phrase, Antwort als Gitarrenlauf) – gezupfte Licks – Strophe höher – Bridge (B – C – d – A); gedämpfte Achtel, wandernder Bass. 148 BPM, als einzige Zone schneller als die folgenden (2–4), weil das treibende Tempo zum Stil gehört |
-| 2 | Professional Service | 1000–2000 m | Unterwegs zum Kunden: Autobahn, Bahnhof, Kundenbüro, mit Parallaxe | **verschwindend** (trägt nur einmal) | Telefon-Imp, **Flieger-Imp** (reitet einen Papierflieger mit Änderungswunsch) · fliegt quer durchs Bild | Reisetempo, 130 BPM |
+| 2 | Professional Service | 1000–2000 m | Metallplatten zwischen gelb-schwarzen Warnstreifen, Kritzeleien (Zahnrad, Bug, Drucker) und Sprechblasen aus dem Ticketsystem: „Störung #1023“, „In Bearbeitung …“, „Ersatzteil bestellt“ (fertig, `professional-service.png`) | **verschwindend** (trägt nur einmal), **Förderband** (zieht zur Seite, 4.7) | Telefon-Imp, **Flieger-Imp** (reitet einen Papierflieger mit Änderungswunsch) · fliegt quer durchs Bild | Reisetempo, 130 BPM |
 | 3 | Projektmanagement | 2000–3000 m | Whiteboards, Gantt-Diagramme, Kanban-Wand | **zerbröselnd** (bricht 1 s nach Landung), **vertikal bewegt** | Flieger-Imp, **Deadline-Imp** (hält eine tickende Uhr hoch) · folgt dem Spieler langsam, 2 Treffer | Treibend, Moll, 140 BPM |
 | 4 | Development | 3000–4000 m | Dunkler Editor, scrollender Code, blinkender Terminal-Cursor | **kurze** Plattformen (48 px), schneller bewegt | Deadline-Imp, **Bug-Imp** (Käferflügel und Fühler) · wirft Exceptions nach unten | Synth, 145 BPM |
 | 5 | Operations | 4000–5000 m | Rechenzentrum: Serverracks, blinkende LEDs, Kabelstränge | Mix aller Typen, **Stachelplattform** (−1 Herz bei Landung) | Alle vier Verhalten als Operations-Imps, z. B. **Pager-Imp** statt Telefon-Imp | Pulsierend, 150 BPM |
@@ -523,7 +523,7 @@ fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
 | # | Zone | Platzhalterfarbe | Gedanke dahinter |
 |---|---|---|---|
 | 1 | Hotline | `#bfe6f6` Himmelblau | Grundton des Hotline-Bilds, das darüber liegt |
-| 2 | Professional Service | `#a8d8ea` Hellblau | Himmel auf dem Weg zum Kunden |
+| 2 | Professional Service | `#454951` Schiefergrau | Grundton der Metallplatten im Bild, das darüber liegt |
 | 3 | Projektmanagement | `#ffd6a5` Apricot | Post-it-Wand |
 | 4 | Development | `#1e1e2e` Fast-Schwarz | Dunkler Editor |
 | 5 | Operations | `#34495e` Schiefergrau | Serverraum |
@@ -542,9 +542,21 @@ fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
 
 Zonenwechsel:
 
-- Hintergrund blendet über ca. 20 m weich über (Farben interpolieren), kein harter Schnitt.
 - An der Zonengrenze pausiert das Spiel kurz für die **Terminal-Animation** (4.6); nach der Hotline zeigt
-  sie zuerst die Kundenzufriedenheit (5.5). Danach geht es am Start der neuen Zone weiter.
+  sie zuerst die Kundenzufriedenheit (5.5), nach Professional Service die Ticket-Bilanz (5.7). Danach geht
+  es am Start der neuen Zone weiter.
+- **Der Hintergrund der neuen Zone erscheint erst nach dem Terminal:** Bis sich das Fenster schließt, bleibt
+  der alte stehen, auch wenn die Grenze schon im Bild ist. Während es sich schließt (0,35 s, der Spieler
+  steht dann schon am Start der neuen Zone), blenden Farbe und Bild über. Beim Spielen zeigt der
+  Hintergrund immer die erreichte Zone (`state.zone`) und bleibt auch, wenn man nach einem Sturz wieder
+  unter die Grenze fällt (`background.ts`). Nur im Intro ziehen die Zonen mit der Höhe vorbei und blenden
+  dabei über 20 m über.
+- **Ränder ohne Fundstücke und Imps:** In den untersten und obersten 50 m jeder Zone (`ZONE_EDGE`, also
+  950–1050 m, 1950–2050 m, …, und die ersten 50 m der Runde) entsteht kein Power-up und kein Imp, auch
+  nicht teilweise (ein Flieger samt seinem Auf und Ab). So wartet am Start einer Zone nichts direkt neben
+  dem Spieler, und was zu einer Zone gehört (Sterne der Hotline, Tickets) liegt mit Abstand vor der Grenze
+  und lässt sich noch in der Zone einsammeln, bevor der Zonenwechsel die Bilanz zieht. Plattformen und
+  Köder entstehen dort wie überall, die Kette bleibt lückenlos.
 - Erst dann: Banner in der Bildmitte für 2 s, dazu eine kurze Fanfare. Das Banner ist zweizeilig: `ZONE 2`, darunter
   `PROFESSIONAL SERVICE`. Einzeilig wäre der längste Name in der kleinsten Schriftgröße breiter als das
   Spielfeld (29 Zeichen × 16 = 464 Weltpixel bei 400 Weltpixel Breite).
@@ -561,7 +573,7 @@ Heute rechnet `difficulty()` eine Zahl von 0 bis 1 aus der Höhe. Künftig liefe
 | Anteil bewegte Plattformen | 10 % | 15 % | 20 % | 30 % | 35 % | 40 % | 45 % | 50 % | 60 % |
 | Tempo bewegte Plattformen (px/s) | 90 | 110 | 130 | 150 | 170 | 180 | 190 | 200 | 230 |
 | Feder-Chance | 6 % | 5 % | 5 % | 4 % | 4 % | 3 % | 3 % | 3 % | 3 % |
-| Anteil Spezialplattformen | – | 15 % | 20 % | 25 % | 25 % | 30 % | 30 % | 30 % | 35 % |
+| Anteil Spezialplattformen | – | 20 % | 20 % | 25 % | 25 % | 30 % | 30 % | 30 % | 35 % |
 | Monster-Chance pro Plattform | 4 % | 6 % | 8 % | 11 % | 13 % | 15 % | 17 % | 19 % | 22 % |
 | Anteil Stachelplattformen an den Ködern | – | – | – | – | 30 % | 40 % | 50 % | 55 % | 60 % |
 
@@ -686,7 +698,10 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
 
 1. **Abdunkeln** (0,3 s): Das Bild wird zu 60 % dunkel, die Musik blendet aus.
 2. **Nur nach der Hotline: Kundenzufriedenheit** (3 s): `HOTLINE GESCHAFFT!`, darunter groß die Bewertung
-   (`4,3/5`), `KUNDENZUFRIEDENHEIT` und fünf Sterne, Sound „Bewertung“ (siehe 5.5).
+   (`4,3/5`), `KUNDENZUFRIEDENHEIT` und fünf Sterne, Sound „Bewertung“ (siehe 5.5). **Nur nach
+   Professional Service: Ticket-Bilanz** (3,5 s): `PROFESSIONAL SERVICE` / `GESCHAFFT!`, die Zahl der
+   behobenen Störungen zählt groß hoch, darunter `STÖRUNGEN BEHOBEN!` und der Ampelbalken (siehe 5.7), Sound
+   „Bericht“. Ohne ein Sammelstück, an dem man vorbeigekommen ist, entfällt die Stufe.
 3. **Terminal öffnet sich** (0,35 s): ein dunkles Fenster mit Titelleiste (drei Punkte, Titel
    `<name>@jump:~`) wächst aus der Bildmitte.
 4. **Tippen:** nach dem Prompt `<name>@jump:~>` erscheint Zeichen für Zeichen `jump <zone>`, z. B.
@@ -695,20 +710,42 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
    `terminalKey`), die Abstände schwanken leicht wie beim echten Tippen. Prompt grün und blau, Befehl weiß,
    Blockcursor, zu lange Zeilen brechen um.
 5. **Enter** (eigener, schwererer Klick), der Cursor springt in die nächste Zeile.
-6. **Fenster schließt sich** (0,35 s), das Bild wird wieder hell. In diesem Moment steht der Spieler am
+6. **Fenster schließt sich** (0,35 s), das Bild wird wieder hell, und erst jetzt blendet der Hintergrund auf
+   die neue Zone über (4.1). In diesem Moment steht der Spieler am
    **Start der Zone**: auf einer normalen Plattform genau auf der Zonengrenze (1000 m, 2000 m, …), 60 px
    über dem unteren Bildrand wie beim Rundenstart, 1 s unverwundbar. Die Plattform sucht sich einen freien
    Platz (nichts direkt daneben, keine Stacheln darüber). Die Kette läuft ohne Lücke über die Grenze, ihre
    nächste Stufe ist also erreichbar. Mit Raketenrucksack fliegt er von dort weiter, ebenso im Cheat-Modus.
 7. Danach Zonenbanner, Fanfare und Musik der neuen Zone (Ereignis `zoneEnter`).
 
-Ohne Bewertung dauert die Pause etwa 3–4 s, nach der Hotline etwa 6–7 s. **Leertaste** oder **Enter**
+Ohne Bilanz dauert die Pause etwa 3–4 s, nach der Hotline und nach Professional Service etwa 6–7 s. **Leertaste** oder **Enter**
 überspringen sie (erst nach 0,5 s, damit ein Sprung an der Grenze nicht aus Versehen überspringt) und gehen
 direkt zum Schließen des Fensters; übersprungene Tasten klicken nicht.
 
 **Tests:** Pause bei jeder neuen Zone, die Welt steht still; ein Klick pro Zeichen und ein Enter; danach
 steht der Spieler bei genau `zone · 1000 m` auf einer freien Plattform, von der die Kette erreichbar ist;
 Überspringen erst nach der Wartezeit.
+
+### 4.7 Förderband (Professional Service)
+
+Eine Plattform nur für Professional Service: ein Förderband im Look der Warnstreifen aus dem Hintergrund.
+
+- **Typ:** `PlatformKind` bekommt `'conveyor'`, `Platform` das Feld `belt` (px/s, + nach rechts, − nach
+  links, sonst 0). Die Richtung kommt pro Band aus dem Seed.
+- **Wirkung:** Das Band selbst bleibt stehen, es zieht den Spieler, der darauf **steht**, mit
+  `CONVEYOR_SPEED = 120 px/s` zur Seite (wie eine bewegte Plattform ihn mitnimmt). Mit `CONVEYOR_WIDTH =
+  90 px` ist es länger als eine normale Plattform (68 px), damit Zeit zum Reagieren bleibt. Am Ende fällt er
+  herunter, wenn er nicht vorher abspringt. Dagegen anlaufen geht (320 px/s). Wer mit gedrückter
+  Sprungtaste gleich weiterspringt, merkt davon nichts.
+- **Erzeugung:** eine Sonderplattform der Kette (`specials: ['vanishing', 'conveyor']`, der Anteil der
+  Sonderplattformen in Zone 2 steigt dafür von 15 % auf 20 %), also Teil des Wegs nach oben, und darf
+  allein stehen, weil es immer trägt. Etwa 4–16 pro Zone (im Schnitt 10), ebenso viele verschwindende.
+- **Darstellung:** schwarzes Band zwischen zwei grauen Rollen, darunter gelb-schwarze Warnstreifen
+  (`platform-conveyor.svg`, 90 × 14). Weiße Pfeile mit Schaft (11 px lang, alle 22 px) zeigen die Richtung
+  und laufen genau so schnell, wie das Band den Spieler mitnimmt, ob jemand darauf steht oder nicht. Dicht
+  gesetzte kleine Pfeile (alle 9 px) wirkten bei gleichem Tempo hektisch und schneller als die Figur.
+- **Tests:** Es trägt den stehenden Spieler in seine Richtung, bis er am Ende herunterfällt; dagegen laufen
+  geht. Nur in Professional Service, 90 px lang, beide Richtungen kommen vor, die Kette bleibt kletterbar.
 
 ## 5. Power-ups
 
@@ -719,14 +756,14 @@ durch Berührung. Es gibt zwei Arten:
 
 | Art | Wirkung | Power-ups |
 |---|---|---|
-| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 2), Stern (5.5, nur Hotline) |
-| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen | Raketenrucksack (5.4); später weitere (siehe Abschnitt 9) |
+| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 2), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service) |
+| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service); später weitere (siehe Abschnitt 9) |
 | Auf Vorrat | Wirkt beim nächsten passenden Ereignis, bis dahin als Symbol im HUD | Rückruf-Telefon (5.6) |
 
 Datenmodell:
 
 ```ts
-export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket';
 
 export interface PowerUp {
   id: number;
@@ -735,6 +772,10 @@ export interface PowerUp {
   y: number;
   /** Motiv aus der Zone, in der das Power-up entstanden ist (nur 'points'). */
   skin?: string;
+  /** Vom Raketenrucksack angezogen: fliegt zur Figur (5.4). */
+  pulled?: boolean;
+  /** Fernwartung: Sekunden seit dem VPN-Tunnel zum Ticket (5.10). */
+  tunnel?: number;
 }
 ```
 
@@ -742,17 +783,30 @@ Erzeugt werden Power-ups in `generatePlatforms`, eingesammelt in einer neuen Fun
 `collectPowerUps(state)`. Jeder neue Typ braucht nur einen Eintrag in einer Tabelle (Größe, Spawn-Chance,
 Mindestabstand, Wirkung, Ereignis für den Sound), keine Änderung an der Spielschleife. Pro Kettenplattform
 entsteht höchstens ein Power-up. Die Prüfung läuft in der Reihenfolge Raketenrucksack, Herz,
-Rückruf-Telefon, Punkte, Stern, damit das seltene Power-up nicht vom häufigen verdrängt wird.
+Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, damit das seltene Power-up nicht vom häufigen verdrängt wird.
 
-Übersicht (Startwerte):
+**Feste Plätze:** Rückruf-Telefon, Remote-Laptop und Werkzeugkoffer kommen nicht per Zufall, sondern
+garantiert in fester Zahl (`FIXED_SPAWNS`: Telefon dreimal in der Hotline, Laptop zweimal in Professional
+Service, Koffer zweimal in Operations). Die Zone wird dafür in so viele gleich große Teile geteilt; in jedem
+wird es ab einer Höhe aus dem Seed fällig (`fixedHeights`, mit eigenem Zufallsstrom) und liegt dann auf der
+nächsten Kettenplattform, die ein Power-up tragen kann. Bis zum Ende seines Teils bleiben dafür 150 m Luft,
+und die 50 m an den Zonengrenzen bleiben frei. Gleicher Seed, gleiche Plätze; auch der Weg zurück nach
+einem Sturz erzeugt keine zweiten (es zählt, wo das letzte lag). In Tests über 30 Seeds und beim echten
+Klettern über 8 Seeds kamen immer alle.
+
+Übersicht (Startwerte). In den 50 m unter und über jeder Zonengrenze entsteht keins (4.1):
 
 | Power-up | Wirkung | Chance pro Kettenplattform | Mindestabstand | Ab Höhe |
 |---|---|---|---|---|
 | Herz | +1 Herz, bei vollen Leben +100 Punkte | 0,5–3 % (siehe 5.2) | 80 m | 0 m |
-| Punkte | +200 Punkte | 2 % | 30 m | 1000 m (ab Zone 2) |
+| Punkte | +200 Punkte | 2 % | 30 m | 2000 m (ab Zone 3) |
 | Raketenrucksack | 3 s Flug nach oben | 0,4 % | 500 m | 300 m |
-| Rückruf-Telefon | Extra-Leben für einen Sturz (5.6); hat man schon eins: +100 Punkte | 2 %, 0 %, solange man eins hat | 200 m | 100 m, nur bis 1000 m |
+| Rückruf-Telefon | Extra-Leben für einen Sturz (5.6); man trägt höchstens zwei, jedes weitere: +100 Punkte | fest dreimal, ab einer Höhe aus dem Seed | 150 m | 0 m, nur bis 1000 m |
 | Stern | +50 Punkte, ein zufriedener Kunde (5.5) | 20 % | 20 m | 0 m, nur bis 1000 m |
+| Werkzeugkoffer | 20 s lang werden brechende Plattformen bei der Landung repariert (+25) (5.9) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 4000 m, nur bis 5000 m |
+| Remote-Laptop | 15 s Fernwartung: VPN-Tunnel lösen die Tickets im Bild (5.10) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 1000 m, nur bis 2000 m |
+| Prio-Ticket | +150 Punkte, eine behobene Störung; verpasst −100 (5.8) | 12 % | 60 m | 1000 m, nur bis 2000 m |
+| Ticket | +50 Punkte, eine behobene Störung (5.7) | 50 % | 10 m | 1000 m, nur bis 2000 m |
 
 ### 5.2 Herz
 
@@ -778,8 +832,9 @@ Rückruf-Telefon, Punkte, Stern, damit das seltene Power-up nicht vom häufigen 
   allen Zonen gleich und steht als Startwert im Eintrag `points` der Power-up-Tabelle.
 - Spawn: 2 % pro Kettenplattform, mindestens 30 m Abstand zum letzten Punkte-Power-up. Es ist damit das
   häufigste Power-up und belohnt Spieler, die nicht nur stur nach oben springen.
-- **Erst ab Zone 2.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
-  Stelle steht dort das Rückruf-Telefon (5.6).
+- **Erst ab Zone 3.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
+  Stelle steht dort das Rückruf-Telefon (5.6). In Professional Service auch nicht (keinen Kreis mit der
+  „2“): Dort sammelt man Tickets (5.7, 5.8), und der Remote-Laptop (5.10) ist das Fundstück der Zone.
 - **Jede Zone hat ein eigenes Motiv.** Es hängt wie beim Monster (4.3) an der Zone, in der das Power-up
   entsteht (`skin` aus `ZONES`). Die Wirkung ist überall gleich.
 - **Zunächst nur Platzhalter:** ein Kreis mit 24 Weltpixeln Durchmesser in der Platzhalterfarbe der Zone,
@@ -790,7 +845,7 @@ Rückruf-Telefon, Punkte, Stern, damit das seltene Power-up nicht vom häufigen 
   | # | Zone | Motiv (Ziel, später) | `skin` | Platzhalterfarbe |
   |---|---|---|---|---|
   | 1 | Hotline | – (stattdessen Rückruf-Telefon, 5.6) | – | – |
-  | 2 | Professional Service | Unterschriebenes Abnahmeprotokoll | `acceptance` | `#e76f51` Orange-Rot |
+  | 2 | Professional Service | – (stattdessen Tickets und Remote-Laptop, 5.7–5.10) | – | – |
   | 3 | Projektmanagement | Meilenstein-Fähnchen | `milestone` | `#6a4c93` Violett |
   | 4 | Development | Grüner Build (Haken im Terminal) | `green-build` | `#50fa7b` Neongrün |
   | 5 | Operations | Status-LED „99,9 % Uptime“ | `uptime` | `#f1c40f` Gelb |
@@ -801,7 +856,7 @@ Rückruf-Telefon, Punkte, Stern, damit das seltene Power-up nicht vom häufigen 
   Die Platzhalterfarben heben sich vom Platzhalter-Hintergrund der jeweiligen Zone (4.1) ab. Beim
   Festlegen der Palette („Name und Stil“) werden sie wie die Hintergrundfarben auf die nächste
   Palettenfarbe gesetzt.
-- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; die Hotline hat keine.
+- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline und Professional Service haben keine.
 
 ### 5.4 Raketenrucksack
 
@@ -813,7 +868,12 @@ Der Raketenrucksack schießt den Spieler ein gutes Stück nach oben. Er ist selt
   - ← → steuern wie gewohnt, Umlaufen am Rand bleibt.
   - Kein Springen, kein Schießen, keine Landung auf Plattformen.
   - Unverwundbar: Monster, Geschosse und Stacheln haben keine Wirkung, der Spieler fliegt hindurch.
-  - Herzen und Punkte werden im Vorbeiflug eingesammelt.
+  - **Magnet:** Alles, woran der Spieler vorbeifliegt, wird eingesammelt, über die ganze Breite: Ein
+    Power-up, das auf Höhe der Figur oder bis `MAGNET_LEAD = 120 px` über dem Kopf ist, wird angezogen
+    (`pulled`) und fliegt mit 2000 px/s zur Figur, schneller als der Flug, auch noch nach dem Abfallen des
+    Rucksacks. Was schon vor dem Start unter der Figur lag, bleibt liegen. So kostet der Raketenrucksack
+    keinen Stern und kein Ticket, und ein Prio-Ticket eskaliert nicht im Vorbeiflug. Beginnt unterwegs ein
+    Zonenwechsel, kommt das Angezogene vorher noch an.
   - Die Restzeit läuft als Balken unter den Herzen ab.
 - **Ende:** In der letzten 0,75 s stottert die Flamme (Warnung). Danach fällt der Rucksack ab, der Spieler
   bekommt `vy = -JUMP_VELOCITY` und 1 s Unverwundbarkeit, damit er sicher auf der Kette landen kann.
@@ -830,7 +890,9 @@ Der Raketenrucksack schießt den Spieler ein gutes Stück nach oben. Er ist selt
   Dreieck als Flamme.
 - **Tests:** Einsammeln startet den Flug, nach 3 s ist `jetpack === 0` und `vy === -JUMP_VELOCITY`. Während
   des Flugs kosten Monster, Geschosse und Stacheln kein Herz. Ein Spieler im Fallschirm-Flug findet keinen
-  Raketenrucksack im neu erzeugten Bereich. Die Erreichbarkeit der Kette ist nach dem Flug gegeben.
+  Raketenrucksack im neu erzeugten Bereich. Die Erreichbarkeit der Kette ist nach dem Flug gegeben. Der
+  Magnet sammelt über die ganze Breite ein, woran der Flug vorbeiführt, und nichts, was weiter als
+  `MAGNET_LEAD` über dem Kopf ist oder ohne Raketenrucksack.
 
 ### 5.5 Stern: Kundenzufriedenheit (Hotline)
 
@@ -863,13 +925,15 @@ sieht man die Kundenzufriedenheit, z. B. „4,8/5“.
 Das Power-up der Hotline, an Stelle des Punkte-Power-ups dort (5.3): ein roter Telefonhörer
 (`callback.svg`), der ab und zu klingelt (wackelt). Wer damit herunterfällt, wird „zurückgerufen“.
 
-- **Nur in der Hotline:** Es entsteht nur über Kettenplattformen unter 1000 m, ab 100 m, etwa eins pro
-  Hotline. Wer es hat, behält es auch in den Zonen darüber, bis zum nächsten Sturz.
-- **Einsammeln:** Der Spieler hat es dann auf Vorrat, höchstens eins. Das Symbol steht oben links neben
-  dem Lautsprecher und klingelt ab und zu. Sound: zweimal Klingeln. Ein zweites gibt +100 Punkte wie ein
-  Herz bei vollen Leben; neue entstehen aber gar nicht erst, solange man eins hat.
-- **Wirkung:** Fällt der Spieler unten aus dem Bild, kostet das **kein Herz** und es öffnet sich kein
-  Fallschirm. Stattdessen:
+- **Nur in der Hotline, fest dreimal:** einmal in jedem Drittel der Hotline, ab einer Höhe aus dem Seed
+  (feste Plätze, 5.1), nicht in den 50 m an den Grenzen. Wer welche hat, behält sie auch in den Zonen
+  darüber, bis zu den nächsten Stürzen.
+- **Einsammeln:** Der Spieler hat es dann auf Vorrat, **höchstens zwei** (`MAX_CALLBACKS`, Zähler
+  `callbacks`). Jedes steht als Symbol oben links neben dem Lautsprecher und klingelt ab und zu (die zwei
+  nicht im Gleichtakt). Sound: zweimal Klingeln. Jedes weitere gibt nur +100 Punkte wie ein Herz bei vollen
+  Leben. Wer alle drei einsammelt, ohne zu stürzen, bekommt für das dritte also Punkte.
+- **Wirkung:** Fällt der Spieler unten aus dem Bild, kostet das **kein Herz**, sondern ein Telefon, und es
+  öffnet sich kein Fallschirm. Stattdessen:
   1. Eine Plattform (die Rettungsplattform, 140 px) erscheint 90 px über dem unteren Bildrand, unter dem
      Spieler, wenn dort Platz ist (nichts direkt daneben, keine Stacheln darüber), sonst am nächsten
      freien Platz.
@@ -884,10 +948,117 @@ Das Power-up der Hotline, an Stelle des Punkte-Power-ups dort (5.3): ein roter T
   wird nicht zurückgerufen.
 - **Sound:** Klingeln, dann ein aufsteigendes Gleiten beim Hochziehen; bei der Landung „Tapp“ und das
   Klicken eines aufgelegten Hörers.
-- **Tests:** Einsammeln, zweites gibt Punkte; nur in der Hotline, Abstände und Höhen beim Erzeugen, keins
-  solange man eins hat; in der Hotline keine Punkte-Power-ups;
+- **Tests:** Einsammeln bis zwei, jedes weitere gibt Punkte; mit zweien kostet ein Sturz eins; fest dreimal,
+  eins pro Drittel der Hotline (feste Plätze); in der Hotline keine Punkte-Power-ups;
   Sturz ohne Herzverlust auf die Plattform am unteren Rand, Kamera unverändert; rettet das letzte Herz;
   nichts schadet beim Hochziehen; Plattform weicht Stacheln aus, die Kette ist von ihr aus erreichbar.
+
+### 5.7 Ticket: Störungen beheben (Professional Service)
+
+Das Sammel-Item von Professional Service, wie der Stern in der Hotline. Jedes eingesammelte Ticket gilt als
+abgearbeitet, am Ende der Zone steht z. B. „37 STÖRUNGEN BEHOBEN!“.
+
+- **Wirkung:** +50 Punkte (`TICKET_BONUS`) mit Score-Popup, und eine behobene Störung.
+- **Verpasst:** Ein Ticket, das unten aus dem Bild verschwindet, bleibt **offen**. Holt der Cheat-Modus es
+  zurück ins Bild, zählt es nicht mehr als offen.
+- **Spawn:** nur über Kettenplattformen zwischen 1000 m und 2000 m, 50 % pro Kettenplattform, mindestens
+  10 m Abstand, nicht in den 50 m an den Zonengrenzen (4.1). Das sind 15–32 pro Runde durch die Zone (im
+  Schnitt 24), mit den Prio-Tickets 21–37 (im Schnitt 29; gezählt über 100 Seeds): Wer auf einem guten Seed
+  alles erwischt, liest „37 STÖRUNGEN BEHOBEN!“.
+- **Ende von Professional Service:** Mit dem Zonenwechsel bei 2000 m (4.6) steht die Bilanz fest. Tickets,
+  die dann noch nicht eingesammelt sind, bleiben offen, Prio-Tickets eskalieren (mit Abzug). Ereignis
+  `ticketReport`, Sound „Bericht“ (Stempel und kurzer Jingle). Die Pause zeigt `PROFESSIONAL SERVICE`,
+  `GESCHAFFT!`, groß die Zahl der behobenen Störungen (zählt hoch), `STÖRUNGEN BEHOBEN!` (bei einer
+  `STÖRUNG BEHOBEN!`) und darunter einen Balken in **Ampelfarben**, der sich von links füllt: grün behoben,
+  gelb offen, rot eskaliert, jeweils anteilig, mit Legende (`42 BEHOBEN · 7 OFFEN · 2 ESKALIERT`). Danach
+  entstehen keine Tickets mehr, und eingesammelte zählen nur noch Punkte.
+- **HUD:** In Professional Service steht klein das Ticket-Symbol mit der Zahl der behobenen Störungen unter
+  den Herzen, an der Stelle der Sterne.
+- **Game Over:** Der Screen zeigt die Zahl der behobenen Störungen und denselben Balken. Endet die Runde in
+  Professional Service, ist es der Stand bis dahin.
+- **Darstellung:** weißes Ticket mit Einkerbungen an den Seiten, blauem Abriss mit Perforation und grauen
+  Textzeilen (`ticket.svg`).
+- **Tests:** Tickets nur zwischen 1000 m und 2000 m, mindestens 10 m auseinander. Einsammeln gibt +50 und
+  zählt. Unten aus dem Bild bleibt offen, vom Cheat-Modus zurückgeholt nicht mehr. Die Bilanz entsteht einmal
+  beim Zonenwechsel nach Professional Service, zählt Übriges als offen bzw. eskaliert und ändert sich danach
+  nicht mehr; nach der Hotline zeigt die Pause die Bewertung, nach Professional Service die Bilanz.
+
+### 5.8 Prio-Ticket (Professional Service)
+
+Ein seltenes, dringendes Ticket: ein rotes Ticket mit gelbem Warndreieck, das rot blinkt.
+
+- **Wirkung:** +150 Punkte (`PRIO_BONUS`) und eine behobene Störung, Sound „Prio“ (Stempel und heller Lauf).
+- **Verpasst:** Verschwindet es unten aus dem Bild, **eskaliert** es: −100 Punkte (`PRIO_PENALTY`) vom
+  `bonus`, Ereignis `escalation`, Sound „Eskalation“ (fallender Zweiton-Alarm). Der Score-Reiter wird kurz
+  rot und wackelt (0,6 s), aus ihm fällt rot `-100` über die gedimmten Zeilen `HI` und `NEXT`. Eskalieren
+  mehrere im selben Moment, steht dort die Summe (`-200`). Der Score sinkt nie unter 0. Holt der Cheat-Modus
+  das Ticket zurück, gibt es die Punkte zurück.
+- Fällt der Score durch den Abzug hinter einen Platz der Top 10 zurück, zeigt `NEXT` wieder diesen Platz;
+  das gilt nicht als Überholen (kein „Ding-Ding“).
+- **Spawn:** nur zwischen 1000 m und 2000 m (ohne die Ränder, 4.1), 12 % pro Kettenplattform, mindestens
+  60 m Abstand, also 1–8 pro Runde durch die Zone (im Schnitt 5). Es schwebt wie jedes Power-up über einer Kettenplattform, ist also immer
+  erreichbar.
+- **Darstellung:** wechselt dreimal pro Sekunde zwischen hell (`ticket-prio.svg`, rotes Glühen dahinter,
+  etwas größer) und dunkel (`ticket-prio-off.svg`) und zittert leicht wie ein Alarm.
+- **Tests:** +150 beim Einsammeln; unten aus dem Bild −100, eskaliert und genau ein `escalation`-Ereignis;
+  der Score bleibt ≥ 0; vom Cheat-Modus zurückgeholt gibt es die Punkte zurück.
+
+### 5.9 Werkzeugkoffer (Operations)
+
+Das Power-up mit Dauer von Operations: Mit dem Koffer repariert man, was sonst wegbricht.
+
+- **Wirkung:** `TOOLBOX_DURATION = 20 s` lang wird jede brechende (braune) Plattform, auf der der Spieler
+  landet, **repariert**: Sie wird zu `'repaired'`, trägt sofort und für den Rest der Runde, auch nach dem
+  Koffer, und bringt `REPAIR_BONUS = 25` Punkte (Score-Popup, Sound „Reparatur“). Danach brechen braune
+  Plattformen wieder. Ein zweiter Koffer füllt die Zeit wieder auf 20 s. Brechende Plattformen gibt es in
+  jeder Zone als Köder zwischen den Kettenstufen; repariert werden sie zur zusätzlichen Stufe.
+- **Spawn:** nur in Operations (4000–5000 m), und zwar **garantiert zweimal**: einmal in jeder Hälfte der
+  Zone, ab einer Höhe aus dem Seed (feste Plätze, 5.1: 4050–4350 m und 4500–4800 m). Auch der
+  Raketenrucksack sammelt ihn ein (5.4). Läuft er beim Zonenwechsel noch, gilt er in der
+  nächsten Zone weiter.
+- **Darstellung:** blauer Koffer mit Griff, gelbem Schloss und weißem Schraubenschlüssel (`toolbox.svg`).
+  Solange er läuft, trägt die Figur ihn klein vorn, brechende Plattformen haben einen pulsierenden gelben
+  Rahmen („reparierbar“), und unter den Herzen läuft ein blauer Balken mit Koffer-Symbol ab, in den letzten
+  `TOOLBOX_WARNING = 3 s` blinken Balken und Koffer. Reparierte Plattformen sind die braunen mit einem
+  verschraubten Blech über dem Riss (`platform-repaired.svg`).
+- **Sound:** Koffer auf (Klappern und Ratsche nach oben), Reparatur (zwei Ratschen-Klicks und ein „Kling“),
+  Koffer zu, wenn die Zeit um ist.
+- **Tests:** Einsammeln startet 20 s; eine brechende Plattform wird bei der Landung repariert (+25, trägt,
+  kein `break`), bleibt nach Ablauf repariert, und eine neue bricht wieder; ein zweiter Koffer füllt auf; nur
+  in Operations, genau zwei, einer pro Hälfte, ab der Höhe aus dem Seed.
+
+### 5.10 Remote-Laptop: Fernwartung (Professional Service)
+
+Das Power-up mit Dauer von Professional Service, das Gegenstück zum Werkzeugkoffer (5.9): Wer den Laptop
+einsammelt, arbeitet Tickets per **Fernwartung** ab.
+
+- **Wirkung:** `REMOTE_DURATION = 15 s` lang schießt der Laptop der Figur **VPN-Tunnel** zu den Tickets im
+  Bild, einen nach dem anderen, alle `TUNNEL_INTERVAL = 0,35 s` einen: zuerst Prio-Tickets (sie würden
+  eskalieren), sonst das unterste (es verlässt das Bild als nächstes). Ein Tunnel braucht
+  `TUNNEL_TIME = 0,25 s` bis zum Ticket; dann ist es **dort, wo es schwebt, gelöst**, als hätte man es
+  eingesammelt (+50 bzw. +150 mit Popup am Ticket, behobene Störung). Tickets über oder unter dem Bild,
+  vom Raketenrucksack angezogene und andere Power-ups bleiben unberührt. Tunnel, die unterwegs sind, kommen
+  auch nach Ablauf noch an. Ein zweiter Laptop füllt die Zeit wieder auf 15 s.
+- **Erst unter dem Score-Overlay:** Anvisiert wird ein Ticket erst, wenn es ganz unter dem Overlay am oberen
+  Rand ist (`HUD_COVER = 110 px`: Score-Tab, HI und NEXT, SEED, Zonen-Label über dem Höhenmesser). So sieht
+  man jedes Ticket, bevor es gelöst wird; die Engine kennt die Grenze als Zahl, ein Test prüft, dass das
+  Overlay (`OVERLAY_BOTTOM` in hud.ts, derzeit 106 px) nicht darüber hinausreicht.
+- **Spawn:** nur in Professional Service, **garantiert zweimal**, einmal in jeder Hälfte der Zone, ab einer
+  Höhe aus dem Seed (feste Plätze, 5.1). Auch der Raketenrucksack sammelt ihn ein (5.4).
+- **Darstellung:** Laptop mit türkisem Bildschirm, Mauszeiger und Funkwellen (`laptop.svg`). Solange die
+  Fernwartung läuft, hält die Figur ihn aufgeklappt vor sich, und unter den Herzen läuft ein türkiser Balken
+  mit Laptop-Symbol ab; in den letzten `REMOTE_WARNING = 3 s` blinken Balken und Laptop. Ein Tunnel ist eine
+  leuchtende türkise Röhre vom Laptop zum Ticket, die in 0,25 s hinwächst, mit weißen Datenpaketen, die zum
+  Ticket laufen; er liegt unter der Figur, damit der Laptop sichtbar bleibt. Beim Einsammeln steigt
+  „FERNWARTUNG“ als Popup auf (im Bild gehalten).
+- **Ereignisse:** `{ type: 'laptop', x, y }` beim Einsammeln, `{ type: 'tunnel' }` je Tunnel,
+  `{ type: 'remoteEnd' }` am Ende; das gelöste Ticket meldet sich wie eingesammelt (`ticket`/`prio`).
+  `PowerUp.tunnel` zählt die Sekunden seit dem Schuss.
+- **Sound:** Einsammeln: kurzer Modem-Handshake, dann ein „Verbunden“-Ping. Tunnel: aufsteigendes Zappen
+  und Datenrauschen. Ende: Verbindung bricht ab, zwei fallende Pieptöne.
+- **Tests:** Einsammeln startet 15 s, ein zweiter füllt auf; ein Tunnel nach dem anderen, Prio zuerst, das
+  Ticket wird an seiner Stelle gelöst (Punkte, behobene Störung), nichts über dem Bild und keine anderen
+  Power-ups; ein Ticket, das noch einen Pixel unter dem Overlay steckt, wartet; nach 15 s `remoteEnd` und keine Tunnel mehr.
 
 ## 6. Sound
 
@@ -926,6 +1097,16 @@ eigenen, kurzen 8-Bit-Retro-Effekt, dazu ein Chiptune-Loop pro Zone (Klangvorgab
 | Terminal: Enter | schwererer Doppelklick | |
 | Zonenwechsel: Weiter | Fanfare (1–2 s) | Mit dem Zonenbanner, danach die Musik der Zone |
 | Rückruf-Telefon eingesammelt | zweimal Klingeln | |
+| Ticket eingesammelt | kurzer Doppel-Blip „erledigt“ | Tiefer und trockener als die Punkte |
+| Prio-Ticket eingesammelt | Stempel und heller Lauf nach oben | |
+| Prio-Ticket eskaliert | fallender Zweiton-Alarm und tiefer Schlag | Dazu wird der Score-Reiter rot und wackelt |
+| Ticket-Bilanz | Stempel auf den Bericht, kurzer Jingle | In der Pause nach Professional Service |
+| Remote-Laptop eingesammelt | Modem-Handshake, „Verbunden“-Ping | |
+| VPN-Tunnel (Fernwartung) | aufsteigendes Zappen, Datenrauschen | je Tunnel |
+| Fernwartung läuft ab | zwei fallende Pieptöne | |
+| Werkzeugkoffer eingesammelt | Klappern, Ratsche nach oben | |
+| Plattform repariert | zwei Ratschen-Klicks und „Kling“ | |
+| Werkzeugkoffer läuft ab | Deckel fällt zu | |
 | Rückruf: Sturz | Klingeln, dann aufsteigendes Gleiten | Statt „Fallschirm auf“ |
 | Rückruf: Landung | „Tapp“ und Klick des aufgelegten Hörers | |
 | Tod / Game Over | absteigende Melodie | Musik bricht vorher ab |

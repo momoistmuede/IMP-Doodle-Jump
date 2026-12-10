@@ -24,16 +24,19 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
 5. Man hat **3 Herzen**. Ein Imp seitlich oder von unten kostet ein Herz (danach 2 s unverwundbar). Wer
    unten aus dem Bild fällt, verliert ein Herz und schwebt am **Fallschirm** auf eine Rettungsplattform
    30 m tiefer; die Punkte bleiben. Unterwegs liegen **Herzen** zum Einsammeln (bei vollen Herzen +100)
-   und ab 300 m selten ein **Raketenrucksack**: 3 s steil nach oben (etwa 270 m), lenkbar und unverwundbar.
-   Nur in der Hotline gibt es ab 100 m das **Rückruf-Telefon**, etwa eins pro Runde (roter Hörer, oben
-   links neben dem Lautsprecher, solange man es hat; es bleibt auch über die Hotline hinaus): Beim nächsten
-   Sturz kostet das kein Herz, ein Hörer kommt an seinem Spiralkabel herunter und die Schnur zieht die Figur
+   und ab 300 m selten ein **Raketenrucksack**: 3 s steil nach oben (etwa 270 m), lenkbar und unverwundbar;
+   alles, woran man dabei vorbeifliegt, wird zur Figur gezogen und eingesammelt.
+   Nur in der Hotline gibt es das **Rückruf-Telefon**, fest dreimal pro Runde, eins in jedem Drittel
+   (roter Hörer, oben links neben dem Lautsprecher, solange man es hat; es bleibt auch über die Hotline
+   hinaus). Man trägt höchstens zwei, jedes weitere gibt nur Punkte. Bei einem Sturz kostet das ein Telefon
+   statt eines Herzens: Ein Hörer kommt an seinem Spiralkabel herunter und die Schnur zieht die Figur
    zurück auf eine Plattform am unteren Bildrand.
 6. Mit dem letzten Herz ist **Game Over**. Der Score wird automatisch unter dem Namen gespeichert (es zählt
    nur das beste Ergebnis pro Name). **Leertaste** = nochmal mit derselben Figur, außerdem **Spieler
    wechseln** oder zurück zur **Bestenliste**. Darunter steht der Seed der Runde; **Gleicher Seed** spielt
    diese Map noch einmal (mit eingegebenem Seed macht das schon **Nochmal**). Wer an Sternen der Hotline
-   vorbeigekommen ist, sieht dort auch die **Kundenzufriedenheit**.
+   vorbeigekommen ist, sieht dort auch die **Kundenzufriedenheit**, wer bis Professional Service kam, die
+   behobenen **Störungen**.
 
 **Hotline:** Der Hintergrund ist ein Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife.
 Über manchen Plattformen schweben **Sterne**: Jeder eingesammelte Stern ist ein zufriedener Kunde und bringt
@@ -42,6 +45,26 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
 je eingesammeltem und 1 Stern je verpasstem (was dann noch übrig ist, zählt als verpasst). Ab 50 m gehören
 **„Bitte warten“-Wolken** zum Weg nach oben: Sie tragen 3 s, wackeln kurz und frieren dann für 2 s ein (grau,
 mit Ladekreis). Wer dann auf ihnen landet oder steht, fällt durch; wer darunter wartet, kommt hinauf.
+
+**Professional Service:** Der Hintergrund sind Metallplatten zwischen gelb-schwarzen Warnstreifen, mit
+Kritzeleien und Sprechblasen aus dem Ticketsystem. Über vielen Plattformen schweben **Tickets**: Jedes
+eingesammelte ist eine behobene Störung und bringt +50, oben rechts zählt das Ticket-Symbol mit. Seltener
+kommt ein **Prio-Ticket** (rot blinkend mit Warndreieck): eingesammelt +150, verpasst (unten aus dem Bild)
+eskaliert es, kostet −100, mit Alarmton, und der Score blinkt rot, wackelt und lässt `-100` fallen. Bei
+2000 m zeigt die Pause die **Ticket-Bilanz**: `37 STÖRUNGEN BEHOBEN!` und darunter einen Balken in
+Ampelfarben, grün behoben, gelb offen (verpasste Tickets), rot eskaliert (verpasste Prio-Tickets).
+Nur hier liegt fest zweimal der **Remote-Laptop**, einmal in jeder Hälfte der Zone: 15 s **Fernwartung**.
+Die Figur hält den Laptop vor sich und schießt VPN-Tunnel zu den Tickets im Bild, eins nach dem anderen,
+Prio-Tickets zuerst, aber erst, wenn sie unter dem Score-Overlay oben hervorgekommen sind; erreicht ein Tunnel sein Ticket, ist es dort gelöst und zählt als behoben. Die Restzeit
+läuft als türkiser Balken unter den Herzen ab. Ebenfalls nur hier liegen
+**Förderbänder** in der Kette, etwas länger als normale Plattformen: Wer darauf steht, wird nach links oder
+rechts mitgezogen (die Pfeile zeigen wohin und laufen im selben Tempo), bis er am Ende herunterfällt oder
+abspringt; dagegen anlaufen geht.
+
+**Operations:** Hier liegt zweimal der **Werkzeugkoffer** (blau), einmal in jeder Hälfte der Zone: 20 s lang
+wird jede braune, brechende Plattform, auf der man landet, repariert (+25) und trägt danach dauerhaft.
+Solange er läuft, sind die reparierbaren Plattformen gelb umrandet, die Figur trägt den Koffer, und unter
+den Herzen läuft seine Restzeit ab (in den letzten 3 s blinkend).
 
 **Seed:** Gleicher Seed, gleiche Map: dieselben Plattformen und Imps an denselben Stellen, auch nach einem
 Sturz. Nur die Fundstücke können abweichen, weil Herzen häufiger kommen, wenn welche fehlen. Runden mit
@@ -55,21 +78,26 @@ Noch einmal dreimal **Ü** schaltet ihn wieder aus. Eine Runde, in der der Cheat
 gespeichert**.
 
 Anzeige im Spiel: der Score groß in einem Reiter auf der oberen Rahmenkante, darunter `HI` (Platz 1) und `NEXT` (der nächste Platz der Top 10,
-den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
+den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
 (10 px = 1 m).
 
 Alle 1000 m beginnt eine neue **Zone**, benannt nach den Abteilungen: Hotline, Professional Service,
 Projektmanagement, Development, Operations, Vertrieb, Produktmanagement und – endlos – der Chefsessel. An
 jeder Zonengrenze pausiert das Spiel kurz: Ein **Terminal** öffnet sich und tippt mit Tastaturklicken
 `<name>@jump:~> jump professional-service` (bzw. die nächste Zone), danach geht es am Start der neuen Zone
-weiter, auf einer Plattform genau an der Grenze. **Leertaste**/**Enter** überspringt die Pause. Jede
-Zone hat eigene Musik und einen eigenen Hintergrund (bis auf die Hotline vorerst eine Platzhalterfarbe) und wird schwerer:
-größere Abstände, mehr bewegte Plattformen, mehr Imps. Ab Zone 2 bringen **Punkte-Fundstücke** +200
-(vorerst ein farbiger Kreis mit der Zonennummer); in der Hotline steht an ihrer Stelle das Rückruf-Telefon.
+weiter, auf einer Plattform genau an der Grenze. Den Hintergrund der neuen Zone sieht man erst danach: Er
+blendet über, während sich das Terminal schließt, und bleibt, auch wenn man wieder unter die Grenze fällt.
+In den letzten und ersten 50 m jeder Zone gibt es keine Fundstücke und keine Imps: Am Start einer Zone
+wartet nichts direkt neben einem, und Sterne oder Tickets lassen sich noch vor dem Zonenwechsel einsammeln. **Leertaste**/**Enter** überspringt die Pause. Jede
+Zone hat eigene Musik und einen eigenen Hintergrund (bis auf Hotline und Professional Service vorerst eine Platzhalterfarbe) und wird schwerer:
+größere Abstände, mehr bewegte Plattformen, mehr Imps. Ab Zone 3 bringen **Punkte-Fundstücke** +200
+(vorerst ein farbiger Kreis mit der Zonennummer); in der Hotline steht an ihrer Stelle das Rückruf-Telefon,
+in Professional Service sind es Tickets und der Remote-Laptop.
 
 Plattformen: grün = normal, blau = bewegt sich, braun = bricht weg (trägt nicht), Feder = Super-Sprung;
 in der Hotline weiße Wolke = „Bitte warten“ (friert immer wieder für 2 s ein, gehört aber zum Weg nach oben).
-Ab Professional Service: rosa gestrichelt = verschwindet nach einem Sprung; ab Projektmanagement: Stein =
+Ab Professional Service: rosa gestrichelt = verschwindet nach einem Sprung; nur in Professional Service:
+Förderband = zieht nach links oder rechts; ab Projektmanagement: Stein =
 zerbröselt 1 s nach der Landung, gelb = fährt auf und ab; ab Development: kurze, schnellere Plattformen;
 ab Operations: **Stacheln** – wer darauf landet, verliert ein Herz.
 Ab 150 m tauchen **Imps** auf, alle im T-Shirt mit IMP-Logo: abschießen oder von oben draufspringen.

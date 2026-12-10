@@ -20,7 +20,7 @@ export interface ZoneParams {
   movingShare: number;
   movingSpeed: number;
   springChance: number;
-  /** Share of special chain platforms (cloud, vanishing, crumbling, vertical, short). */
+  /** Share of special chain platforms (cloud, vanishing, conveyor, crumbling, vertical, short). */
   specialShare: number;
   monsterChance: number;
   /** Share of spiked platforms among the decoys between chain platforms. */
@@ -29,9 +29,9 @@ export interface ZoneParams {
 
 /**
  * Special chain platforms; from zone 2 on each zone adds new ones and keeps the earlier ones. The
- * "Bitte warten" cloud belongs to the hotline only.
+ * "Bitte warten" cloud belongs to the hotline only, the conveyor belt to Professional Service only.
  */
-export type SpecialPlatform = 'cloud' | 'vanishing' | 'crumbling' | 'vertical' | 'short';
+export type SpecialPlatform = 'cloud' | 'vanishing' | 'conveyor' | 'crumbling' | 'vertical' | 'short';
 
 /** Monster behaviour (see concept 4.3); the look depends on the zone. */
 export type MonsterKind = 'wobbler' | 'flyer' | 'chaser' | 'shooter';
@@ -52,7 +52,7 @@ export interface Zone {
   background: string;
   /**
    * Background picture in public/backgrounds, drawn sharp over the colour and repeated upwards
-   * (render.ts). Not pixel art: the hotline's speech bubbles stay readable.
+   * (render.ts). Not pixel art: the speech bubbles stay readable.
    */
   picture?: string;
   track: TrackName;
@@ -97,7 +97,7 @@ const imps = (body: readonly [string, string], overrides: Partial<Record<Monster
 
 export const ZONES: readonly Zone[] = [
   { name: 'HOTLINE', background: PALETTE.hotlineSky, picture: 'hotline.png', track: 'hotline', specials: ['cloud'], monsters: ['wobbler'], imps: imps(RED), params: p(40, 90, 0.1, 90, 0.06, 0.15, 0.04) },
-  { name: 'PROFESSIONAL SERVICE', background: PALETTE.sky, track: 'service', pointsSkin: 'acceptance', pointsColor: PALETTE.red, specials: ['vanishing'], monsters: ['wobbler', 'flyer'], imps: imps(RED), params: p(55, 110, 0.15, 110, 0.05, 0.15, 0.06) },
+  { name: 'PROFESSIONAL SERVICE', background: PALETTE.servicePanel, picture: 'professional-service.png', track: 'service', specials: ['vanishing', 'conveyor'], monsters: ['wobbler', 'flyer'], imps: imps(RED), params: p(55, 110, 0.15, 110, 0.05, 0.2, 0.06) },
   { name: 'PROJEKTMANAGEMENT', background: PALETTE.apricot, track: 'projekt', pointsSkin: 'milestone', pointsColor: PALETTE.violetDark, specials: ['vanishing', 'crumbling', 'vertical'], monsters: ['flyer', 'chaser'], imps: imps(RED), params: p(70, 125, 0.2, 130, 0.05, 0.2, 0.08) },
   { name: 'DEVELOPMENT', background: PALETTE.night, track: 'development', pointsSkin: 'green-build', pointsColor: PALETTE.neon, specials: ALL_SPECIALS, monsters: ['chaser', 'shooter'], imps: imps(RED), params: p(80, 135, 0.3, 150, 0.04, 0.25, 0.11) },
   { name: 'OPERATIONS', background: PALETTE.slate, track: 'operations', pointsSkin: 'uptime', pointsColor: PALETTE.yellow, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.blue, PALETTE.blueDark], { wobbler: 'pager' }), params: p(90, 145, 0.35, 170, 0.04, 0.25, 0.13, 0.3) },
@@ -124,12 +124,23 @@ const TRANSITION_M = 20;
 
 /**
  * Background at a height in metres: the zone's colour, blended into the next zone's just before the
- * boundary. `blend` is how far the transition has got (0 to 1).
+ * boundary. `blend` is how far the transition has got (0 to 1). For the intro descent, which shows the
+ * zones by height; while playing, the zone change decides (background.ts).
  */
-export function backgroundAt(meters: number): { zone: number; blend: number; color: string } {
+export function backgroundAt(meters: number): ZoneBackground {
   const zone = zoneIndexAt(meters);
   const boundary = (zone + 1) * ZONE_HEIGHT_M;
-  const blend = zone < ZONES.length - 1 ? Math.min(1, Math.max(0, (meters - (boundary - TRANSITION_M)) / TRANSITION_M)) : 0;
+  return zoneBackground(zone, zone < ZONES.length - 1 ? Math.min(1, Math.max(0, (meters - (boundary - TRANSITION_M)) / TRANSITION_M)) : 0);
+}
+
+/** A zone's background, blended into the next zone's by `blend` (0 to 1). */
+export interface ZoneBackground {
+  zone: number;
+  blend: number;
+  color: string;
+}
+
+export function zoneBackground(zone: number, blend = 0): ZoneBackground {
   const next = ZONES[Math.min(zone + 1, ZONES.length - 1)];
   return { zone, blend, color: mixColors(ZONES[zone].background, next.background, blend) };
 }

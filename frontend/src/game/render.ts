@@ -14,6 +14,9 @@ import {
   POWER_UP_SIZE,
   RECALL_LOWER,
   SHORT_PLATFORM_WIDTH,
+  TOOLBOX_WARNING,
+  REMOTE_WARNING,
+  TUNNEL_TIME,
   VIEW_HEIGHT,
   WORLD_WIDTH,
   type EnemyBullet,
@@ -29,7 +32,8 @@ import { PALETTE, parseHex } from './palette';
 import type { Pictures } from './pictures';
 import { ACCESSORY_ANCHORS, DEFAULT_SKIN, type Pose, type Skin } from './skin';
 import type { SpriteName, Sprites } from './sprites';
-import { backgroundAt, PIXELS_PER_METER, ZONES } from './zones';
+import { viewBackground } from './background';
+import { ZONES } from './zones';
 
 /**
  * Two layers (see docs/konzept-arcade.md, "Grafik"):
@@ -47,22 +51,24 @@ const DRAW_MARGIN = 100;
 const PICTURE_PARALLAX = 0.5;
 /** A "Bitte warten" cloud shakes and flickers this long before it freezes. */
 const CLOUD_WARNING = 0.6;
+/** Conveyor belt: the belt runs between the rollers at both ends; an arrow every few pixels. */
+const BELT_INSET = 12;
+const BELT_ARROW_SPACING = 22;
+const BELT_ARROW_LENGTH = 11;
+/** The toolbox and the laptop the player carries, at this share of their power-up size. */
+const CARRIED_TOOLBOX = 0.55;
+const CARRIED_LAPTOP = 0.75;
+/** A priority ticket switches between bright and dark this often per second (it blinks at half the rate). */
+const PRIO_BLINK_RATE = 6;
 /** Imp shirt: centre of the logo relative to the monster position. */
 const LOGO_ANCHOR = { x: MONSTER_WIDTH / 2, y: 30 };
-
-/**
- * Background of what the screen shows: chosen by the height of the screen's middle, so it also
- * follows the camera during the intro descent. The score tab takes the same colour (GameScreen.tsx).
- */
-export function viewBackground(state: GameState): ReturnType<typeof backgroundAt> {
-  return backgroundAt((state.startY - (state.cameraY + VIEW_HEIGHT / 2)) / PIXELS_PER_METER);
-}
 
 export class Renderer {
   private readonly background: HTMLCanvasElement;
   private readonly backgroundCtx: CanvasRenderingContext2D;
-  /** The background picture scaled to the canvas width, once per picture and canvas size. */
-  private tile: { file: string; scale: number; canvas: HTMLCanvasElement } | undefined;
+  /** The background pictures scaled to the canvas width, once per picture and canvas size. */
+  private readonly tiles = new Map<string, HTMLCanvasElement>();
+  private tileScale = 0;
 
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
@@ -92,7 +98,7 @@ export class Renderer {
     const near = (thing: { y: number }) => thing.y > state.cameraY - DRAW_MARGIN && thing.y < state.cameraY + VIEW_HEIGHT + DRAW_MARGIN;
     for (const platform of state.platforms) {
       if (near(platform)) {
-        this.drawPlatform(platform, state.time, scale);
+        this.drawPlatform(platform, state.time, scale, state.toolbox > 0);
       }
     }
     for (const monster of state.monsters) {
@@ -121,6 +127,7 @@ export class Renderer {
     if (state.invulnerable > 0 && Math.floor(state.time * 10) % 2 === 0) {
       ctx.globalAlpha = 0.35;
     }
+    drawTunnels(ctx, state); // under the player, so the laptop they start from stays visible
     this.drawPlayer(state.player, state, scale);
     // Wrapped around the edge: also draw the part that shows on the other side.
     if (state.player.x < 0 || state.player.x + PLAYER_WIDTH > WORLD_WIDTH) {
@@ -136,9 +143,8 @@ export class Renderer {
   }
 
   /**
-   * The zone's background colour, chosen by the camera height, so it also works during the intro
-   * descent. Until the pixel-art pictures exist, every zone is a flat placeholder colour. Before a
-   * zone boundary the colours blend over.
+   * The zone's background colour (background.ts: by height in the intro, otherwise the zone reached,
+   * switching after the terminal of the zone change). Zones without a picture show only this colour.
    */
   private drawBackground(state: GameState) {
     const bg = this.backgroundCtx;
@@ -149,13 +155,19 @@ export class Renderer {
   /**
    * The zone's background picture over its colour: sharp, as wide as the playfield and repeated
    * upwards. It scrolls at half the speed of the world (parallax), so climbing is visible even
-   * without platforms. Before the zone boundary it fades out with the colour blend.
+   * without platforms. At a zone change it fades over into the next zone's picture, with the colour.
    */
   private drawPicture(state: GameState, scale: number) {
     const { zone, blend } = viewBackground(state);
-    const file = ZONES[zone].picture;
+    this.drawPictureOf(ZONES[zone].picture, 1 - blend, state, scale);
+    if (blend > 0 && zone + 1 < ZONES.length) {
+      this.drawPictureOf(ZONES[zone + 1].picture, blend, state, scale);
+    }
+  }
+
+  private drawPictureOf(file: string | undefined, alpha: number, state: GameState, scale: number) {
     const picture = file && this.pictures.get(file);
-    if (!file || !picture || blend >= 1) {
+    if (!file || !picture || alpha <= 0) {
       return;
     }
     const tile = this.pictureTile(file, picture, scale);
@@ -165,7 +177,7 @@ export class Renderer {
     const ctx = this.ctx;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = 1 - blend;
+    ctx.globalAlpha = alpha;
     for (let y = offset - tile.height; y < ctx.canvas.height; y += tile.height) {
       ctx.drawImage(tile, 0, y);
     }
@@ -173,19 +185,25 @@ export class Renderer {
   }
 
   private pictureTile(file: string, picture: HTMLImageElement, scale: number): HTMLCanvasElement {
-    if (this.tile?.file !== file || this.tile.scale !== scale) {
-      const canvas = document.createElement('canvas');
+    if (this.tileScale !== scale) {
+      this.tiles.clear();
+      this.tileScale = scale;
+    }
+    let canvas = this.tiles.get(file);
+    if (!canvas) {
+      canvas = document.createElement('canvas');
       canvas.width = Math.round(WORLD_WIDTH * scale);
       canvas.height = Math.round((canvas.width * picture.naturalHeight) / picture.naturalWidth);
       const ctx = canvas.getContext('2d')!;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
-      this.tile = { file, scale, canvas };
+      this.tiles.set(file, canvas);
     }
-    return this.tile.canvas;
+    return canvas;
   }
 
-  private drawPlatform(platform: Platform, time: number, scale: number) {
+  /** `repairing`: the toolbox is on, breaking platforms show that they can be repaired. */
+  private drawPlatform(platform: Platform, time: number, scale: number, repairing: boolean) {
     const ctx = this.ctx;
     if (platform.kind === 'cloud') {
       this.drawCloud(platform, time, scale);
@@ -210,6 +228,19 @@ export class Renderer {
     // A crumbling platform shakes before it breaks.
     const shake = platform.crumble > 0 ? Math.sin(time * 70) * 1.5 : 0;
     this.sprites.draw(ctx, sprite, platform.x + shake, platform.y, scale);
+    if (platform.kind === 'conveyor') {
+      drawBelt(ctx, platform, time);
+    }
+    if (repairing && platform.kind === 'breaking') {
+      // With the toolbox: a pulsing yellow frame, this one gets repaired when landed on.
+      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 8);
+      ctx.strokeStyle = PALETTE.yellow;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(platform.x - 2, platform.y - 2, platform.width + 4, PLATFORM_HEIGHT + 4, 7);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     if (platform.spring) {
       this.sprites.draw(ctx, 'spring', platform.x + platform.width / 2 - 8, platform.y - 11, scale);
     }
@@ -283,6 +314,26 @@ export class Renderer {
     }
     this.drawFigure(pose, scale);
     ctx.restore();
+    // The toolbox hangs at the front, swinging a little; it blinks shortly before it runs out.
+    const blinking = state.toolbox < TOOLBOX_WARNING && Math.floor(time * 8) % 2 === 0;
+    if (state.toolbox > 0 && !blinking && !player.hit) {
+      ctx.save();
+      ctx.translate(player.x + PLAYER_WIDTH / 2 + player.facing * 17, player.y + 24);
+      ctx.rotate(Math.sin(time * 6) * 0.12);
+      ctx.scale(CARRIED_TOOLBOX, CARRIED_TOOLBOX);
+      this.sprites.draw(ctx, 'toolbox', -POWER_UP_SIZE / 2, 0, scale * CARRIED_TOOLBOX);
+      ctx.restore();
+    }
+    // The laptop of remote maintenance, held open in front; it blinks shortly before it runs out.
+    const remoteBlinking = state.remote < REMOTE_WARNING && Math.floor(time * 8) % 2 === 0;
+    if (state.remote > 0 && !remoteBlinking && !player.hit) {
+      const at = laptopPosition(player);
+      ctx.save();
+      ctx.translate(at.x, at.y + Math.sin(time * 5) * 1);
+      ctx.scale(CARRIED_LAPTOP, CARRIED_LAPTOP);
+      this.sprites.draw(ctx, 'laptop', -POWER_UP_SIZE / 2, -POWER_UP_SIZE / 2, scale * CARRIED_LAPTOP);
+      ctx.restore();
+    }
   }
 
   /**
@@ -340,6 +391,8 @@ export class Renderer {
       ctx.rotate(ringAngle(time + powerUp.id * 0.37));
       this.sprites.draw(ctx, 'callback', -POWER_UP_SIZE / 2, -POWER_UP_SIZE / 2, scale);
       ctx.restore();
+    } else if (powerUp.kind === 'prio') {
+      this.drawPrioTicket(powerUp, time, bob, scale);
     } else {
       this.sprites.draw(ctx, powerUp.kind, powerUp.x, powerUp.y + bob, scale);
     }
@@ -367,6 +420,33 @@ export class Renderer {
         ctx.fill();
       }
     }
+  }
+
+  /**
+   * A priority ticket blinks red, three times a second: bright with a red glow behind it, then dark.
+   * It shakes a little, like an alarm.
+   */
+  private drawPrioTicket(powerUp: PowerUp, time: number, bob: number, scale: number) {
+    const ctx = this.ctx;
+    const on = Math.floor(time * PRIO_BLINK_RATE + powerUp.id * 0.5) % 2 === 0;
+    const cx = powerUp.x + POWER_UP_SIZE / 2;
+    const cy = powerUp.y + POWER_UP_SIZE / 2 + bob;
+    if (on) {
+      const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, POWER_UP_SIZE);
+      glow.addColorStop(0, 'rgba(230, 57, 70, 0.75)'); // PALETTE.red
+      glow.addColorStop(1, 'rgba(230, 57, 70, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, POWER_UP_SIZE, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.sin(time * 30 + powerUp.id) * 0.06);
+    const size = on ? 1.1 : 1;
+    ctx.scale(size, size);
+    this.sprites.draw(ctx, on ? 'ticket-prio' : 'ticket-prio-off', -POWER_UP_SIZE / 2, -POWER_UP_SIZE / 2, scale * size);
+    ctx.restore();
   }
 
   /**
@@ -444,6 +524,83 @@ export class Renderer {
     ctx.stroke();
     ctx.restore();
   }
+}
+
+/** Where the player holds the laptop of remote maintenance: in front, at chest height (its middle). */
+function laptopPosition(player: Player): { x: number; y: number } {
+  return { x: player.x + PLAYER_WIDTH / 2 + player.facing * 19, y: player.y + 27 };
+}
+
+/**
+ * VPN tunnels of remote maintenance, from the player's laptop to their tickets: a glowing tube that
+ * grows to the ticket in TUNNEL_TIME, with data packets running along it.
+ */
+function drawTunnels(ctx: CanvasRenderingContext2D, state: GameState) {
+  const from = laptopPosition(state.player);
+  for (const powerUp of state.powerUps) {
+    if (powerUp.tunnel === undefined) {
+      continue;
+    }
+    const progress = Math.min(1, powerUp.tunnel / TUNNEL_TIME);
+    const toX = powerUp.x + POWER_UP_SIZE / 2;
+    const toY = powerUp.y + POWER_UP_SIZE / 2;
+    const endX = from.x + (toX - from.x) * progress;
+    const endY = from.y + (toY - from.y) * progress;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(endX, endY);
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = PALETTE.teal;
+    ctx.lineWidth = 9;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = PALETTE.white;
+    ctx.setLineDash([3, 6]);
+    ctx.lineDashOffset = -state.time * 90; // the packets run towards the ticket
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = PALETTE.white;
+    ctx.beginPath();
+    ctx.arc(endX, endY, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/**
+ * Arrows on a conveyor belt, between its rollers, running exactly at the speed at which the belt
+ * carries the player, in its direction. Long and far apart, so the belt reads calm, not flickering.
+ */
+function drawBelt(ctx: CanvasRenderingContext2D, platform: Platform, time: number) {
+  const left = platform.x + BELT_INSET;
+  const right = platform.x + platform.width - BELT_INSET;
+  const direction = Math.sign(platform.belt);
+  const offset = (((time * platform.belt) % BELT_ARROW_SPACING) + BELT_ARROW_SPACING) % BELT_ARROW_SPACING;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, platform.y + 1, right - left, 7.5);
+  ctx.clip();
+  ctx.strokeStyle = PALETTE.white; // white, so the running arrows stand out from the hazard stripes below
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  const middle = platform.y + 4.75;
+  for (let x = left - BELT_ARROW_SPACING + offset; x < right + BELT_ARROW_SPACING; x += BELT_ARROW_SPACING) {
+    // An arrow: shaft, and the head at its front end.
+    const tip = x + (BELT_ARROW_LENGTH / 2) * direction;
+    ctx.moveTo(x - (BELT_ARROW_LENGTH / 2) * direction, middle);
+    ctx.lineTo(tip, middle);
+    ctx.moveTo(tip - 3 * direction, middle - 2.5);
+    ctx.lineTo(tip, middle);
+    ctx.lineTo(tip - 3 * direction, middle + 2.5);
+  }
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** A damaged imp smokes: grey puffs rise from its right horn and fade. */

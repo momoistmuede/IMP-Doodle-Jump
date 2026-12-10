@@ -93,6 +93,64 @@ export const EFFECTS = {
   ],
   /** Rating star of the hotline: a quick rising sparkle, lighter than the points. */
   star: arpeggio(['A5', 'E6', 'A6'], 0.045, 'triangle', 0.4),
+  /** Ticket of Professional Service fixed: a short "done" double blip, lower and drier than the points. */
+  ticket: [
+    { wave: 'square', freq: n('G5'), duration: 0.04, volume: 0.2, envelope: 'hold', duty: 0.25 },
+    { wave: 'square', freq: n('D6'), duration: 0.14, volume: 0.2, duty: 0.25 },
+  ],
+  /** Priority ticket fixed: a stamp, then a bright run up. */
+  prio: [
+    { wave: 'noise', freq: 900, duration: 0.05, volume: 0.4 },
+    ...arpeggio(['C6', 'E6', 'G6'], 0.05, 'square', 0.22, 'hold'),
+    { wave: 'square', freq: n('C7'), duration: 0.22, volume: 0.2 },
+  ],
+  /** Priority ticket escalated (left the screen uncollected): a falling two-tone alarm and a low thud. */
+  escalation: [
+    { wave: 'square', freq: 990, to: 620, duration: 0.16, volume: 0.25, envelope: 'hold' },
+    { wave: 'square', freq: 990, to: 620, duration: 0.16, volume: 0.25, envelope: 'hold' },
+    { wave: 'triangle', freq: 110, to: 55, duration: 0.35, volume: 0.6 },
+  ],
+  /** Remote laptop collected, remote maintenance starts: a short modem handshake, then the "connected" ping. */
+  laptop: [
+    ...Array.from({ length: 6 }, (_, i): Tone => ({ wave: 'square', freq: i % 2 === 0 ? 1300 : 2100, duration: 0.04, volume: 0.14, envelope: 'hold', duty: 0.5, at: i * 0.045 })),
+    { wave: 'noise', freq: 6000, duration: 0.1, volume: 0.12, at: 0.28 },
+    { wave: 'square', freq: n('E6'), duration: 0.08, volume: 0.2, at: 0.4 },
+    { wave: 'square', freq: n('B6'), duration: 0.16, volume: 0.2, at: 0.48 },
+  ],
+  /** Remote maintenance shoots a VPN tunnel to a ticket: a rising zap, then the data hiss. */
+  tunnel: [
+    { wave: 'square', freq: 600, to: 2400, duration: 0.12, volume: 0.15, duty: 0.25 },
+    { wave: 'noise', freq: 8000, duration: 0.05, volume: 0.08, at: 0.1 },
+  ],
+  /** Remote maintenance runs out: the connection drops, two falling beeps. */
+  remoteEnd: [
+    { wave: 'square', freq: n('B5'), duration: 0.08, volume: 0.18 },
+    { wave: 'square', freq: n('E5'), duration: 0.16, volume: 0.18, at: 0.09 },
+  ],
+  /** Toolbox collected: the lid clanks open, then a quick ratchet up. */
+  toolbox: [
+    { wave: 'noise', freq: 2500, duration: 0.05, volume: 0.45 },
+    { wave: 'square', freq: 330, to: 220, duration: 0.06, volume: 0.25, at: 0 },
+    ...Array.from({ length: 4 }, (_, i): Tone => ({ wave: 'square', freq: n('C5') * 1.26 ** i, duration: 0.045, volume: 0.2, envelope: 'hold', duty: 0.25, at: 0.1 + i * 0.05 })),
+    { wave: 'square', freq: n('C6'), duration: 0.18, volume: 0.2, at: 0.3 },
+  ],
+  /** A breaking platform repaired: two turns of the wrench and a metallic "kling". */
+  repair: [
+    { wave: 'noise', freq: 5000, duration: 0.025, volume: 0.35 },
+    { wave: 'noise', freq: 5000, duration: 0.025, volume: 0.35, at: 0.07 },
+    { wave: 'triangle', freq: n('A6'), duration: 0.18, volume: 0.35, at: 0.13 },
+  ],
+  /** The toolbox runs out: the lid falls shut. */
+  toolboxEnd: [
+    { wave: 'square', freq: 440, to: 220, duration: 0.1, volume: 0.25 },
+    { wave: 'noise', freq: 1200, duration: 0.08, volume: 0.4 },
+  ],
+  /** The ticket report of Professional Service: a stamp on the report, then a short jingle. */
+  report: [
+    { wave: 'noise', freq: 600, duration: 0.07, volume: 0.5 },
+    ...arpeggio(['C5', 'E5', 'G5', 'C6'], 0.08, 'square', 0.22, 'hold'),
+    { wave: 'square', freq: n('E6'), duration: 0.4, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
+  ],
   /** The customer satisfaction of the hotline is shown. */
   rating: [
     ...arpeggio(['E5', 'G5', 'B5'], 0.08, 'square', 0.22, 'hold'),

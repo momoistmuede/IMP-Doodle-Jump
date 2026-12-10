@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 14" width="90" height="14">
+  <!-- Förderband (Professional Service): oben das Band, die Pfeile darauf zeichnet render.ts bewegt; unten Warnstreifen. -->
+  <defs>
+    <clipPath id="body"><rect x="1" y="1" width="88" height="12" rx="6"/></clipPath>
+  </defs>
+  <rect x="1" y="1" width="88" height="12" rx="6" fill="#1a1a1a"/>
+  <g clip-path="url(#body)">
+    <rect x="0" y="8.5" width="90" height="6" fill="#f1c40f"/>
+    <path d="M2 14 l5.5 -5.5 h4 l-5.5 5.5 Z M12 14 l5.5 -5.5 h4 l-5.5 5.5 Z M22 14 l5.5 -5.5 h4 l-5.5 5.5 Z M32 14 l5.5 -5.5 h4 l-5.5 5.5 Z M42 14 l5.5 -5.5 h4 l-5.5 5.5 Z M52 14 l5.5 -5.5 h4 l-5.5 5.5 Z M62 14 l5.5 -5.5 h4 l-5.5 5.5 Z M72 14 l5.5 -5.5 h4 l-5.5 5.5 Z M82 14 l5.5 -5.5 h4 l-5.5 5.5 Z" fill="#1a1a1a"/>
+  </g>
+  <path d="M12 8.5 H78" stroke="#3b3a2f" stroke-width="1"/>
+  <circle cx="7" cy="7" r="5" fill="#9d9e9e" stroke="#3b3a2f" stroke-width="1.5"/>
+  <circle cx="83" cy="7" r="5" fill="#9d9e9e" stroke="#3b3a2f" stroke-width="1.5"/>
+  <circle cx="7" cy="7" r="1.4" fill="#3b3a2f"/>
+  <circle cx="83" cy="7" r="1.4" fill="#3b3a2f"/>
+  <rect x="1" y="1" width="88" height="12" rx="6" fill="none" stroke="#3b3a2f" stroke-width="2"/>
+</svg>

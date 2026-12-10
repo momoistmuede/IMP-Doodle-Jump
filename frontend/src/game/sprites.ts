@@ -33,6 +33,10 @@ export const SPRITES = {
   'platform-vanishing': platform('vanishing'),
   'platform-crumbling': platform('crumbling'),
   'platform-vertical': platform('vertical'),
+  /** A breaking platform repaired with the toolbox. */
+  'platform-repaired': platform('repaired'),
+  /** Conveyor belt, longer than the others (CONVEYOR_WIDTH); the arrows on the belt are drawn moving (render.ts). */
+  'platform-conveyor': { file: 'platform-conveyor.svg', x: 0, y: 0, width: 90, height: 14 },
   'platform-normal-short': { file: 'platform-normal-short.svg', x: 0, y: 0, width: 48, height: 14 },
   'platform-moving-short': { file: 'platform-moving-short.svg', x: 0, y: 0, width: 48, height: 14 },
   /** The spikes stick out 6 px above the platform's top. */
@@ -49,6 +53,15 @@ export const SPRITES = {
   /** Rating star of the hotline: as a power-up, in the HUD and in the rating banner (empty: not earned). */
   star: { file: 'star.svg', x: 0, y: 0, width: 24, height: 24 },
   'star-empty': { file: 'star-empty.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Toolbox of Operations: as a power-up, in the HUD and, smaller, carried by the player. */
+  toolbox: { file: 'toolbox.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Remote laptop of Professional Service. */
+  laptop: { file: 'laptop.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Ticket of Professional Service: as a power-up and in the HUD. */
+  ticket: { file: 'ticket.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Priority ticket: it blinks between the bright and the dark version. */
+  'ticket-prio': { file: 'ticket-prio.svg', x: 0, y: 0, width: 24, height: 24 },
+  'ticket-prio-off': { file: 'ticket-prio-off.svg', x: 0, y: 0, width: 24, height: 24 },
   /** "Rückruf" phone: a handset, as a power-up, in the HUD and at the end of the curly cord. */
   callback: { file: 'callback.svg', x: 0, y: 0, width: 24, height: 24 },
   /** The IMP logo on every imp's shirt, centred on the anchor point. */
