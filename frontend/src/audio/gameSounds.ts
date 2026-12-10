@@ -103,6 +103,7 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
       case 'zoneEnter':
         sound.play('fanfare');
         sound.playMusic(ZONES[event.zone].track);
+        stopJetpack(); // after a jump of the cheat mode the flight's sound was not stopped
         if (state.jetpack > 0) {
           stopJetpack = sound.play('jetpackLoop'); // the flight goes on after the pause
         }

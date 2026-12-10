@@ -50,6 +50,7 @@ import {
   CRUMBLE_DELAY,
   CHEAT_FLY_SPEED,
   toggleCheat,
+  jumpToZone,
   lowestPoint,
   SHORT_PLATFORM_WIDTH,
   spikeOverlaps,
@@ -1084,6 +1085,130 @@ describe('engine', () => {
       const rescue = state.platforms.find((p) => p.kind === 'rescue')!;
       expect(state.leftBehind.platforms.length).toBeGreaterThan(0);
       expect(state.leftBehind.platforms.every((p) => p.y > rescue.y)).toBe(true);
+    });
+
+    describe('keys 1 to 8: straight to a zone', () => {
+      /** The platform at the player's feet. */
+      const startOf = (state: GameState) => state.platforms.find((p) => p.y === state.player.y + PLAYER_HEIGHT);
+
+      it('jumps up to the start of the zone; the zones passed are finished without the pause, silently', () => {
+        const state = createGame(6);
+        toggleCheat(state);
+        state.events = [];
+        jumpToZone(state, 3);
+        expect(state.events).toEqual([{ type: 'zoneEnter', zone: 3 }]); // banner, fanfare, music
+        expect(state.phase).toBe('playing');
+        expect(state.zone).toBe(3);
+        expect(heightOf(state)).toBe(30000);
+        expect(state.maxHeight).toBe(30000);
+        const start = startOf(state)!;
+        expect(start.kind).toBe('normal');
+        expect(start.y - state.cameraY).toBe(VIEW_HEIGHT - 60); // near the bottom edge, as after a zone change
+        expect(state.player.standingOn).toBeNull(); // hovering: the cheat mode is still on
+        // Passed, not collected: everything final and missed.
+        expect([state.stars.final, state.tickets.final, state.milestones.final]).toEqual([true, true, true]);
+        expect(state.stars.missed).toBe(STAR_COUNT);
+        expect([state.tickets.open, state.tickets.escalated]).toEqual([TICKET_COUNT, PRIO_COUNT]);
+        expect(state.milestones.missed).toBe(MILESTONE_COUNT);
+        run(state, createInput(), 0.5);
+        expect(state.phase).toBe('playing'); // no zone change afterwards
+      });
+
+      it('the way up is the map of the seed, as when climbing', () => {
+        const jumped = createGame(9);
+        toggleCheat(jumped);
+        jumpToZone(jumped, 3);
+        const climbed = createGame(9);
+        for (let i = 0; i < 3000 && !(climbed.zone === 3 && climbed.phase === 'playing'); i++) {
+          const input = createInput();
+          if (climbed.phase === 'zoneChange') {
+            input.skip = true;
+          } else {
+            Object.assign(climbed.player, { standingOn: null, hit: false, y: climbed.cameraY + VIEW_HEIGHT * 0.3, vy: -JUMP_VELOCITY });
+            climbed.invulnerable = 10;
+          }
+          update(climbed, input, DT);
+        }
+        expect(climbed.zone).toBe(3);
+        const y = startOf(jumped)!.y;
+        // Chain platforms (unlike start platforms not at whole pixels) one screen around the start of the zone.
+        const chain = (state: GameState) =>
+          [...state.platforms, ...state.leftBehind.platforms]
+            .filter((p) => !Number.isInteger(p.baseY) && Math.abs(p.baseY - y) < VIEW_HEIGHT)
+            .map((p) => `${p.kind} ${p.baseY}`)
+            .sort();
+        expect(chain(jumped).length).toBeGreaterThan(5);
+        expect(chain(jumped)).toEqual(chain(climbed));
+      });
+
+      it('jumps back down: everything there as it was left, the zone and the height from there', () => {
+        const state = createGame(8);
+        toggleCheat(state);
+        jumpToZone(state, 1);
+        const start = startOf(state)!;
+        const onScreen = () =>
+          state.platforms
+            .filter((p) => p.y > state.cameraY && p.y < state.cameraY + VIEW_HEIGHT)
+            .map((p) => p.id)
+            .sort((a, b) => a - b);
+        const there = onScreen();
+        jumpToZone(state, 4);
+        expect(state.zone).toBe(4);
+        expect(state.platforms.includes(start)).toBe(false); // left behind
+        jumpToZone(state, 1);
+        expect(state.zone).toBe(1);
+        expect(heightOf(state)).toBe(10000);
+        expect(state.maxHeight).toBe(10000); // the highest point starts here again
+        expect(onScreen()).toEqual(there);
+        expect(state.platforms.filter((p) => p.y === start.y)).toEqual([start]); // not doubled
+        run(state, createInput(), 0.5);
+        expect(state.phase).toBe('playing'); // the zones above do not change the zone again
+        expect(state.zone).toBe(1);
+
+        // Flying up from here, the next boundary is a zone change as usual.
+        const up = createInput();
+        up.up = true;
+        for (let i = 0; i < 1000 && state.phase === 'playing'; i++) {
+          update(state, up, DT);
+        }
+        expect(state.zoneChange?.zone).toBe(2);
+      });
+
+      it('from the zone to its own start, and down to the start of the round', () => {
+        const state = createGame(10);
+        toggleCheat(state);
+        const fly = createInput();
+        fly.up = true;
+        run(state, fly, 2);
+        jumpToZone(state, 0);
+        expect(heightOf(state)).toBe(0);
+        expect(state.cameraY).toBe(0);
+        expect(startOf(state)!.id).toBe(1); // the start platform of the round
+      });
+
+      it('the team mate comes along', () => {
+        const state = createGame(6);
+        toggleCheat(state);
+        state.buddy = { time: BUDDY_DURATION, x: 100, y: state.player.y, vx: 0, vy: 0, facing: 1, standingOn: null, stood: 0, aim: null, goal: { kind: 'player', id: 0 }, fireCooldown: 0, shootPose: 0, meeting: 0, jetpack: 0 };
+        jumpToZone(state, 2);
+        expect(state.buddy.standingOn).toBe(startOf(state)!.id);
+        expect(state.buddy.y).toBe(state.player.y);
+      });
+
+      it('does nothing without the cheat mode, during the pause of a zone change or for a zone that does not exist', () => {
+        const state = createGame(6);
+        const y = state.player.y;
+        jumpToZone(state, 2);
+        expect(state.player.y).toBe(y);
+        toggleCheat(state);
+        jumpToZone(state, 8);
+        jumpToZone(state, -1);
+        expect(state.player.y).toBe(y);
+        state.phase = 'zoneChange';
+        jumpToZone(state, 2);
+        expect(state.player.y).toBe(y);
+        expect(state.zone).toBe(0);
+      });
     });
   });
 
