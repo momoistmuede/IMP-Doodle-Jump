@@ -10,15 +10,31 @@ export interface TicketReport {
   escalated: number;
 }
 
-/**
- * What the zone just finished brings, shown before the terminal: the customer satisfaction of the
- * hotline (1 to 5), or the ticket report of Professional Service.
- */
-export type ZoneSummary = { kind: 'satisfaction'; rating: number } | { kind: 'tickets'; report: TicketReport };
+/** Milestones of Projektmanagement: reached (collected) of the project plan's `total`. */
+export interface MilestoneReport {
+  reached: number;
+  total: number;
+}
+
+/** The rating stars of the hotline: collected of all that came (collected and missed). */
+export interface StarReport {
+  collected: number;
+  total: number;
+}
 
 /**
- * The pause between two zones (see docs/konzept-arcade.md, 4.6): the screen dims; after the hotline
- * and after Professional Service their summary is shown; then a terminal window opens, the command
+ * What the zone just finished brings, shown before the terminal: the customer satisfaction of the
+ * hotline (1 to 5) with its stars, the ticket report of Professional Service, or the milestones of
+ * Projektmanagement.
+ */
+export type ZoneSummary =
+  | { kind: 'satisfaction'; rating: number; stars: StarReport }
+  | { kind: 'tickets'; report: TicketReport }
+  | { kind: 'milestones'; report: MilestoneReport };
+
+/**
+ * The pause between two zones (see docs/konzept-arcade.md, 4.6): the screen dims; after the hotline,
+ * Professional Service and Projektmanagement their summary is shown; then a terminal window opens, the command
  * `jump <zone>` is typed after the prompt and confirmed with Enter; the window closes and the round
  * goes on at the start of the new zone. The engine runs the clock and puts the player at the start of
  * the zone, the HUD draws the stages, the sound plays a key click per character. All times in seconds
@@ -50,8 +66,8 @@ export interface ZoneChangeTimeline {
 }
 
 export const ZONE_CHANGE_DIM = 0.3;
-/** The ticket report takes a little longer: its bar fills first. */
-const SUMMARY_SECONDS: Record<ZoneSummary['kind'], number> = { satisfaction: 3, tickets: 3.5 };
+/** The ticket report and the milestones take a little longer: their bar fills first. */
+const SUMMARY_SECONDS: Record<ZoneSummary['kind'], number> = { satisfaction: 3, tickets: 3.5, milestones: 3.5 };
 export const TERMINAL_OPEN = 0.35;
 /** The prompt stands alone for a moment before the first key. */
 const PROMPT_SECONDS = 0.5;

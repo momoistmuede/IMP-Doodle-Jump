@@ -8,11 +8,25 @@ import {
   RECALL_PLATFORM_OFFSET,
   satisfaction,
   STAR_BONUS,
+  STAR_COUNT,
   TICKET_BONUS,
+  TICKET_COUNT,
+  PRIO_COUNT,
   PRIO_BONUS,
   PRIO_PENALTY,
   MAGNET_LEAD,
   ticketReport,
+  MILESTONE_COUNT,
+  MILESTONE_BONUS,
+  milestoneReport,
+  BUDDY_DURATION,
+  BUDDY_FIRE_COOLDOWN,
+  BUDDY_HEADROOM,
+  BUDDY_REACTION,
+  BUDDY_SIDE,
+  starReport,
+  MEETING_DURATION,
+  zoneResults,
   CONVEYOR_SPEED,
   CONVEYOR_WIDTH,
   TOOLBOX_DURATION,
@@ -44,6 +58,7 @@ import {
   type Monster,
   type MonsterKind,
   type Platform,
+  type Buddy,
   fillRange,
   INTRO_DURATION,
   INTRO_START_M,
@@ -71,6 +86,7 @@ import {
   type Input,
 } from './engine';
 import { TERMINAL_CLOSE, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, zoneCommand } from './zoneChange';
+import { DIFFICULTY_RISES } from './zones';
 
 const DT = 1 / 60;
 
@@ -101,6 +117,19 @@ function emptyGame(): GameState {
   state.monsters = [];
   state.powerUps = [];
   state.chainTopY = -1e9; // no further generation
+  return state;
+}
+
+/**
+ * A new round of `seed` with nothing generated yet: no platforms, no power-ups, and none counted as
+ * placed (the start screen of createGame may already hold the first star or phone).
+ */
+function blankWorld(seed: number): GameState {
+  const state = createGame(seed);
+  state.platforms = [];
+  state.powerUps = [];
+  state.lastPowerUpY = Object.fromEntries(Object.keys(state.lastPowerUpY).map((kind) => [kind, Infinity])) as GameState['lastPowerUpY'];
+  state.powerUpsPlaced = Object.fromEntries(Object.keys(state.powerUpsPlaced).map((kind) => [kind, 0])) as GameState['powerUpsPlaced'];
   return state;
 }
 
@@ -479,28 +508,31 @@ describe('engine', () => {
       expect(state.events.some((e) => e.type === 'points')).toBe(true);
     });
 
-    it('has no points power-up in the hotline and Professional Service: phone, tickets and laptop take its place', () => {
+    it('has no points power-up in the first three zones: phone, tickets and laptop, milestones and team mate take its place', () => {
       for (const seed of [1, 2, 3]) {
         const state = createGame(seed);
         state.platforms = [];
         state.powerUps = [];
-        fillRange(state, state.startY, state.startY - 50000);
+        fillRange(state, state.startY, state.startY - 80000);
         const points = state.powerUps.filter((p) => p.kind === 'points').map((p) => state.startY - p.y);
-        expect(points.length).toBeGreaterThan(0); // from zone 3 on
-        expect(points.every((height) => height > 20000)).toBe(true);
+        expect(points.length).toBeGreaterThan(0); // from zone 4 on
+        expect(points.every((height) => height > 30000)).toBe(true);
       }
     });
 
     it('gives the points power-up the motif of its zone', () => {
-      const state = createGame(6);
-      state.platforms = [];
-      state.powerUps = [];
-      const fromY = state.startY - 2000 * 10 - 100; // zone 3, project management
-      fillRange(state, fromY, fromY - 60000);
-      const skins = new Set(state.powerUps.filter((p) => p.kind === 'points').map((p) => p.skin));
+      const skins = new Set<string | undefined>();
+      for (const seed of [6, 7, 8]) {
+        const state = createGame(seed);
+        state.platforms = [];
+        state.powerUps = [];
+        const fromY = state.startY - 3000 * 10 - 100; // zone 4, development
+        fillRange(state, fromY, fromY - 50000);
+        state.powerUps.filter((p) => p.kind === 'points').forEach((p) => skins.add(p.skin));
+      }
       expect(skins.size).toBeGreaterThan(0);
-      expect([...skins].every((skin) => skin === 'milestone' || skin === 'green-build' || skin === 'uptime' || skin === 'contract' || skin === 'idea' || skin === 'bonus-check')).toBe(true);
-      expect(skins.has('milestone')).toBe(true);
+      expect([...skins].every((skin) => skin === 'green-build' || skin === 'uptime' || skin === 'contract' || skin === 'idea' || skin === 'bonus-check')).toBe(true);
+      expect(skins.has('green-build')).toBe(true);
     });
   });
 
@@ -676,10 +708,11 @@ describe('engine', () => {
       expect(kinds(1).has('cloud')).toBe(false); // "Bitte warten" clouds only in the hotline
       expect(kinds(1).has('vanishing')).toBe(true);
       expect(kinds(1).has('crumbling')).toBe(false);
-      expect(['crumbling', 'vertical'].every((k) => kinds(2).has(k))).toBe(true);
+      expect(['crumbling', 'vertical', 'calendar'].every((k) => kinds(2).has(k))).toBe(true);
+      expect(kinds(1).has('calendar') || kinds(3).has('calendar')).toBe(false); // meetings only in Projektmanagement
       expect(kinds(3).has('short')).toBe(true);
       expect(kinds(3).has('spiked')).toBe(false);
-      expect(kinds(4).has('spiked')).toBe(true);
+      expect(kinds(4).has('spiked')).toBe(DIFFICULTY_RISES); // spikes make it harder: none while the difficulty does not rise
     });
   });
 
@@ -728,7 +761,7 @@ describe('engine', () => {
       expect(state.over).toBe(true);
     });
 
-    it('never makes the chain need a spike and never sits right above or below its neighbours', () => {
+    it.skipIf(!DIFFICULTY_RISES)('never makes the chain need a spike and never sits right above or below its neighbours', () => {
       let total = 0;
       for (let zone = 4; zone <= 8; zone++) {
         const state = createGame(40 + zone);
@@ -1219,16 +1252,17 @@ describe('engine', () => {
       expect(state.player.standingOn).toBe(cloud.id);
     });
 
-    it('stars appear only in the hotline, at least 20 m apart', () => {
-      const state = createGame(31);
-      state.platforms = [];
-      state.powerUps = [];
-      fillRange(state, state.startY, state.startY - 30000);
-      const stars = state.powerUps.filter((p) => p.kind === 'star').map((p) => state.startY - p.y).sort((a, b) => a - b);
-      expect(stars.length).toBeGreaterThan(5);
-      expect(stars.every((height) => height < 10000 + 100)).toBe(true);
-      for (let i = 1; i < stars.length; i++) {
-        expect(stars[i] - stars[i - 1]).toBeGreaterThanOrEqual(200);
+    it('the hotline has its 15 stars, only there, not near its boundaries, at least 20 m apart', () => {
+      for (const seed of [31, 32, 33]) {
+        const state = blankWorld(seed);
+        fillRange(state, state.startY, state.startY - 30000);
+        const stars = state.powerUps.filter((p) => p.kind === 'star').map((p) => state.startY - p.y).sort((a, b) => a - b);
+        expect(stars, `seed ${seed}`).toHaveLength(STAR_COUNT);
+        expect(stars[0]).toBeGreaterThan(ZONE_EDGE);
+        expect(stars.at(-1)).toBeLessThan(10000 - ZONE_EDGE);
+        for (let i = 1; i < stars.length; i++) {
+          expect(stars[i] - stars[i - 1]).toBeGreaterThanOrEqual(200);
+        }
       }
     });
 
@@ -1281,7 +1315,8 @@ describe('engine', () => {
       const events = collect(state, createInput(), 0.2); // crosses 1000 m: the zone change starts
       expect(state.stars).toEqual({ collected: 3, missed: 1, final: true });
       expect(events).toContainEqual({ type: 'satisfaction', rating: 4 });
-      expect(state.zoneChange?.summary).toEqual({ kind: 'satisfaction', rating: 4 });
+      expect(state.zoneChange?.summary).toEqual({ kind: 'satisfaction', rating: 4, stars: { collected: 3, total: STAR_COUNT } });
+      expect(starReport(state.stars)).toEqual({ collected: 3, total: STAR_COUNT });
       expect(collect(state, createInput(), 10).some((e) => e.type === 'satisfaction')).toBe(false);
     });
 
@@ -1313,7 +1348,7 @@ describe('engine', () => {
       return state;
     }
 
-    it('tickets and priority tickets appear only there, not near its boundaries, at least 10 m and 60 m apart', () => {
+    it('it has its 25 tickets and 5 priority tickets, only there, not near its boundaries, at least 10 m and 30 m apart', () => {
       for (const seed of [41, 42, 43]) {
         const state = createGame(seed);
         state.platforms = [];
@@ -1324,13 +1359,12 @@ describe('engine', () => {
             .filter((p) => p.kind === kind)
             .map((p) => state.startY - p.y)
             .sort((a, b) => a - b);
-        for (const [kind, distance, few, many] of [
-          ['ticket', 100, 15, 60],
-          ['prio', 600, 2, 15],
+        for (const [kind, distance, count] of [
+          ['ticket', 100, TICKET_COUNT],
+          ['prio', 300, PRIO_COUNT],
         ] as const) {
           const found = heights(kind);
-          expect(found.length, `${kind}, seed ${seed}`).toBeGreaterThanOrEqual(few);
-          expect(found.length, `${kind}, seed ${seed}`).toBeLessThanOrEqual(many);
+          expect(found, `${kind}, seed ${seed}`).toHaveLength(count);
           expect(found[0]).toBeGreaterThan(10000 + ZONE_EDGE);
           expect(found.at(-1)).toBeLessThan(20000 - ZONE_EDGE);
           for (let i = 1; i < found.length; i++) {
@@ -1425,10 +1459,10 @@ describe('engine', () => {
       expect(state.powerUps.some((p) => p.kind === 'ticket' || p.kind === 'prio')).toBe(false);
     });
 
-    it('the hotline shows its rating at the first zone change, Professional Service its report at the second', () => {
+    it('the hotline shows its rating at the first zone change, Professional Service its report at the second, Projektmanagement its milestones at the third', () => {
       const state = createGame(5);
       const summaries: unknown[] = [];
-      for (let i = 0; i < 3000 && summaries.length < 2; i++) {
+      for (let i = 0; i < 4000 && summaries.length < 3; i++) {
         if (state.phase === 'zoneChange') {
           if (state.zoneChange!.time === 0) {
             summaries.push(state.zoneChange!.summary?.kind);
@@ -1444,7 +1478,494 @@ describe('engine', () => {
           update(state, createInput(), DT);
         }
       }
-      expect(summaries).toEqual(['satisfaction', 'tickets']);
+      expect(summaries).toEqual(['satisfaction', 'tickets', 'milestones']);
+    });
+  });
+
+  describe('projektmanagement', () => {
+    /** The player stands high up in Projektmanagement (2500 m), on the only platform of the world. */
+    function inProject() {
+      const state = emptyGame();
+      state.zone = 2;
+      state.stars.final = true;
+      state.tickets.final = true;
+      const platform = state.platforms[0];
+      platform.y = platform.baseY = state.startY + PLAYER_HEIGHT - 25000;
+      state.player.y = platform.y - PLAYER_HEIGHT;
+      state.maxHeight = 25000;
+      state.cameraY = state.player.y - VIEW_HEIGHT * 0.4;
+      return state;
+    }
+
+    /** A platform of the test world, `y` its top. */
+    function addPlatform(state: GameState, x: number, y: number, kind: Platform['kind'] = 'normal', width = PLATFORM_WIDTH): Platform {
+      const platform: Platform = { ...state.platforms[0], id: state.nextId++, x, y, baseY: y, kind, width, vx: 0, dx: 0, belt: 0, spring: false };
+      state.platforms.push(platform);
+      return platform;
+    }
+
+    /** Projektmanagement with the player in the middle of a wide platform, and a team mate standing on it at `x`. */
+    function withBuddy(x = 40, time = BUDDY_DURATION) {
+      const state = inProject();
+      const floor = state.platforms[0];
+      Object.assign(floor, { x: 20, width: WORLD_WIDTH - 40 });
+      state.player.x = (WORLD_WIDTH - PLAYER_WIDTH) / 2;
+      state.player.standingOn = floor.id;
+      const buddy: Buddy = { time, x, y: state.player.y, vx: 0, vy: 0, facing: 1, standingOn: floor.id, stood: 0, aim: null, goal: { kind: 'player', id: 0 }, fireCooldown: 0, shootPose: 0, meeting: 0, jetpack: 0 };
+      state.buddy = buddy;
+      return { state, floor, buddy };
+    }
+
+    /** Runs the round; fails as soon as the team mate is under the score overlay or off the screen. */
+    function play(state: GameState, input: Input, seconds: number): GameState['events'] {
+      const events: GameState['events'] = [];
+      for (let t = 0; t < seconds; t += DT) {
+        update(state, input, DT);
+        events.push(...state.events);
+        state.events = [];
+        if (state.buddy) {
+          expect(state.buddy.y).toBeGreaterThanOrEqual(state.cameraY + HUD_COVER + BUDDY_HEADROOM - 1e-6);
+          expect(state.buddy.y).toBeLessThanOrEqual(state.cameraY + VIEW_HEIGHT);
+        }
+      }
+      return events;
+    }
+
+    it('reaching a milestone: +100, counted, and it says which one', () => {
+      const state = inProject();
+      const p = state.player;
+      state.powerUps.push({ id: 900, kind: 'milestone', x: p.x, y: p.y, milestone: 3 });
+      update(state, createInput(), DT);
+      expect(state.bonus).toBe(MILESTONE_BONUS);
+      expect(state.milestones).toEqual({ reached: 1, missed: 0, final: false });
+      expect(state.events).toContainEqual({ type: 'milestone', x: p.x + 12, y: p.y, points: MILESTONE_BONUS, number: 3 });
+    });
+
+    it('a milestone that leaves the screen is missed; one that comes back in cheat mode is not (yet)', () => {
+      const state = inProject();
+      state.powerUps.push({ id: 900, kind: 'milestone', x: 100, y: state.cameraY + VIEW_HEIGHT + 150, milestone: 1 });
+      update(state, createInput(), DT);
+      expect(state.milestones.missed).toBe(1);
+      expect(state.powerUps).toHaveLength(0);
+      toggleCheat(state);
+      const down = createInput();
+      down.down = true;
+      run(state, down, 0.5);
+      expect(state.powerUps.map((p) => p.id)).toEqual([900]);
+      expect(state.milestones.missed).toBe(0);
+    });
+
+    it('reports when Projektmanagement is done: what is left is missed, then it is final', () => {
+      expect(milestoneReport({ reached: 0, missed: 0, final: false })).toBeNull();
+      expect(milestoneReport({ reached: 7, missed: 3, final: true })).toEqual({ reached: 7, total: MILESTONE_COUNT });
+
+      const state = inProject();
+      state.milestones = { reached: 8, missed: 1, final: false };
+      state.player.y = state.startY - 29900; // 2990 m
+      state.maxHeight = 29900;
+      state.cameraY = state.player.y - VIEW_HEIGHT * 0.4;
+      state.player.standingOn = null;
+      state.player.vy = -JUMP_VELOCITY;
+      // Left behind just below, not reached when the zone is done.
+      state.powerUps.push({ id: 900, kind: 'milestone', x: 0, y: state.player.y + 200, milestone: 10 });
+      const events = collect(state, createInput(), 0.2); // crosses 3000 m
+      const report = { reached: 8, total: MILESTONE_COUNT };
+      expect(state.milestones).toEqual({ reached: 8, missed: 2, final: true });
+      expect(events).toContainEqual({ type: 'milestoneReport', report });
+      expect(state.zoneChange?.summary).toEqual({ kind: 'milestones', report });
+
+      // Final: a milestone still gives points, but counts no more.
+      collect(state, createInput(), 10);
+      state.powerUps.push({ id: 901, kind: 'milestone', x: state.player.x, y: state.player.y, milestone: 10 });
+      update(state, createInput(), DT);
+      expect(state.milestones).toEqual({ reached: 8, missed: 2, final: true });
+      expect(zoneResults(state)).toEqual({ satisfaction: null, stars: null, tickets: null, milestones: report });
+    });
+
+    it('the team mate joins for 30 s where the resource was, drops down and lands; a second one fills it up again', () => {
+      const state = inProject();
+      const p = state.player;
+      state.powerUps.push({ id: 900, kind: 'buddy', x: p.x, y: p.y });
+      const events = collect(state, createInput(), DT);
+      expect(state.buddy?.time).toBeCloseTo(BUDDY_DURATION, 1);
+      expect(events).toContainEqual({ type: 'buddy', x: p.x + 12, y: p.y });
+      collect(state, createInput(), 1);
+      expect(state.buddy?.standingOn).toBe(state.platforms[0].id); // the player's platform
+      expect(state.buddy?.y).toBe(p.y);
+      state.buddy!.time = 2;
+      state.powerUps.push({ id: 901, kind: 'buddy', x: p.x, y: p.y });
+      update(state, createInput(), DT);
+      expect(state.buddy?.time).toBeCloseTo(BUDDY_DURATION, 1);
+    });
+
+    it('with nothing to do it joins the player: beside them, looking the same way', () => {
+      const { state, buddy } = withBuddy(30);
+      state.player.facing = -1;
+      play(state, createInput(), 2);
+      expect(Math.abs(buddy.x - state.player.x)).toBeCloseTo(BUDDY_SIDE, 0);
+      expect(buddy.y).toBe(state.player.y);
+      expect(buddy.facing).toBe(-1);
+    });
+
+    it('jumps from platform to platform like a player, up to the player', () => {
+      const { state, floor, buddy } = withBuddy();
+      const low = addPlatform(state, 20, floor.y + 300);
+      addPlatform(state, 200, floor.y + 150);
+      Object.assign(buddy, { x: 30, y: low.y - PLAYER_HEIGHT, standingOn: low.id });
+      const events = play(state, createInput(), 4);
+      expect(buddy.standingOn).toBe(floor.id);
+      expect(Math.abs(buddy.x - state.player.x)).toBeCloseTo(BUDDY_SIDE, 0);
+      expect(events.some((e) => e.type === 'buddyReturn')).toBe(false); // it made every jump
+      expect(events.some((e) => e.type === 'jump')).toBe(false); // its jumps are quiet
+    });
+
+    it('waits a moment on a platform before it jumps on', () => {
+      const { state, floor, buddy } = withBuddy();
+      const low = addPlatform(state, 20, floor.y + 150);
+      Object.assign(buddy, { x: 30, y: low.y - PLAYER_HEIGHT, standingOn: low.id });
+      run(state, createInput(), BUDDY_REACTION - 2 * DT);
+      expect(buddy.standingOn).toBe(low.id);
+      run(state, createInput(), 4 * DT);
+      expect(buddy.standingOn).toBeNull();
+      expect(buddy.vy).toBeLessThan(0);
+    });
+
+    it('collects what is on screen, also on another platform; it counts for the player', () => {
+      const { state, floor, buddy } = withBuddy(30);
+      const shelf = addPlatform(state, 280, floor.y - 80);
+      state.powerUps.push({ id: 901, kind: 'milestone', x: shelf.x + 22, y: shelf.y - 48, milestone: 4 });
+      const x = state.player.x;
+      const events = play(state, createInput(), 4);
+      expect(events).toContainEqual({ type: 'milestone', x: shelf.x + 34, y: shelf.y - 48, points: MILESTONE_BONUS, number: 4 });
+      expect(state.milestones.reached).toBe(1);
+      expect(state.powerUps).toEqual([]);
+      expect(state.player.x).toBe(x); // the player did not move
+      expect(buddy.goal.kind).toBe('player'); // then back to the player
+    });
+
+    it('hops for a power-up right above it and lands back on its platform', () => {
+      const { state, floor, buddy } = withBuddy(60);
+      state.powerUps.push({ id: 901, kind: 'points', x: 66, y: floor.y - 120 });
+      const events = play(state, createInput(), 2);
+      expect(events.some((e) => e.type === 'points')).toBe(true);
+      expect(buddy.standingOn).toBe(floor.id);
+    });
+
+    it('never goes up under the score overlay, its name tag neither: its jumps stay below it', () => {
+      const { state, floor, buddy } = withBuddy(30);
+      // A power-up just below the overlay, on a platform high up the screen, over a platform in between.
+      const step = addPlatform(state, 40, state.cameraY + 250);
+      const top = addPlatform(state, 60, state.cameraY + 200);
+      state.powerUps.push({ id: 901, kind: 'points', x: top.x + 22, y: top.y - 48 });
+      expect(top.y - 48).toBeGreaterThanOrEqual(state.cameraY + HUD_COVER);
+      Object.assign(buddy, { x: floor.x + 10 });
+      const events = play(state, createInput(), 5); // fails at once if it gets under the overlay
+      expect(events.some((e) => e.type === 'points')).toBe(true);
+      expect(buddy.y).toBeGreaterThanOrEqual(state.cameraY + HUD_COVER + BUDDY_HEADROOM);
+      expect(step.broken).toBe(false);
+    });
+
+    it('fallen off the screen, it jumps back up from below: endless parachutes', () => {
+      const { state, floor, buddy } = withBuddy();
+      Object.assign(buddy, { x: 200, y: state.cameraY + VIEW_HEIGHT + 5, standingOn: null, vy: 400 });
+      const events = collect(state, createInput(), DT);
+      expect(events).toContainEqual({ type: 'buddyReturn', x: expect.any(Number) });
+      expect(buddy.y).toBeLessThanOrEqual(state.cameraY + VIEW_HEIGHT);
+      expect(buddy.vy).toBeLessThan(0);
+      play(state, createInput(), 2);
+      expect(buddy.standingOn).toBe(floor.id); // back with the player
+      expect(state.lives).toBe(MAX_LIVES); // costs nothing
+    });
+
+    it('drops out from under the score overlay when the camera comes down (the player on the parachute)', () => {
+      const { state, buddy } = withBuddy();
+      // The camera came down 40 px: the platform the team mate stands on is now under the overlay.
+      const shelf = addPlatform(state, 20, state.cameraY + HUD_COVER + BUDDY_HEADROOM + PLAYER_HEIGHT - 40);
+      Object.assign(buddy, { x: 30, y: shelf.y - PLAYER_HEIGHT, standingOn: shelf.id });
+      play(state, createInput(), DT);
+      expect(buddy.standingOn).toBeNull();
+      expect(buddy.y).toBe(state.cameraY + HUD_COVER + BUDDY_HEADROOM);
+    });
+
+    it('keeps up when the player races up: always on screen, never under the overlay, back from below as often as needed', () => {
+      const state = createGame(77);
+      state.zone = 2;
+      state.player.y = state.startY - 22000;
+      state.cameraY = state.player.y - VIEW_HEIGHT * 0.4;
+      state.buddy = { time: BUDDY_DURATION, x: 100, y: state.player.y, vx: 0, vy: 0, facing: 1, standingOn: null, stood: 0, aim: null, goal: { kind: 'player', id: 0 }, fireCooldown: 0, shootPose: 0, meeting: 0, jetpack: 0 };
+      let returns = 0;
+      for (let i = 0; i < 600 && state.phase === 'playing'; i++) {
+        state.invulnerable = 10;
+        state.player.standingOn = null;
+        state.player.y = state.cameraY + VIEW_HEIGHT * 0.3;
+        state.player.vy = -JUMP_VELOCITY;
+        update(state, createInput(), DT);
+        returns += state.events.filter((e) => e.type === 'buddyReturn').length;
+        state.events = [];
+        expect(state.buddy!.y).toBeGreaterThanOrEqual(state.cameraY + HUD_COVER + BUDDY_HEADROOM - 1e-6);
+        expect(state.buddy!.y).toBeLessThanOrEqual(state.cameraY + VIEW_HEIGHT);
+      }
+      expect(returns).toBeGreaterThan(0);
+    });
+
+    it('shoots the imps on screen: goes below one and fires straight up; the kill counts for the player', () => {
+      const { state, floor, buddy } = withBuddy(30);
+      const imp = newMonster(state, 'wobbler', 260, floor.y - 200); // high up, but out from under the overlay
+      state.monsters.push(imp);
+      const events = play(state, createInput(), 3);
+      const shots = events.filter((e) => e.type === 'buddyShoot').length;
+      expect(shots).toBeGreaterThan(0);
+      expect(events).toContainEqual(expect.objectContaining({ type: 'kill', by: 'shot', points: MONSTER_TYPES.wobbler.bonus }));
+      expect(state.monsters).toEqual([]);
+      expect(state.kills).toBe(1);
+      expect(events.some((e) => e.type === 'shoot')).toBe(false); // the player did not shoot
+      expect(buddy.goal.kind).toBe('player');
+    });
+
+    it('shoots no faster than every BUDDY_FIRE_COOLDOWN', () => {
+      const { state, floor, buddy } = withBuddy(150);
+      const imp = newMonster(state, 'wobbler', buddy.x + (PLAYER_WIDTH - MONSTER_WIDTH) / 2, floor.y - 200);
+      imp.hp = 3;
+      state.monsters.push(imp);
+      const times: number[] = [];
+      for (let t = 0; t < 1.5 && state.monsters.length > 0; t += DT) {
+        update(state, createInput(), DT);
+        if (state.events.some((e) => e.type === 'buddyShoot')) {
+          times.push(state.time);
+        }
+        state.events = [];
+      }
+      expect(times.length).toBeGreaterThanOrEqual(3);
+      expect(times[1] - times[0]).toBeGreaterThanOrEqual(BUDDY_FIRE_COOLDOWN - 1e-9);
+      expect(times[2] - times[1]).toBeGreaterThanOrEqual(BUDDY_FIRE_COOLDOWN - 1e-9);
+    });
+
+    it('jumps on an imp it comes down on', () => {
+      const { state, floor, buddy } = withBuddy();
+      const imp = newMonster(state, 'wobbler', 300, floor.y - 70);
+      imp.phase = -2 * state.time; // in the middle of its wobble: it hardly moves now
+      state.monsters.push(imp);
+      Object.assign(buddy, { x: imp.baseX + 5, y: imp.y - PLAYER_HEIGHT - 4, standingOn: null, vy: 300 });
+      const events = collect(state, createInput(), 0.1);
+      expect(events).toContainEqual(expect.objectContaining({ type: 'kill', by: 'stomp' }));
+      expect(buddy.vy).toBeLessThan(0);
+    });
+
+    /** The team mate in the air, a little above `platform`, about to come down on it. */
+    function dropOn(buddy: Buddy, platform: Platform, above = 40) {
+      Object.assign(buddy, { x: platform.x + 10, y: platform.y - PLAYER_HEIGHT - above, standingOn: null, vy: 0, vx: 0, aim: null });
+    }
+
+    it('sets platforms off as the player does: brown breaks under it, crumbling crumbles, spikes and springs throw it up', () => {
+      const { state, floor, buddy } = withBuddy();
+      const brown = addPlatform(state, 160, floor.y - 120, 'breaking');
+      dropOn(buddy, brown);
+      let events = play(state, createInput(), 1);
+      expect(brown.broken).toBe(true);
+      expect(events).toContainEqual({ type: 'break' });
+      expect(buddy.standingOn).toBe(floor.id); // fell through
+
+      const crumbling = addPlatform(state, 60, floor.y - 100, 'crumbling');
+      dropOn(buddy, crumbling, 20);
+      play(state, createInput(), 0.25);
+      expect(crumbling.crumble).toBeGreaterThan(0);
+      expect(crumbling.crumble).toBeLessThan(CRUMBLE_DELAY);
+
+      // Below the floor: room up to the score overlay.
+      const lives = state.lives;
+      const spikes = addPlatform(state, 260, floor.y + 150, 'spiked');
+      dropOn(buddy, spikes, 20);
+      events = play(state, createInput(), 0.2);
+      expect(buddy.vy).toBeLessThan(-JUMP_VELOCITY / 2);
+      expect(state.lives).toBe(lives); // spikes do not hurt it
+      expect(events.some((e) => e.type === 'hurt')).toBe(false);
+
+      const spring = addPlatform(state, 160, floor.y + 150);
+      spring.spring = true;
+      dropOn(buddy, spring, 20);
+      events = play(state, createInput(), 0.2); // up to the score overlay at most (`play` checks)
+      expect(events).toContainEqual({ type: 'spring' });
+      expect(buddy.vy).toBeLessThan(-JUMP_VELOCITY);
+    });
+
+    it('with the toolbox it repairs a brown platform it lands on, as the player', () => {
+      const { state, floor, buddy } = withBuddy();
+      state.toolbox = 5;
+      const brown = addPlatform(state, 160, floor.y - 120, 'breaking');
+      dropOn(buddy, brown);
+      const events = play(state, createInput(), 0.3);
+      expect(brown.kind).toBe('repaired');
+      expect(brown.broken).toBe(false);
+      expect(events).toContainEqual(expect.objectContaining({ type: 'repair', points: REPAIR_BONUS }));
+    });
+
+    it('a vanishing platform is gone when it jumps off', () => {
+      const { state, floor, buddy } = withBuddy();
+      const pink = addPlatform(state, 40, floor.y - 60, 'vanishing');
+      Object.assign(buddy, { x: 50, y: pink.y - PLAYER_HEIGHT, standingOn: pink.id });
+      const events = play(state, createInput(), 1.5); // back to the player on the floor
+      expect(state.platforms).not.toContain(pink);
+      expect(events).toContainEqual({ type: 'vanish' });
+      expect(buddy.standingOn).toBe(floor.id);
+    });
+
+    it('a calendar holds it in a meeting: it sits still for 3 s, then goes on; the player has none', () => {
+      const { state, floor, buddy } = withBuddy();
+      const calendar = addPlatform(state, 40, floor.y - 100, 'calendar');
+      dropOn(buddy, calendar, 20);
+      let events = play(state, createInput(), 0.3);
+      expect(buddy.standingOn).toBe(calendar.id);
+      expect(buddy.meeting).toBeGreaterThan(MEETING_DURATION - 0.3);
+      expect(events).toContainEqual({ type: 'buddyMeeting' });
+      expect(state.meeting).toBe(0);
+      const x = buddy.x;
+      events = play(state, createInput(), MEETING_DURATION - 0.4);
+      expect(buddy.standingOn).toBe(calendar.id);
+      expect(buddy.x).toBe(x);
+      expect(events.some((e) => e.type === 'buddyShoot' || e.type === 'meeting')).toBe(false);
+      play(state, createInput(), 1.5); // over: back to the player, high up under the overlay it walks off the edge
+      expect(buddy.meeting).toBe(0);
+      expect(buddy.standingOn).toBe(floor.id);
+    });
+
+    it('jumps only for platforms it can stand on: not for brown ones, spikes or springs', () => {
+      const { state, floor, buddy } = withBuddy(40);
+      // The player high up on the right: the way there is a brown, a spiked and a spring platform, and a normal one further off.
+      Object.assign(state.player, { x: 300, y: floor.y - 100 - PLAYER_HEIGHT });
+      const shelf = addPlatform(state, 290, floor.y - 100);
+      state.player.standingOn = shelf.id;
+      const traps = [addPlatform(state, 90, floor.y - 90, 'breaking'), addPlatform(state, 150, floor.y - 90, 'spiked'), addPlatform(state, 210, floor.y - 90)];
+      traps[2].spring = true;
+      update(state, createInput(), BUDDY_REACTION + DT);
+      update(state, createInput(), DT);
+      expect(buddy.aim === null || !traps.some((p) => p.id === buddy.aim)).toBe(true);
+      play(state, createInput(), 2);
+      expect(traps[0].broken).toBe(false);
+      expect(buddy.standingOn).toBe(shelf.id);
+    });
+
+    it('a jetpack lifts both: the player collects it, the team mate flies up beside, below the score overlay', () => {
+      const { state, buddy } = withBuddy();
+      const p = state.player;
+      state.powerUps.push({ id: 901, kind: 'jetpack', x: p.x, y: p.y });
+      const y = buddy.y;
+      play(state, createInput(), 0.5);
+      expect(state.jetpack).toBeGreaterThan(0);
+      expect(Math.abs(buddy.jetpack - state.jetpack)).toBeLessThanOrEqual(DT + 1e-9);
+      expect(buddy.standingOn).toBeNull();
+      expect(buddy.y).toBeLessThan(y - 300);
+      play(state, createInput(), JETPACK_DURATION - 0.4);
+      expect(buddy.jetpack).toBe(0);
+      expect(buddy.vy).toBeLessThan(0); // a jump at the end, as the player
+      expect(state.jetpack).toBe(0);
+    });
+
+    it('a jetpack the team mate collects gives the player one too', () => {
+      const { state, buddy } = withBuddy(40);
+      state.powerUps.push({ id: 901, kind: 'jetpack', x: buddy.x + 8, y: buddy.y });
+      const events = play(state, createInput(), DT);
+      expect(state.powerUps).toHaveLength(0);
+      expect(state.jetpack).toBe(JETPACK_DURATION);
+      expect(buddy.jetpack).toBe(JETPACK_DURATION);
+      expect(events).toContainEqual({ type: 'jetpackStart' });
+    });
+
+    it('leaves the power-ups alone that are still under the score overlay or that the jetpack pulls in', () => {
+      const { state, buddy } = withBuddy();
+      const covered: PowerUp = { id: 901, kind: 'milestone', x: 100, y: state.cameraY + HUD_COVER - 1, milestone: 1 };
+      const pulled: PowerUp = { id: 902, kind: 'milestone', x: 300, y: state.player.y - 100, milestone: 2, pulled: true };
+      state.powerUps.push(covered, pulled);
+      update(state, createInput(), DT);
+      expect(buddy.goal).toEqual({ kind: 'player', id: 0 });
+    });
+
+    it('leaves when its time is up', () => {
+      const { state } = withBuddy(40, 0.5);
+      const events = collect(state, createInput(), 0.6);
+      expect(state.buddy).toBeNull();
+      expect(events.filter((e) => e.type === 'buddyEnd')).toHaveLength(1);
+    });
+
+    it('comes along to the start of the next zone: on the start platform beside the player', () => {
+      const { state, buddy } = withBuddy();
+      state.player.standingOn = null;
+      state.player.y = state.startY - 29995;
+      state.cameraY = state.player.y - VIEW_HEIGHT * 0.4;
+      state.player.vy = -JUMP_VELOCITY;
+      buddy.y = state.player.y + 300;
+      buddy.standingOn = null;
+      const skip = createInput();
+      run(state, createInput(), 0.6);
+      skip.skip = true;
+      run(state, skip, DT);
+      expect(state.player.standingOn).not.toBeNull(); // at the start of Development
+      expect(buddy.standingOn).toBe(state.player.standingOn);
+      expect(buddy.y).toBe(state.player.y);
+      expect(Math.abs(buddy.x - state.player.x)).toBeLessThanOrEqual(BUDDY_SIDE);
+    });
+
+    describe('calendar', () => {
+      /** The player falls onto a calendar from just above, with jump and right held. */
+      function ontoCalendar() {
+        const state = emptyGame();
+        const platform = state.platforms[0];
+        platform.kind = 'calendar';
+        state.player.standingOn = null;
+        state.player.y = platform.y - PLAYER_HEIGHT - 10;
+        state.player.vy = 200;
+        const input = createInput();
+        input.jump = true;
+        input.right = true;
+        return { state, platform, input };
+      }
+
+      it('landing on it is a meeting: 3 s without jumping or walking, then the player jumps on', () => {
+        const { state, platform, input } = ontoCalendar();
+        const events = collect(state, input, 0.1);
+        expect(events).toContainEqual({ type: 'meeting' });
+        expect(events.some((e) => e.type === 'jump')).toBe(false);
+        expect(state.meeting).toBeGreaterThan(MEETING_DURATION - 0.1);
+        const x = state.player.x;
+        const sitting = collect(state, input, MEETING_DURATION - 0.3);
+        expect(state.player.standingOn).toBe(platform.id);
+        expect(state.player.x).toBe(x);
+        expect(sitting.some((e) => e.type === 'jump' || e.type === 'meetingEnd')).toBe(false);
+        const after = collect(state, input, 0.4);
+        expect(after.map((e) => e.type).filter((t) => t === 'meetingEnd' || t === 'jump')).toEqual(['meetingEnd', 'jump']);
+        expect(state.meeting).toBe(0);
+      });
+
+      it('every landing is another meeting', () => {
+        const { state, input } = ontoCalendar();
+        input.right = false;
+        const events = collect(state, input, MEETING_DURATION + 1.5); // sits, jumps, comes down on it again
+        expect(events.filter((e) => e.type === 'meeting')).toHaveLength(2);
+      });
+
+      it('a hit by an imp ends the meeting at once', () => {
+        const { state, input } = ontoCalendar();
+        collect(state, input, 0.1);
+        state.monsters.push(newMonster(state, 'wobbler', state.player.x - 5, state.player.y));
+        const events = collect(state, createInput(), DT);
+        expect(state.lives).toBe(MAX_LIVES - 1);
+        expect(state.meeting).toBe(0);
+        expect(events).toContainEqual({ type: 'meetingEnd' });
+      });
+
+      it('appears only in Projektmanagement, as part of the climbable chain', () => {
+        let count = 0;
+        for (const seed of [81, 82, 83]) {
+          const state = createGame(seed);
+          state.platforms = [];
+          fillRange(state, state.startY, state.startY - 40000);
+          expectClimbable(state.platforms, state.startY, state.startY - 40000, `seed ${seed}`);
+          const calendars = state.platforms.filter((p) => p.kind === 'calendar').map((p) => state.startY - p.y);
+          // The step below decides, so one may stand a gap above the zone's top.
+          expect(calendars.every((height) => height > 20000 && height < 30000 + MAX_GAP)).toBe(true);
+          count += calendars.length;
+        }
+        expect(count).toBeGreaterThan(10);
+      });
     });
   });
 
@@ -1560,32 +2081,37 @@ describe('engine', () => {
   });
 
   describe('power-ups at fixed places', () => {
-    it('phones three times in the hotline, laptops twice in Professional Service, toolboxes twice in Operations: one in each part', () => {
+    it('phones three times and the stars in the hotline, laptops twice and the tickets in Professional Service, milestones ten times and team mates twice in Projektmanagement, toolboxes twice in Operations: one in each part', () => {
+      // Kind, zone, count, and where its parts start and end (px above the zone's bottom): stars,
+      // tickets and the project plan up to 850 m of the zone.
       const fixed = [
-        ['callback', 0, 3],
-        ['laptop', 1, 2],
-        ['toolbox', 4, 2],
+        ['callback', 0, 3, 0, 10000],
+        ['star', 0, STAR_COUNT, ZONE_EDGE, 8500],
+        ['laptop', 1, 2, 0, 10000],
+        ['prio', 1, PRIO_COUNT, ZONE_EDGE, 8500],
+        ['ticket', 1, TICKET_COUNT, ZONE_EDGE, 8500],
+        ['milestone', 2, MILESTONE_COUNT, 0, 8500],
+        ['buddy', 2, 2, 0, 10000],
+        ['toolbox', 4, 2, 0, 10000],
       ] as const;
       const firsts = new Set<number>();
       for (let seed = 1; seed <= 30; seed++) {
-        const state = createGame(seed);
-        state.platforms = [];
-        state.powerUps = [];
-        // The start screen of createGame may already hold the first phone: forget it with the power-ups.
-        state.lastPowerUpY = Object.fromEntries(Object.keys(state.lastPowerUpY).map((kind) => [kind, Infinity])) as GameState['lastPowerUpY'];
+        const state = blankWorld(seed);
         fillRange(state, state.startY, state.startY - 51000);
-        for (const [kind, zone, count] of fixed) {
+        for (const [kind, zone, count, start, span] of fixed) {
           const found = state.powerUps
             .filter((p) => p.kind === kind)
             .map((p) => state.startY - p.y)
             .sort((a, b) => a - b);
           expect(found, `${kind}, seed ${seed}`).toHaveLength(count);
           const bottom = zone * 10000;
-          const part = 10000 / count;
+          const part = (span - start) / count;
           const due = fixedHeights(state.seed, kind);
           found.forEach((height, i) => {
-            expect(height, `${kind} ${i}, seed ${seed}`).toBeGreaterThan(bottom + i * part);
-            expect(height, `${kind} ${i}, seed ${seed}`).toBeLessThan(bottom + (i + 1) * part);
+            expect(height, `${kind} ${i}, seed ${seed}`).toBeGreaterThan(bottom + start + i * part);
+            // Many are close together: one may come after its part, without losing the next.
+            const end = count > 3 ? bottom + 10000 : bottom + (i + 1) * part;
+            expect(height, `${kind} ${i}, seed ${seed}`).toBeLessThan(end);
             expect(height).toBeGreaterThanOrEqual(due[i]);
             expect(nearZoneEdge(height)).toBe(false);
           });
@@ -1601,6 +2127,17 @@ describe('engine', () => {
       expect(fixedHeights(5, 'laptop')).toEqual(fixedHeights(5, 'laptop'));
       expect(fixedHeights(5, 'laptop')).not.toEqual(fixedHeights(6, 'laptop'));
       expect(fixedHeights(5, 'points')).toEqual([]);
+    });
+
+    it('one that comes late does not swallow the next: every star, ticket and milestone comes, over many seeds', () => {
+      for (let seed = 100; seed < 300; seed++) {
+        const state = blankWorld(seed);
+        fillRange(state, state.startY, state.startY - 30000);
+        const count = (kind: string) => state.powerUps.filter((p) => p.kind === kind).length;
+        expect([count('star'), count('ticket'), count('prio')], `seed ${seed}`).toEqual([STAR_COUNT, TICKET_COUNT, PRIO_COUNT]);
+        const milestones = state.powerUps.filter((p) => p.kind === 'milestone').sort((a, b) => b.y - a.y);
+        expect(milestones.map((p) => p.milestone), `seed ${seed}`).toEqual(Array.from({ length: MILESTONE_COUNT }, (_, i) => i + 1));
+      }
     });
   });
 
@@ -1947,8 +2484,9 @@ describe('engine', () => {
       const state = crossing(1, true);
       state.stars.collected = 4;
       update(state, createInput(), DT);
-      expect(state.zoneChange).toEqual({ zone: 1, time: 0, summary: { kind: 'satisfaction', rating: 5 } });
-      const timeline = zoneChangeTimeline(1, { kind: 'satisfaction', rating: 5 });
+      const summary = { kind: 'satisfaction', rating: 5, stars: { collected: 4, total: STAR_COUNT } } as const;
+      expect(state.zoneChange).toEqual({ zone: 1, time: 0, summary });
+      const timeline = zoneChangeTimeline(1, summary);
       expect(timeline.command).toBe(zoneCommand(1));
       expect(zoneCommand(1)).toBe('jump professional-service');
       // No key before the rating is over.

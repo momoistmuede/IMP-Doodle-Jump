@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 18" width="68" height="18">
+  <!-- Kalender-Plattform (Projektmanagement): wer landet, sitzt 3 s im Meeting. Oben ragen die Ringe der Bindung heraus. -->
+  <defs>
+    <clipPath id="page"><rect x="1" y="5" width="66" height="12" rx="3"/></clipPath>
+  </defs>
+  <rect x="1" y="5" width="66" height="12" rx="3" fill="#ffffff"/>
+  <g clip-path="url(#page)">
+    <rect x="0" y="5" width="68" height="4.5" fill="#e63946"/>
+    <path d="M6.5 9.5 V17 M17.5 9.5 V17 M28.5 9.5 V17 M39.5 9.5 V17 M50.5 9.5 V17 M61.5 9.5 V17 M0 13.3 H68" stroke="#9d9e9e" stroke-width="0.8"/>
+    <rect x="28.5" y="9.5" width="11" height="8" fill="#8e7cc3" stroke="#6a4c93" stroke-width="0.8"/>
+    <path d="M30.5 11.8 H37.5 M30.5 14.8 H35.5" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round"/>
+  </g>
+  <path d="M1 9.5 H67" stroke="#3b3a2f" stroke-width="1"/>
+  <rect x="1" y="5" width="66" height="12" rx="3" fill="none" stroke="#3b3a2f" stroke-width="2"/>
+  <rect x="11.5" y="1" width="3.2" height="7.5" rx="1.6" fill="#9d9e9e" stroke="#3b3a2f" stroke-width="1.2"/>
+  <rect x="53.3" y="1" width="3.2" height="7.5" rx="1.6" fill="#9d9e9e" stroke="#3b3a2f" stroke-width="1.2"/>
+</svg>

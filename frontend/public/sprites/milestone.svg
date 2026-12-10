@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Meilenstein-Flagge (Projektmanagement): rote Flagge mit der Raute, die im Gantt-Diagramm einen Meilenstein markiert. -->
+  <path d="M6 3.5 C10 1.5 13 5.5 21 3.5 V13.5 C13 15.5 10 11.5 6 13.5 Z" fill="#e63946"/>
+  <path d="M6 10.5 C10 8.5 13 12.5 21 10.5 V13.5 C13 15.5 10 11.5 6 13.5 Z" fill="#c30827"/>
+  <path d="M13.5 5.2 L16.3 8.2 L13.5 11.2 L10.7 8.2 Z" fill="#ffffff" stroke="#3b3a2f" stroke-width="0.9" stroke-linejoin="round"/>
+  <path d="M6 3.5 C10 1.5 13 5.5 21 3.5 V13.5 C13 15.5 10 11.5 6 13.5 Z" fill="none" stroke="#3b3a2f" stroke-width="1.8" stroke-linejoin="round"/>
+  <ellipse cx="5" cy="21.3" rx="3.6" ry="1.4" fill="#5f5f5f" stroke="#3b3a2f" stroke-width="1.2"/>
+  <path d="M5 2.5 V21" stroke="#3b3a2f" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M5 3 V20.5" stroke="#9d9e9e" stroke-width="1" stroke-linecap="round"/>
+</svg>

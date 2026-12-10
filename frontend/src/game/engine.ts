@@ -1,5 +1,5 @@
 import { mixSeed, seededRandom, type Random } from './seed';
-import { typedCount, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, type TicketReport, type ZoneChange, type ZoneSummary } from './zoneChange';
+import { typedCount, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, type MilestoneReport, type StarReport, type TicketReport, type ZoneChange, type ZoneSummary } from './zoneChange';
 import { impSkin, PIXELS_PER_METER, ZONE_HEIGHT_M, ZONES, zoneIndexAtPx, zoneParams, type MonsterKind } from './zones';
 
 export type { MonsterKind } from './zones';
@@ -93,9 +93,10 @@ export const HEART_BONUS = 100;
 export const POINTS_BONUS = 200;
 /** A rating star of the hotline: a satisfied customer and a few points. */
 export const STAR_BONUS = 50;
+/** The hotline's customers: it has this many stars, at fixed places (`FIXED_SPAWNS`), one in each part of it. */
+export const STAR_COUNT = 15;
 /** Height of a zone in px; the hotline, where the rating stars are, is the first one. */
 const ZONE_HEIGHT_PX = ZONE_HEIGHT_M * PIXELS_PER_METER;
-const HOTLINE_HEIGHT = ZONE_HEIGHT_PX;
 /**
  * Tickets of Professional Service, the second zone: every collected one is a fixed fault. A priority
  * ticket gives more, and costs points when it leaves the screen uncollected (it escalates).
@@ -103,7 +104,14 @@ const HOTLINE_HEIGHT = ZONE_HEIGHT_PX;
 export const TICKET_BONUS = 50;
 export const PRIO_BONUS = 150;
 export const PRIO_PENALTY = 100;
-const SERVICE_TOP = 2 * ZONE_HEIGHT_PX;
+/**
+ * Professional Service has this many tickets and priority tickets, at fixed places (`FIXED_SPAWNS`),
+ * one of a kind in each part of the zone; TICKET_TOTAL in all.
+ */
+export const TICKET_COUNT = 25;
+export const PRIO_COUNT = 5;
+export const TICKET_TOTAL = TICKET_COUNT + PRIO_COUNT;
+const PROJECT_TOP = 3 * ZONE_HEIGHT_PX;
 /**
  * No power-up and no monster within this distance (px) of a zone boundary, above or below it: at the
  * start of a zone nothing waits right beside the player, and what belongs to a zone (the hotline's
@@ -146,6 +154,59 @@ export const REPAIR_BONUS = 25;
 export const CONVEYOR_SPEED = 120;
 /** A conveyor belt is longer than a normal platform, so there is time to walk or jump before its end. */
 export const CONVEYOR_WIDTH = 90;
+/**
+ * Milestones, the collectible of Projektmanagement (the third zone): the project plan has
+ * MILESTONE_COUNT of them, one in each part of the zone (`FIXED_SPAWNS`), numbered M1, M2, … in the
+ * order they appear. Each one reached gives MILESTONE_BONUS points; reaching all completes the project.
+ */
+export const MILESTONE_COUNT = 10;
+export const MILESTONE_BONUS = 100;
+/** A milestone is due at least this far (px) below the end of its part of the zone, and keeps this distance to the last one. */
+const MILESTONE_SLACK = 300;
+/**
+ * The milestones' parts end this far (px) above the zone's bottom, at 850 m of its 1000: so the last one
+ * has room before the zone's edge, also when it comes late.
+ */
+const MILESTONE_SPAN = 8500;
+/**
+ * Team mate, the power-up of Projektmanagement (a "resource"): for BUDDY_DURATION seconds a buddy plays
+ * along (`teamwork`). It moves like a player, jumps from platform to platform (and sets them off as the
+ * player does), shoots the imps on screen and collects what it can reach; with nothing to do it joins
+ * the player. It never goes up under the score overlay, and it has endless parachutes: fallen off the
+ * screen, it jumps back up from below. A jetpack, its or the player's, lifts both. The
+ * last BUDDY_WARNING seconds the HUD warns that it runs out. Twice per round through Projektmanagement
+ * (`FIXED_SPAWNS`). Who it is, name and look, is up to the screen (buddy.ts).
+ */
+export const BUDDY_DURATION = 30;
+export const BUDDY_WARNING = 3;
+/** With nothing else to do the buddy stands this far beside the player (x to x). */
+export const BUDDY_SIDE = 44;
+/** It stands this long on a platform (s) before it jumps on: it looks before it jumps. */
+export const BUDDY_REACTION = 0.12;
+/** Seconds between its shots; a little slower than the player. */
+export const BUDDY_FIRE_COOLDOWN = 0.4;
+/** It shoots at an imp whose middle is at most this far (px) beside its own. */
+const BUDDY_AIM = 18;
+/** It goes for an imp from at least this far (px) below it, so it has room to shoot. */
+const BUDDY_UNDER = 60;
+/** It only jumps for a platform that brings it this much (px) closer to what it is after. */
+const BUDDY_BETTER = 24;
+/** Of its top speed it plans with this share, so it makes the platform it jumps for. */
+const BUDDY_PLAN_SPEED = 0.75;
+/** Back from below: at least this high (px) up the screen. */
+const BUDDY_RETURN_RISE = 200;
+/** A goal this far (px) or more below its platform: with no jump to take, the buddy walks off the edge for it. */
+const BUDDY_DROP = 40;
+/**
+ * Room over its figure for its hat and the name tag above it (render.ts NAME_TAG: 16 + 12 px): the
+ * buddy keeps that much below the score overlay too, so nothing of it is covered.
+ */
+export const BUDDY_HEADROOM = 28;
+/**
+ * Calendar, a chain platform of Projektmanagement: whoever lands on it is in a meeting and has to sit
+ * it out, MEETING_DURATION seconds, before jumping on; no walking either.
+ */
+export const MEETING_DURATION = 3;
 /**
  * "Rückruf" phone: an extra life for one fall. Instead of the parachute (and a heart) the player is
  * called back: a handset comes down on its curly cord, then the cord pulls the player up onto a
@@ -194,7 +255,7 @@ const CLOUD_CYCLE = CLOUD_CARRY + CLOUD_FROZEN;
 /** No clouds in the first metres, where a new player learns to jump. */
 const CLOUD_START_HEIGHT = 500;
 
-export type PlatformKind = 'normal' | 'moving' | 'breaking' | 'repaired' | 'rescue' | 'vanishing' | 'crumbling' | 'vertical' | 'spiked' | 'cloud' | 'conveyor';
+export type PlatformKind = 'normal' | 'moving' | 'breaking' | 'repaired' | 'rescue' | 'vanishing' | 'crumbling' | 'vertical' | 'spiked' | 'cloud' | 'conveyor' | 'calendar';
 
 export interface Platform {
   id: number;
@@ -256,7 +317,7 @@ export interface Bullet {
   y: number;
 }
 
-export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy';
 
 export interface PowerUp {
   id: number;
@@ -265,11 +326,41 @@ export interface PowerUp {
   y: number;
   /** Motif from the zone the power-up was created in (only 'points'). */
   skin?: string;
+  /** Milestones: their number in the project plan, 1 to MILESTONE_COUNT (M1, M2, …). */
+  milestone?: number;
   /** Pulled in by the jetpack: it flies to the player (`magnet`). */
   pulled?: boolean;
   /** Tickets: seconds since remote maintenance shot a VPN tunnel to it; at TUNNEL_TIME it is fixed. */
   tunnel?: number;
 }
+
+/** The team mate of Projektmanagement while it helps (see BUDDY_DURATION): a figure in the player's box size. */
+export interface Buddy {
+  /** Seconds left. */
+  time: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  /** Id of the platform it stands on, or null while in the air. */
+  standingOn: number | null;
+  /** Seconds it has stood on its platform (it jumps on after BUDDY_REACTION). */
+  stood: number;
+  /** Platform it jumped for: it steers to land there. Null: it steers for its goal. */
+  aim: number | null;
+  /** What it is after (`buddyGoal`): an imp to shoot, a power-up to collect, or the player to join. */
+  goal: { kind: BuddyGoalKind; id: number };
+  fireCooldown: number;
+  /** Seconds left of the shooting pose. */
+  shootPose: number;
+  /** Seconds left of its meeting on a calendar (0: none): it sits it out like the player. */
+  meeting: number;
+  /** Seconds left of its jetpack flight (0: none): it got one with the player's. */
+  jetpack: number;
+}
+
+export type BuddyGoalKind = 'imp' | 'powerUp' | 'player';
 
 export interface Player {
   x: number;
@@ -339,6 +430,24 @@ export type GameEvent =
   | { type: 'escalation'; points: number }
   /** Professional Service is done: its tickets, fixed, left open and escalated. */
   | { type: 'ticketReport'; report: TicketReport }
+  /** Reached a milestone of Projektmanagement; `number` is its place in the project plan (M1, M2, …). */
+  | { type: 'milestone'; x: number; y: number; points: number; number: number }
+  /** Projektmanagement is done: the milestones reached of the plan. */
+  | { type: 'milestoneReport'; report: MilestoneReport }
+  /** Collected the team mate (Projektmanagement): the buddy joins at (x, y). */
+  | { type: 'buddy'; x: number; y: number }
+  /** The buddy's time is up: it leaves from (x, y), the top centre of its figure. */
+  | { type: 'buddyEnd'; x: number; y: number }
+  /** The buddy shot (at an imp). */
+  | { type: 'buddyShoot' }
+  /** The buddy fell off the screen and jumps back up from below, at x (its middle). */
+  | { type: 'buddyReturn'; x: number }
+  /** The buddy landed on a calendar: its meeting starts. */
+  | { type: 'buddyMeeting' }
+  /** Landed on a calendar: the meeting starts. */
+  | { type: 'meeting' }
+  /** The meeting is over: the player may jump again. */
+  | { type: 'meetingEnd' }
   /** Collected a toolbox (Operations). */
   | { type: 'toolbox' }
   /** Collected a remote laptop (Professional Service): remote maintenance starts. */
@@ -409,6 +518,10 @@ export interface GameState {
   remote: number;
   /** Seconds until remote maintenance shoots the next tunnel. */
   tunnelCooldown: number;
+  /** The team mate while it helps (Projektmanagement), or null. */
+  buddy: Buddy | null;
+  /** Seconds left of the meeting the player sits in on a calendar (0 = none): no jumping, no walking. */
+  meeting: number;
   /** "Rückruf" phones held, up to MAX_CALLBACKS: each makes one fall cost nothing (`recall`). */
   callbacks: number;
   /** Being pulled up on the cord: seconds since the fall, from where to where, and onto which platform. */
@@ -432,6 +545,8 @@ export interface GameState {
   lastMonsterY: number;
   /** y of the last power-up per kind, for the minimum distance between them. */
   lastPowerUpY: Record<PowerUpKind, number>;
+  /** Power-ups placed per kind in this world, for those at fixed places (`fixedSpawn`) and the milestone numbers. */
+  powerUpsPlaced: Record<PowerUpKind, number>;
   /**
    * Rating stars of the hotline: collected, and missed (left the screen at the bottom). Once nothing
    * of the hotline is on screen any more, the rating is final (`satisfaction`).
@@ -442,6 +557,11 @@ export interface GameState {
    * the zone is done (`ticketReport`).
    */
   tickets: TicketReport & { final: boolean };
+  /**
+   * Milestones of Projektmanagement: reached, and missed (left the screen at the bottom). The plan has
+   * MILESTONE_COUNT; final once the zone is done (`milestoneReport`).
+   */
+  milestones: { reached: number; missed: number; final: boolean };
   nextId: number;
   /** The world comes from this seed (seed.ts): each step of the chain gets its own random numbers from it. */
   seed: number;
@@ -472,18 +592,33 @@ interface PowerUpType {
  * Every power-up is one entry here; the game loop needs no changes for a new one. The order is the
  * order of the spawn checks: the rare jetpack first, so the frequent points do not crowd it out.
  */
-/**
- * Power-ups that do not come by chance but a fixed number of times, in one zone (index into ZONES):
- * once in each part of it, from a height the seed picks (`fixedHeights`).
- */
 /** Random numbers for where the power-ups of FIXED_SPAWNS are due (`fixedHeights`). */
 const FIXED_STREAM = 3;
 /** Room (px) a due power-up of FIXED_SPAWNS keeps up to the end of its part of the zone, to find a standing platform. */
 const FIXED_SLACK = 1500;
-const FIXED_SPAWNS: Partial<Record<PowerUpKind, { zone: number; count: number }>> = {
+/**
+ * The parts of the stars and tickets: from the zone's edge at the bottom up to 850 m of the zone, as
+ * the project plan, so the last one has room before the edge at the top, also when it comes late
+ * (where standing platforms are few: also with DIFFICULTY_RISES).
+ */
+const COLLECTIBLE_PARTS = { start: ZONE_EDGE, span: 8500 };
+/**
+ * Power-ups that do not come by chance but a fixed number of times, in one zone (index into ZONES):
+ * once in each part of it, from a height the seed picks (`fixedHeights`). `slack`: room (px) each keeps
+ * up to the end of its part, and its minimum distance to the last one of its kind (default FIXED_SLACK).
+ * `start` and `span`: the parts cover the zone from here (px above its bottom, default 0) up to here
+ * (default the whole zone). Hearts and the jetpack stay chance.
+ * New entries go at the end: the position picks the random numbers of a kind.
+ */
+const FIXED_SPAWNS: Partial<Record<PowerUpKind, { zone: number; count: number; slack?: number; start?: number; span?: number }>> = {
   callback: { zone: 0, count: 3 }, // hotline: three, so the limit of two held phones matters
   laptop: { zone: 1, count: 2 }, // Professional Service
   toolbox: { zone: 4, count: 2 }, // Operations
+  milestone: { zone: 2, count: MILESTONE_COUNT, slack: MILESTONE_SLACK, span: MILESTONE_SPAN }, // Projektmanagement: the project plan
+  buddy: { zone: 2, count: 2 }, // Projektmanagement
+  star: { zone: 0, count: STAR_COUNT, slack: 200, ...COLLECTIBLE_PARTS }, // the hotline's customers
+  prio: { zone: 1, count: PRIO_COUNT, slack: 300, ...COLLECTIBLE_PARTS }, // Professional Service
+  ticket: { zone: 1, count: TICKET_COUNT, slack: 100, ...COLLECTIBLE_PARTS },
 };
 
 const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
@@ -491,9 +626,13 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
     chance: () => 0.004,
     minDistance: 5000,
     minHeight: 3000,
+    // Collected by the player or the team mate: both get one.
     collect: (state) => {
       state.jetpack = JETPACK_DURATION;
       state.player.standingOn = null;
+      if (state.buddy) {
+        Object.assign(state.buddy, { jetpack: JETPACK_DURATION, standingOn: null, aim: null, meeting: 0 });
+      }
       state.events.push({ type: 'jetpackStart' });
     },
   },
@@ -531,19 +670,17 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
   points: {
     chance: () => 0.02,
     minDistance: 300,
-    // From zone 3 on: the hotline has the "Rückruf" phone in its place, Professional Service its tickets and the laptop.
-    minHeight: SERVICE_TOP,
+    // From zone 4 on: the hotline has the "Rückruf" phone in its place, Professional Service its tickets
+    // and the laptop, Projektmanagement its milestones and the team mate.
+    minHeight: PROJECT_TOP,
     collect: (state, powerUp) => {
       state.bonus += POINTS_BONUS;
       state.events.push({ type: 'points', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: POINTS_BONUS });
     },
   },
-  // Only in the hotline: every star is a satisfied customer. Last in the order, so it never crowds out the others.
+  // Only in the hotline, STAR_COUNT at fixed places (`FIXED_SPAWNS`): every star is a satisfied customer.
   star: {
-    chance: (state) => (state.stars.final ? 0 : 0.2),
-    minDistance: 200,
-    minHeight: 0,
-    maxHeight: HOTLINE_HEIGHT,
+    ...fixedSpawn('star', (state) => !state.stars.final),
     collect: (state, powerUp) => {
       state.bonus += STAR_BONUS;
       if (!state.stars.final) {
@@ -568,29 +705,48 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
       state.events.push({ type: 'laptop', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y });
     },
   },
-  // Only in Professional Service: a priority ticket blinks red; missed, it escalates and costs points
-  // (`leaveTickets`). Before the frequent tickets, so they do not crowd it out.
+  // Only in Professional Service, PRIO_COUNT at fixed places (`FIXED_SPAWNS`): a priority ticket blinks
+  // red; missed, it escalates and costs points (`leaveTickets`). Before the tickets: it goes first when both are due.
   prio: {
-    chance: (state) => (state.tickets.final ? 0 : 0.12),
-    minDistance: 600,
-    minHeight: ZONE_HEIGHT_PX,
-    maxHeight: SERVICE_TOP,
+    ...fixedSpawn('prio', (state) => !state.tickets.final),
     collect: (state, powerUp) => fixTicket(state, powerUp, 'prio', PRIO_BONUS),
   },
-  // The collectible of Professional Service: every ticket is a fixed fault.
+  // The collectible of Professional Service, TICKET_COUNT at fixed places (`FIXED_SPAWNS`): every ticket is a fixed fault.
   ticket: {
-    chance: (state) => (state.tickets.final ? 0 : 0.5),
-    minDistance: 100,
-    minHeight: ZONE_HEIGHT_PX,
-    maxHeight: SERVICE_TOP,
+    ...fixedSpawn('ticket', (state) => !state.tickets.final),
     collect: (state, powerUp) => fixTicket(state, powerUp, 'ticket', TICKET_BONUS),
+  },
+  // The collectible of Projektmanagement: the project plan's milestones, MILESTONE_COUNT at fixed places
+  // (`FIXED_SPAWNS`), one in each part of the zone.
+  milestone: {
+    ...fixedSpawn('milestone'),
+    collect: (state, powerUp) => {
+      state.bonus += MILESTONE_BONUS;
+      if (!state.milestones.final) {
+        state.milestones.reached++;
+      }
+      state.events.push({ type: 'milestone', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: MILESTONE_BONUS, number: powerUp.milestone ?? 0 });
+    },
+  },
+  // Only in Projektmanagement, twice (`FIXED_SPAWNS`): 30 s of a team mate fetching power-ups (`teamwork`).
+  buddy: {
+    ...fixedSpawn('buddy'),
+    collect: (state, powerUp) => {
+      const x = powerUp.x + POWER_UP_SIZE / 2;
+      if (state.buddy) {
+        state.buddy.time = BUDDY_DURATION; // a second one fills it up again
+      } else {
+        state.buddy = newBuddy(x - PLAYER_WIDTH / 2, powerUp.y, state.player.facing); // drops in where the resource was
+      }
+      state.events.push({ type: 'buddy', x, y: powerUp.y });
+    },
   },
 };
 
 /**
- * The heights (px) from which on a power-up of FIXED_SPAWNS is due: one in each part of its zone (the
- * zone divided into `count` equal parts), where exactly comes from the seed. Each leaves FIXED_SLACK up
- * to its part's end, so a standing platform for it comes in time; none in the zone's edges.
+ * The heights (px) from which on a power-up of FIXED_SPAWNS is due: one in each part of its zone (from
+ * `start` to `span` divided into `count` equal parts), where exactly comes from the seed. Each leaves
+ * its slack up to its part's end, so a standing platform for it comes in time; none in the zone's edges.
  */
 export function fixedHeights(seed: number, kind: PowerUpKind): number[] {
   const spawn = FIXED_SPAWNS[kind];
@@ -599,26 +755,34 @@ export function fixedHeights(seed: number, kind: PowerUpKind): number[] {
   }
   const random = seededRandom(mixSeed(seed, FIXED_STREAM, Object.keys(FIXED_SPAWNS).indexOf(kind)));
   const bottom = spawn.zone * ZONE_HEIGHT_PX;
-  const part = ZONE_HEIGHT_PX / spawn.count;
+  const top = bottom + ZONE_HEIGHT_PX;
+  const start = spawn.start ?? 0;
+  const part = ((spawn.span ?? ZONE_HEIGHT_PX) - start) / spawn.count;
+  const slack = spawn.slack ?? FIXED_SLACK;
   return Array.from({ length: spawn.count }, (_, i) => {
-    const from = bottom + i * part + (i === 0 ? ZONE_EDGE : 0);
-    const to = bottom + (i + 1) * part - FIXED_SLACK - (i === spawn.count - 1 ? ZONE_EDGE : 0);
+    const from = Math.max(bottom + start + i * part, bottom + ZONE_EDGE);
+    const to = Math.min(bottom + start + (i + 1) * part, top - ZONE_EDGE) - slack;
     return from + random() * (to - from);
   });
 }
 
 /**
  * Spawn rule of a power-up of FIXED_SPAWNS: only in its zone, and there on the first standing chain
- * platform after each of its heights (`fixedHeights`), if there was none since.
+ * platform once fewer are placed than are due at its height (`fixedHeights`). Counting, not comparing
+ * heights: one that came late (no standing platform in time) does not swallow the next. `open`: none
+ * any more once it says no (a zone's report is final).
  */
-function fixedSpawn(kind: PowerUpKind): Pick<PowerUpType, 'chance' | 'minDistance' | 'minHeight' | 'maxHeight'> {
-  const { zone } = FIXED_SPAWNS[kind]!;
+function fixedSpawn(kind: PowerUpKind, open: (state: GameState) => boolean = () => true): Pick<PowerUpType, 'chance' | 'minDistance' | 'minHeight' | 'maxHeight'> {
+  const { zone, slack = FIXED_SLACK } = FIXED_SPAWNS[kind]!;
   return {
     chance: (state, height) => {
-      const placed = state.startY - state.lastPowerUpY[kind]; // -Infinity before the first one
-      return fixedHeights(state.seed, kind).some((due) => height >= due && placed < due) ? 1 : 0;
+      if (!open(state)) {
+        return 0;
+      }
+      const due = fixedHeights(state.seed, kind).filter((h) => height >= h).length;
+      return state.powerUpsPlaced[kind] < due ? 1 : 0;
     },
-    minDistance: FIXED_SLACK,
+    minDistance: slack,
     minHeight: zone * ZONE_HEIGHT_PX,
     maxHeight: (zone + 1) * ZONE_HEIGHT_PX,
   };
@@ -650,6 +814,11 @@ export function ticketReport(tickets: TicketReport): TicketReport | null {
   return fixed + open + escalated === 0 ? null : { fixed, open, escalated };
 }
 
+/** The stars of the hotline: collected of its STAR_COUNT, or null before the first one was passed. */
+export function starReport(stars: GameState['stars']): StarReport | null {
+  return stars.collected + stars.missed === 0 ? null : { collected: stars.collected, total: STAR_COUNT };
+}
+
 /**
  * Customer satisfaction of the hotline: every collected star is a satisfied customer (5 stars), every
  * missed one an unhappy customer (1 star); the average, or null before the first star was passed.
@@ -657,6 +826,24 @@ export function ticketReport(tickets: TicketReport): TicketReport | null {
 export function satisfaction(stars: GameState['stars']): number | null {
   const passed = stars.collected + stars.missed;
   return passed === 0 ? null : 1 + (4 * stars.collected) / passed;
+}
+
+/** The milestones of Projektmanagement: reached of the plan's MILESTONE_COUNT, or null before the first one was passed. */
+export function milestoneReport(milestones: GameState['milestones']): MilestoneReport | null {
+  return milestones.reached + milestones.missed === 0 ? null : { reached: milestones.reached, total: MILESTONE_COUNT };
+}
+
+/** What the zones' collectibles brought in a round (so far): for the game-over screen. */
+export interface ZoneResults {
+  /** Customer satisfaction of the hotline, 1 to 5, and its stars. */
+  satisfaction: number | null;
+  stars: StarReport | null;
+  tickets: TicketReport | null;
+  milestones: MilestoneReport | null;
+}
+
+export function zoneResults(state: GameState): ZoneResults {
+  return { satisfaction: satisfaction(state.stars), stars: starReport(state.stars), tickets: ticketReport(state.tickets), milestones: milestoneReport(state.milestones) };
 }
 
 /** Seconds into the freeze cycle of a "Bitte warten" cloud: it carries below CLOUD_CARRY, then it is frozen. */
@@ -726,6 +913,8 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     toolbox: 0,
     remote: 0,
     tunnelCooldown: 0,
+    buddy: null,
+    meeting: 0,
     callbacks: 0,
     recall: null,
     zoneChange: null,
@@ -737,6 +926,7 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     cheated: false,
     stars: { collected: 0, missed: 0, final: false },
     tickets: { fixed: 0, open: 0, escalated: 0, final: false },
+    milestones: { reached: 0, missed: 0, final: false },
     nextId: 2,
     seed,
     fills: 0,
@@ -765,8 +955,14 @@ function startOfWorld(startPlatform: Platform) {
     chainTop: [startPlatform],
     chainSteps: 0,
     lastMonsterY: 0,
-    lastPowerUpY: { jetpack: Infinity, heart: Infinity, callback: Infinity, points: Infinity, star: Infinity, toolbox: Infinity, laptop: Infinity, prio: Infinity, ticket: Infinity },
+    lastPowerUpY: perPowerUp(Infinity),
+    powerUpsPlaced: perPowerUp(0),
   };
+}
+
+/** The same value for every kind of power-up. */
+function perPowerUp<T>(value: T): Record<PowerUpKind, T> {
+  return Object.fromEntries(Object.keys(POWER_UPS).map((kind) => [kind, value])) as Record<PowerUpKind, T>;
 }
 
 /** Height of the player above the start, in pixels. */
@@ -831,6 +1027,7 @@ export function update(state: GameState, input: Input, dt: number): void {
   magnet(state, dt);
   collectPowerUps(state);
   remoteMaintenance(state, dt);
+  attendMeeting(state, dt); // after everything that can knock the player off the calendar
 
   if (state.parachute) {
     // The camera follows the player down, for the first time; eased, so it does not jump.
@@ -842,6 +1039,7 @@ export function update(state: GameState, input: Input, dt: number): void {
   } else if (!player.hit) {
     state.cameraY = Math.min(state.cameraY, player.y - VIEW_HEIGHT * 0.4);
   }
+  teamwork(state, dt); // after the camera: the team mate keeps to the screen as it is now
   if (!player.hit) {
     state.maxHeight = Math.max(state.maxHeight, heightOf(state));
   }
@@ -866,14 +1064,22 @@ export function update(state: GameState, input: Input, dt: number): void {
 /**
  * A new zone: the game pauses (zoneChange.ts). What the jetpack is pulling in arrives first. The
  * first zone change makes the hotline's rating final, the second the ticket report of Professional
- * Service; the pause shows them.
+ * Service, the third the milestones of Projektmanagement; the pause shows them.
  */
 function startZoneChange(state: GameState, zone: number) {
   state.events.push({ type: 'zoneChange', zone });
   collectAll(state, state.powerUps.filter((p) => p.pulled));
   const rating = finishHotline(state);
-  const report = zone >= 2 ? finishService(state) : null;
-  const summary: ZoneSummary | null = rating !== null ? { kind: 'satisfaction', rating } : report !== null ? { kind: 'tickets', report } : null;
+  const tickets = zone >= 2 ? finishService(state) : null;
+  const milestones = zone >= 3 ? finishProject(state) : null;
+  const summary: ZoneSummary | null =
+    rating !== null
+      ? { kind: 'satisfaction', rating, stars: starReport(state.stars)! }
+      : tickets !== null
+        ? { kind: 'tickets', report: tickets }
+        : milestones !== null
+          ? { kind: 'milestones', report: milestones }
+          : null;
   state.phase = 'zoneChange';
   state.zoneChange = { zone, time: 0, summary };
 }
@@ -928,6 +1134,13 @@ function placeAtZoneStart(state: GameState, zone: number) {
   state.bullets = [];
   state.enemyBullets = [];
   state.invulnerable = Math.max(state.invulnerable, LANDING_INVULNERABILITY);
+  state.meeting = 0; // no meeting carried along to a normal platform
+  if (state.buddy) {
+    // The team mate comes along: on the start platform too, beside the player.
+    const buddy = state.buddy;
+    const [min, max] = stance(platform);
+    Object.assign(buddy, { x: clamp(buddyHome(state, buddy).x, min, max), y: player.y, vx: 0, vy: 0, standingOn: platform.id, stood: 0, aim: null, meeting: 0 });
+  }
   generatePlatforms(state);
   removeBelowScreen(state);
 }
@@ -1054,8 +1267,8 @@ function steer(player: Player, direction: number, dt: number) {
 function movePlayer(state: GameState, input: Input, dt: number) {
   const player = state.player;
 
-  // Horizontal: wrap around the screen edges.
-  steer(player, player.hit ? 0 : Number(input.right) - Number(input.left), dt);
+  // Horizontal: wrap around the screen edges. In a meeting the player sits still.
+  steer(player, player.hit || state.meeting > 0 ? 0 : Number(input.right) - Number(input.left), dt);
 
   if (player.standingOn !== null) {
     const platform = state.platforms.find((p) => p.id === player.standingOn);
@@ -1064,7 +1277,7 @@ function movePlayer(state: GameState, input: Input, dt: number) {
     }
     if (!platform || platform.broken || frozen(platform, state.time) || !feetOverlap(player, platform)) {
       player.standingOn = null; // walked off the edge, or the cloud froze
-    } else if (input.jump && !player.hit) {
+    } else if (input.jump && !player.hit && state.meeting === 0) {
       player.standingOn = null;
       player.vy = -JUMP_VELOCITY;
       state.events.push({ type: 'jump' });
@@ -1122,6 +1335,15 @@ function movePlayer(state: GameState, input: Input, dt: number) {
     player.vy = -JUMP_VELOCITY;
     return;
   }
+  if (landing.kind === 'calendar') {
+    // A meeting: the player sits it out on the calendar, whatever the keys say (`attendMeeting`).
+    player.vx = 0;
+    player.vy = 0;
+    player.standingOn = landing.id;
+    state.meeting = MEETING_DURATION;
+    state.events.push({ type: 'meeting' });
+    return;
+  }
   if (landing.kind === 'crumbling' && landing.crumble < 0) {
     landing.crumble = CRUMBLE_DELAY;
   }
@@ -1137,6 +1359,20 @@ function movePlayer(state: GameState, input: Input, dt: number) {
   } else {
     player.vy = 0;
     player.standingOn = landing.id;
+  }
+}
+
+/**
+ * The meeting on a calendar runs its time, then the player may jump again. Off the calendar (hit by an
+ * imp, the jetpack, the cheat mode) it is over at once.
+ */
+function attendMeeting(state: GameState, dt: number) {
+  if (state.meeting === 0) {
+    return;
+  }
+  state.meeting = state.player.standingOn === null ? 0 : Math.max(0, state.meeting - dt);
+  if (state.meeting === 0) {
+    state.events.push({ type: 'meetingEnd' });
   }
 }
 
@@ -1538,6 +1774,405 @@ function remoteMaintenance(state: GameState, dt: number) {
   }
 }
 
+/** A team mate dropping in at (x, y), in the air. */
+function newBuddy(x: number, y: number, facing: 1 | -1): Buddy {
+  return { time: BUDDY_DURATION, x, y, vx: 0, vy: 0, facing, standingOn: null, stood: 0, aim: null, goal: { kind: 'player', id: 0 }, fireCooldown: 0, shootPose: 0, meeting: 0, jetpack: 0 };
+}
+
+/** Where the buddy wants to be (its top left) and why: see `buddyGoal`. */
+interface BuddyGoal {
+  kind: BuddyGoalKind;
+  id: number;
+  x: number;
+  y: number;
+}
+
+/**
+ * The team mate of Projektmanagement plays along like a second player, steered by the game: it jumps
+ * from platform to platform (`buddyStand`, `buddyFly`), shoots the imps on screen and collects what it
+ * touches; that counts as the player's (kills and power-ups). Its platforms react to it as to the
+ * player: brown ones break under it, crumbling ones crumble, a vanishing one is gone when it jumps off,
+ * a spring throws it up, and a calendar holds it in a meeting. It never goes up under the score
+ * overlay, and with endless parachutes it jumps back up from below when it falls off the screen
+ * (`buddyReturn`). With a jetpack it flies up beside the player (`buddyRocket`). When its time is up
+ * it leaves.
+ */
+function teamwork(state: GameState, dt: number) {
+  const buddy = state.buddy;
+  if (!buddy) {
+    return;
+  }
+  buddy.time = Math.max(0, buddy.time - dt);
+  if (buddy.time === 0) {
+    state.buddy = null;
+    state.events.push({ type: 'buddyEnd', x: buddy.x + PLAYER_WIDTH / 2, y: buddy.y });
+    return;
+  }
+  buddy.fireCooldown = Math.max(0, buddy.fireCooldown - dt);
+  buddy.shootPose = Math.max(0, buddy.shootPose - dt);
+  const goal = buddyGoal(state, buddy);
+  buddy.goal = { kind: goal.kind, id: goal.id };
+  if (buddy.jetpack > 0) {
+    buddyRocket(state, buddy, goal, dt);
+  } else {
+    buddyShoot(state, buddy);
+    if (buddy.standingOn !== null) {
+      buddyStand(state, buddy, goal, dt);
+    }
+    if (buddy.standingOn === null) {
+      buddyFly(state, buddy, goal, dt);
+    }
+  }
+  if (buddy.standingOn === null) {
+    buddy.meeting = 0; // off the calendar: the meeting is over
+  }
+  // Around the edge of the screen like the player.
+  const centre = buddy.x + PLAYER_WIDTH / 2;
+  buddy.x += centre < 0 ? WORLD_WIDTH : centre > WORLD_WIDTH ? -WORLD_WIDTH : 0;
+  const ceiling = buddyCeiling(state);
+  if (buddy.y < ceiling) {
+    // The camera came down (the player's parachute): it steps off and drops out from under the overlay.
+    Object.assign(buddy, { y: ceiling, vy: Math.max(buddy.vy, 0), standingOn: null, aim: null, meeting: 0 });
+  }
+  collectAll(
+    state,
+    state.powerUps.filter((p) => !p.pulled && p.tunnel === undefined && overlaps(buddy.x, buddy.y, PLAYER_WIDTH, PLAYER_HEIGHT, p.x, p.y, POWER_UP_SIZE, POWER_UP_SIZE, 2)),
+  );
+  if (buddy.y > state.cameraY + VIEW_HEIGHT) {
+    buddyReturn(state, buddy, goal);
+  }
+}
+
+/**
+ * What the buddy is after, as the place for its figure (top left): first an imp on screen, the one
+ * nearest to the player (it is the danger), from below, where it can shoot it; then the power-up on
+ * screen nearest to it; else its place beside the player (`buddyHome`). Power-ups count only once out
+ * from under the score overlay, and not those the jetpack pulls in or a VPN tunnel fixes.
+ */
+function buddyGoal(state: GameState, buddy: Buddy): BuddyGoal {
+  const player = state.player;
+  const playerCentre = player.x + PLAYER_WIDTH / 2;
+  const bottom = state.cameraY + VIEW_HEIGHT;
+  if (!player.hit) {
+    const imps = state.monsters.filter((m) => m.y + MONSTER_HEIGHT > state.cameraY + HUD_COVER && m.y + MONSTER_HEIGHT < bottom);
+    const imp = nearestBy(imps, (m) => Math.hypot(wrapDistance(playerCentre, m.x + MONSTER_WIDTH / 2), m.y - player.y));
+    if (imp) {
+      const below = imp.y + MONSTER_HEIGHT + BUDDY_UNDER;
+      return { kind: 'imp', id: imp.id, x: imp.x + (MONSTER_WIDTH - PLAYER_WIDTH) / 2, y: Math.min(Math.max(buddy.y, below), bottom - PLAYER_HEIGHT) };
+    }
+  }
+  const centre = { x: buddy.x + PLAYER_WIDTH / 2, y: buddy.y + PLAYER_HEIGHT / 2 };
+  const powerUps = state.powerUps.filter((p) => !p.pulled && p.tunnel === undefined && p.y >= state.cameraY + HUD_COVER && p.y + POWER_UP_SIZE <= bottom);
+  const powerUp = nearestBy(powerUps, (p) => Math.hypot(wrapDistance(centre.x, p.x + POWER_UP_SIZE / 2), p.y + POWER_UP_SIZE / 2 - centre.y));
+  if (powerUp) {
+    return { kind: 'powerUp', id: powerUp.id, x: powerUp.x + (POWER_UP_SIZE - PLAYER_WIDTH) / 2, y: powerUp.y + (POWER_UP_SIZE - PLAYER_HEIGHT) / 2 };
+  }
+  return { kind: 'player', id: 0, ...buddyHome(state, buddy) };
+}
+
+/** Shoots, straight up like the player, at an imp above it on screen, when it is right below it. */
+function buddyShoot(state: GameState, buddy: Buddy) {
+  if (buddy.fireCooldown > 0 || state.player.hit) {
+    return;
+  }
+  const centre = buddy.x + PLAYER_WIDTH / 2;
+  const target = state.monsters.some(
+    (m) => m.y + MONSTER_HEIGHT > state.cameraY && m.y + MONSTER_HEIGHT <= buddy.y + PLAYER_HEIGHT / 2 && Math.abs(m.x + MONSTER_WIDTH / 2 - centre) <= BUDDY_AIM,
+  );
+  if (!target) {
+    return;
+  }
+  state.bullets.push({ id: state.nextId++, x: centre, y: buddy.y });
+  buddy.fireCooldown = BUDDY_FIRE_COOLDOWN;
+  buddy.shootPose = 0.2;
+  state.events.push({ type: 'buddyShoot' });
+}
+
+/**
+ * On a platform: carried along like the player. After BUDDY_REACTION it jumps for a platform closer
+ * to its goal (`buddyJump`), or, right below a power-up it can reach, straight up for it and back onto
+ * the platform; otherwise it walks towards the goal, but not off the edge, unless the goal is well below
+ * (BUDDY_DROP): then it walks off and drops, also where there is no room for a jump under the score
+ * overlay. A vanishing platform is gone when it jumps off. In a meeting it sits still until it is over.
+ */
+function buddyStand(state: GameState, buddy: Buddy, goal: BuddyGoal, dt: number) {
+  const platform = state.platforms.find((p) => p.id === buddy.standingOn);
+  if (!platform || platform.broken || frozen(platform, state.time) || !feetOn(buddy.x, platform)) {
+    buddy.standingOn = null; // it went from under its feet (left behind, crumbled, frozen, gone)
+    return;
+  }
+  buddy.x += platform.dx + platform.belt * dt;
+  buddy.y = platform.y - PLAYER_HEIGHT;
+  buddy.vy = 0;
+  if (buddy.meeting > 0) {
+    buddy.meeting = Math.max(0, buddy.meeting - dt);
+    buddy.vx = 0;
+    return;
+  }
+  buddy.stood += dt;
+  const [min, max] = stance(platform);
+  const spot = closestOn(stance(platform), goal.x);
+  const jump = buddy.stood >= BUDDY_REACTION ? buddyJump(state, buddy, platform, goal) ?? hopFor(state, buddy, platform, goal, spot) : null;
+  if (jump) {
+    buddy.standingOn = null;
+    buddy.aim = jump.platform.id;
+    buddy.vy = -jump.velocity;
+    buddy.stood = 0;
+    if (platform.kind === 'vanishing') {
+      vanish(state, platform);
+    }
+    return;
+  }
+  const drop = goal.y >= buddy.y + BUDDY_DROP && (goal.x < min || goal.x > max);
+  steerBuddy(buddy, (drop ? wrapDistance(buddy.x, goal.x) : spot - buddy.x), dt);
+  if (!drop && (buddy.x < min || buddy.x > max)) {
+    buddy.x = clamp(buddy.x, min, max);
+    buddy.vx = 0;
+  }
+  if (Math.abs(buddy.vx) < 20 && goal.kind === 'player') {
+    buddy.facing = state.player.facing; // waiting beside the player, it looks the same way
+  }
+}
+
+/**
+ * The platform to jump for, if one brings the buddy at least BUDDY_BETTER closer to its goal than it
+ * can get on its own platform: one it can stand on (`standsOn`) and makes with the jump (up to its
+ * apex, at BUDDY_PLAN_SPEED of its speed sideways, around the edge too), on screen and not under the
+ * score overlay. Under the overlay the jump is lower: its apex stays below it. Too little room: it
+ * does not jump.
+ */
+function buddyJump(state: GameState, buddy: Buddy, from: Platform, goal: BuddyGoal): { platform: Platform; velocity: number } | null {
+  const ceiling = buddyCeiling(state);
+  const velocity = Math.min(JUMP_VELOCITY, Math.sqrt(2 * GRAVITY * Math.max(0, buddy.y - ceiling)));
+  const apex = (velocity * velocity) / (2 * GRAVITY);
+  if (apex < PLATFORM_HEIGHT) {
+    return null;
+  }
+  const cost = (x: number, y: number) => Math.hypot(wrapDistance(x, goal.x), y - goal.y);
+  let bestCost = cost(closestOn(stance(from), goal.x), buddy.y) - BUDDY_BETTER;
+  let best: Platform | null = null;
+  const feet = buddy.y + PLAYER_HEIGHT;
+  for (const platform of state.platforms) {
+    const rise = feet - platform.y;
+    if (platform === from || !standsOn(platform, state.time) || rise > apex - 8 || platform.y - PLAYER_HEIGHT < ceiling || platform.y > state.cameraY + VIEW_HEIGHT - PLATFORM_HEIGHT) {
+      continue;
+    }
+    // Coming down onto it after t seconds; a moving platform has moved on by then (turning ignored).
+    const t = (velocity + Math.sqrt(velocity * velocity - 2 * GRAVITY * rise)) / GRAVITY;
+    const ahead = { ...platform, x: clamp(platform.x + platform.vx * t, 0, WORLD_WIDTH - platform.width) };
+    const x = closestOn(stance(ahead), goal.x);
+    const travel = Math.abs(wrapDistance(buddy.x, x));
+    const c = cost(x, platform.y - PLAYER_HEIGHT);
+    if (travel <= MOVE_SPEED * BUDDY_PLAN_SPEED * t && c < bestCost) {
+      best = platform;
+      bestCost = c;
+    }
+  }
+  return best && { platform: best, velocity };
+}
+
+/**
+ * A power-up above the buddy, at its spot on the platform: a jump straight up reaches it (just as high
+ * as needed, below the score overlay) and comes back down onto the platform. Not from a vanishing
+ * platform: it would be gone when the buddy comes back down.
+ */
+function hopFor(state: GameState, buddy: Buddy, platform: Platform, goal: BuddyGoal, spot: number): { platform: Platform; velocity: number } | null {
+  const rise = buddy.y - goal.y + PLAYER_HEIGHT / 4; // its body well over the power-up
+  const room = buddy.y - buddyCeiling(state);
+  const below = Math.abs(spot - buddy.x) <= 4 && Math.abs(wrapDistance(buddy.x, goal.x)) <= POWER_UP_SIZE / 2;
+  if (goal.kind !== 'powerUp' || platform.kind === 'vanishing' || !below || goal.y >= buddy.y || rise > Math.min(room, JUMP_APEX)) {
+    return null;
+  }
+  return { platform, velocity: Math.sqrt(2 * GRAVITY * rise) };
+}
+
+/**
+ * In the air: it steers for its spot on the platform it jumped for (or for its goal), falls like the
+ * player, keeps below the score overlay, jumps on an imp it comes down on, and lands (`buddyLand`).
+ */
+function buddyFly(state: GameState, buddy: Buddy, goal: BuddyGoal, dt: number) {
+  const aim = buddy.aim === null ? undefined : state.platforms.find((p) => p.id === buddy.aim && standsOn(p, state.time));
+  if (!aim) {
+    buddy.aim = null;
+  }
+  const target = aim ? closestOn(stance(aim), goal.x) : goal.x;
+  steerBuddy(buddy, wrapDistance(buddy.x, target), dt); // in the air the short way, around the edge too
+  const previousFeet = buddy.y + PLAYER_HEIGHT;
+  buddy.vy += GRAVITY * dt;
+  buddy.y += buddy.vy * dt;
+  const ceiling = buddyCeiling(state);
+  if (buddy.y < ceiling) {
+    buddy.y = ceiling;
+    buddy.vy = Math.max(buddy.vy, 0);
+  }
+  if (buddy.vy <= 0) {
+    return;
+  }
+  const feet = buddy.y + PLAYER_HEIGHT;
+  const imp = state.monsters.find(
+    (m) => previousFeet <= m.y + MONSTER_HEIGHT / 2 && overlaps(buddy.x, buddy.y, PLAYER_WIDTH, PLAYER_HEIGHT, m.x, m.y, MONSTER_WIDTH, MONSTER_HEIGHT, 6),
+  );
+  if (imp && !state.player.hit) {
+    state.monsters = state.monsters.filter((m) => m !== imp);
+    killMonster(state, imp, 'stomp');
+    buddy.vy = -Math.min(JUMP_VELOCITY, Math.sqrt(2 * GRAVITY * Math.max(0, buddy.y - ceiling)));
+    return;
+  }
+  let landing: Platform | undefined;
+  for (const platform of state.platforms) {
+    if (!platform.broken && !frozen(platform, state.time) && previousFeet <= platform.y && feet >= platform.y && feetOn(buddy.x, platform) && (!landing || platform.y < landing.y)) {
+      landing = platform;
+    }
+  }
+  if (landing) {
+    buddyLand(state, buddy, landing);
+  }
+}
+
+/**
+ * The buddy's feet reached a platform from above; it sets it off as the player would. A brown one
+ * breaks and it falls through (with the toolbox it is repaired and carries). Spikes and a spring throw
+ * it up again (spikes do not hurt it). A calendar holds it in a meeting; a crumbling platform starts
+ * to crumble. Then it stands.
+ */
+function buddyLand(state: GameState, buddy: Buddy, landing: Platform) {
+  if (landing.kind === 'breaking') {
+    if (state.toolbox === 0) {
+      landing.broken = true;
+      state.events.push({ type: 'break' });
+      return;
+    }
+    repair(state, landing);
+  }
+  buddy.y = landing.y - PLAYER_HEIGHT;
+  if (landing.spring) {
+    buddy.vy = -SPRING_VELOCITY; // up to the score overlay at most (`buddyFly`)
+    state.events.push({ type: 'spring' });
+    return;
+  }
+  if (landing.kind === 'spiked') {
+    buddy.vy = -Math.min(JUMP_VELOCITY, Math.sqrt(2 * GRAVITY * Math.max(0, buddy.y - buddyCeiling(state))));
+    return;
+  }
+  if (landing.kind === 'crumbling' && landing.crumble < 0) {
+    landing.crumble = CRUMBLE_DELAY;
+  }
+  if (landing.kind === 'calendar') {
+    buddy.meeting = MEETING_DURATION;
+    state.events.push({ type: 'buddyMeeting' });
+  }
+  buddy.vy = 0;
+  buddy.vx = landing.kind === 'calendar' ? 0 : buddy.vx;
+  buddy.standingOn = landing.id;
+  buddy.stood = 0;
+  buddy.aim = null;
+}
+
+/**
+ * Jetpack flight, as the player's: straight up at JETPACK_SPEED, steering for its goal, no platforms,
+ * no shooting; under the score overlay it stays below it. When it ends it gets a jump, as the player.
+ */
+function buddyRocket(state: GameState, buddy: Buddy, goal: BuddyGoal, dt: number) {
+  buddy.standingOn = null;
+  buddy.aim = null;
+  steerBuddy(buddy, wrapDistance(buddy.x, goal.x), dt);
+  buddy.vy = -JETPACK_SPEED;
+  const ceiling = buddyCeiling(state);
+  buddy.y = Math.max(ceiling, buddy.y + buddy.vy * dt);
+  buddy.jetpack = Math.max(0, buddy.jetpack - dt);
+  if (buddy.jetpack === 0) {
+    buddy.vy = -Math.min(JUMP_VELOCITY, Math.sqrt(2 * GRAVITY * Math.max(0, buddy.y - ceiling)));
+  }
+}
+
+/**
+ * Fell off the bottom of the screen: no parachute needed, it jumps back up from the bottom edge, below
+ * its goal, about as high as the goal (at least BUDDY_RETURN_RISE, at most up to the score overlay).
+ */
+function buddyReturn(state: GameState, buddy: Buddy, goal: BuddyGoal) {
+  const bottom = state.cameraY + VIEW_HEIGHT;
+  const apex = clamp(goal.y - PLAYER_HEIGHT / 2, buddyCeiling(state), bottom - BUDDY_RETURN_RISE);
+  buddy.x = clamp(goal.x, 0, WORLD_WIDTH - PLAYER_WIDTH);
+  buddy.y = bottom;
+  buddy.vx = 0;
+  buddy.vy = -Math.sqrt(2 * GRAVITY * (bottom - apex));
+  buddy.standingOn = null;
+  buddy.aim = null;
+  state.events.push({ type: 'buddyReturn', x: buddy.x + PLAYER_WIDTH / 2 });
+}
+
+/** The buddy's figure never goes above this y: its name tag stays below the score overlay. */
+function buddyCeiling(state: GameState): number {
+  return state.cameraY + HUD_COVER + BUDDY_HEADROOM;
+}
+
+/** Quick acceleration towards the speed that brings it `dx` further, at most the player's speed. */
+function steerBuddy(buddy: Buddy, dx: number, dt: number) {
+  const wanted = clamp(dx * 8, -MOVE_SPEED, MOVE_SPEED);
+  buddy.vx += (wanted - buddy.vx) * Math.min(1, dt * 12);
+  buddy.x += buddy.vx * dt;
+  if (Math.abs(buddy.vx) > 20) {
+    buddy.facing = buddy.vx > 0 ? 1 : -1;
+  }
+}
+
+/**
+ * What the buddy jumps for: a platform it can stand on. Not a brown one (it breaks), spikes or a spring
+ * (they throw it up again), a frozen cloud or a broken platform.
+ */
+function standsOn(platform: Platform, time: number): boolean {
+  return !platform.broken && platform.kind !== 'breaking' && platform.kind !== 'spiked' && !platform.spring && !frozen(platform, time);
+}
+
+/** Whether the feet of a figure at x are on the platform (as `feetOverlap`). */
+function feetOn(x: number, platform: Platform): boolean {
+  return x + PLAYER_WIDTH - FEET_INSET > platform.x && x + FEET_INSET < platform.x + platform.width;
+}
+
+/** Where on a platform the buddy stands safely (its x): two thirds of its feet on it at least. */
+function stance(platform: Pick<Platform, 'x' | 'width'>): [number, number] {
+  const foot = PLAYER_WIDTH - 2 * FEET_INSET;
+  return [platform.x - FEET_INSET - foot / 3, platform.x + platform.width - FEET_INSET - (2 * foot) / 3];
+}
+
+/** Signed horizontal distance from `from` to `to`, the short way, around the edge of the screen too. */
+function wrapDistance(from: number, to: number): number {
+  const d = to - from;
+  return d - Math.round(d / WORLD_WIDTH) * WORLD_WIDTH;
+}
+
+/**
+ * Where in [min, max] (a stance on a platform) the buddy is closest to x, around the edge of the
+ * screen too: on a platform it cannot walk around the edge, only to its ends.
+ */
+function closestOn([min, max]: [number, number], x: number): number {
+  return nearestBy([x - WORLD_WIDTH, x, x + WORLD_WIDTH].map((copy) => clamp(copy, min, max)), (spot) => Math.abs(wrapDistance(spot, x)))!;
+}
+
+function nearestBy<T>(items: readonly T[], distance: (item: T) => number): T | undefined {
+  let best: T | undefined;
+  let bestDistance = Infinity;
+  for (const item of items) {
+    const d = distance(item);
+    if (d < bestDistance) {
+      best = item;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
+/**
+ * Where the buddy joins the player: BUDDY_SIDE beside the player, on the side it is on (so it does not
+ * run round the player at every turn), or on the other side if that would be off the screen.
+ */
+function buddyHome(state: GameState, buddy: Buddy): { x: number; y: number } {
+  const player = state.player;
+  const side = wrapDistance(player.x, buddy.x) < 0 ? -1 : 1;
+  const x = player.x + side * BUDDY_SIDE;
+  return { x: x < 0 || x > WORLD_WIDTH - PLAYER_WIDTH ? player.x - side * BUDDY_SIDE : x, y: player.y };
+}
+
 /**
  * On the jetpack everything the player flies past is collected: a power-up that comes level with the
  * player, or a little above the head, is pulled in and flies to the player, faster than the flight,
@@ -1676,6 +2311,8 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   } else if (special === 'conveyor') {
     platform = newPlatform(state, x, y, 'conveyor', width);
     platform.belt = (random() < 0.5 ? -1 : 1) * CONVEYOR_SPEED;
+  } else if (special === 'calendar') {
+    platform = newPlatform(state, x, y, 'calendar'); // always carries, after the meeting: may stand alone
   } else if (special === 'vertical') {
     platform = newPlatform(state, x, y, 'vertical');
     platform.phase = random() * Math.PI * 2;
@@ -1694,7 +2331,9 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   state.platforms.push(platform);
   const step = [platform];
   if (special === 'vanishing' || special === 'crumbling') {
-    step.push(addAlternative(state, platform, random));
+    const alternative = addAlternative(state, platform, random);
+    maybeAddPowerUp(state, alternative, randoms.powerUp); // a normal platform of the chain: it may carry one too
+    step.push(alternative);
   }
 
   // Decoys between chain platforms, never needed to climb on: breaking, from zone 5 on also spiked.
@@ -1771,7 +2410,7 @@ export function spikeOverlaps(x: number, neighbour: Platform): boolean {
   return x - PLAYER_WIDTH < neighbour.x + neighbour.width && x + PLATFORM_WIDTH + PLAYER_WIDTH > neighbour.x;
 }
 
-/** Power-ups float above standing chain platforms, so they can always be reached. */
+/** Power-ups float above standing chain platforms (also the second way beside a one-time platform), so they can always be reached. */
 function maybeAddPowerUp(state: GameState, platform: Platform, random: Random) {
   if (platform.spring) {
     return;
@@ -1794,6 +2433,10 @@ function maybeAddPowerUp(state: GameState, platform: Platform, random: Random) {
       const powerUp: PowerUp = { id: state.nextId++, kind, x: platform.x + platform.width / 2 - POWER_UP_SIZE / 2, y };
       if (kind === 'points') {
         powerUp.skin = ZONES[zoneIndexAtPx(height)].pointsSkin;
+      }
+      state.powerUpsPlaced[kind]++;
+      if (kind === 'milestone') {
+        powerUp.milestone = state.powerUpsPlaced.milestone;
       }
       state.powerUps.push(powerUp);
       state.lastPowerUpY[kind] = platform.y;
@@ -1832,16 +2475,19 @@ function removeBelowScreen(state: GameState) {
   let gonePowerUps: PowerUp[];
   [state.powerUps, gonePowerUps] = split(state.powerUps, onScreen);
   left.powerUps.push(...gonePowerUps);
-  // A star that leaves the screen uncollected is an unhappy customer.
+  // A star that leaves the screen uncollected is an unhappy customer, a milestone a missed one.
   if (!state.stars.final) {
-    state.stars.missed += countStars(gonePowerUps);
+    state.stars.missed += countOf(gonePowerUps, 'star');
+  }
+  if (!state.milestones.final) {
+    state.milestones.missed += countOf(gonePowerUps, 'milestone');
   }
   leaveTickets(state, gonePowerUps);
   state.enemyBullets = state.enemyBullets.filter(onScreen);
 }
 
-function countStars(powerUps: PowerUp[]): number {
-  return powerUps.filter((p) => p.kind === 'star').length;
+function countOf(powerUps: PowerUp[], kind: PowerUpKind): number {
+  return powerUps.filter((p) => p.kind === kind).length;
 }
 
 /**
@@ -1882,6 +2528,23 @@ function finishService(state: GameState): TicketReport | null {
 }
 
 /**
+ * Projektmanagement is done (at the zone change after it): milestones still left uncollected count as
+ * missed, and the report is final. Returns it, or null if no milestone was passed or it was final already.
+ */
+function finishProject(state: GameState): MilestoneReport | null {
+  if (state.milestones.final) {
+    return null;
+  }
+  state.milestones.missed += countOf(state.powerUps, 'milestone');
+  state.milestones.final = true;
+  const report = milestoneReport(state.milestones);
+  if (report !== null) {
+    state.events.push({ type: 'milestoneReport', report });
+  }
+  return report;
+}
+
+/**
  * The hotline is done (at the first zone change): stars still left uncollected count as missed, and
  * the rating is final. Returns it, or null if no star was passed or the rating was final already.
  */
@@ -1889,7 +2552,7 @@ function finishHotline(state: GameState): number | null {
   if (state.stars.final) {
     return null;
   }
-  state.stars.missed += countStars(state.powerUps);
+  state.stars.missed += countOf(state.powerUps, 'star');
   state.stars.final = true;
   const rating = satisfaction(state.stars);
   if (rating !== null) {
@@ -1912,9 +2575,12 @@ function bringBack(state: GameState) {
   const [returning, staying] = split(left.powerUps, (thing) => thing.y < limit);
   state.powerUps.push(...returning);
   left.powerUps = staying;
-  // A star or ticket that comes back can still be collected: not missed (yet), the penalty is refunded.
+  // A star, milestone or ticket that comes back can still be collected: not missed (yet), the penalty is refunded.
   if (!state.stars.final) {
-    state.stars.missed -= countStars(returning);
+    state.stars.missed -= countOf(returning, 'star');
+  }
+  if (!state.milestones.final) {
+    state.milestones.missed -= countOf(returning, 'milestone');
   }
   if (!state.tickets.final) {
     const prio = returning.filter((p) => p.kind === 'prio').length;

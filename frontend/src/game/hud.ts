@@ -1,7 +1,36 @@
 import { CORD_TOP, drawHandsetOnCord, HANDSET_ON_HEAD, HANDSET_SIZE, ringAngle } from './cord';
-import { heightOf, JETPACK_DURATION, MAX_LIVES, REMOTE_DURATION, REMOTE_WARNING, TOOLBOX_DURATION, TOOLBOX_WARNING, WORLD_WIDTH, type GameState } from './engine';
+import {
+  BUDDY_DURATION,
+  BUDDY_WARNING,
+  heightOf,
+  JETPACK_DURATION,
+  MAX_LIVES,
+  MILESTONE_COUNT,
+  REMOTE_DURATION,
+  REMOTE_WARNING,
+  STAR_COUNT,
+  TICKET_TOTAL,
+  TOOLBOX_DURATION,
+  TOOLBOX_WARNING,
+  WORLD_WIDTH,
+  type GameState,
+} from './engine';
 import { PALETTE } from './palette';
-import { fixedLabel, formatSatisfaction, formatScore, hiScore, nextTarget, roundSatisfaction, TICKET_PARTS } from './scoreboard';
+import {
+  fixedLabel,
+  formatCount,
+  formatMilestones,
+  formatSatisfaction,
+  formatScore,
+  hiScore,
+  MILESTONES_REACHED,
+  nextTarget,
+  PROJECT_DONE,
+  projectDone,
+  projectProgress,
+  roundSatisfaction,
+  TICKET_PARTS,
+} from './scoreboard';
 import type { SpriteName, Sprites } from './sprites';
 import {
   TERMINAL_CLOSE,
@@ -11,6 +40,7 @@ import {
   ZONE_CHANGE_DIM,
   ZONE_CHANGE_SKIP_GRACE,
   zoneChangeTimeline,
+  type MilestoneReport,
   type TicketReport,
   type ZoneChange,
   type ZoneChangeTimeline,
@@ -38,8 +68,6 @@ const METER_LABEL_OFFSET = 14;
  */
 export const OVERLAY_BOTTOM = METER.top - METER_LABEL_OFFSET + 8;
 const HEART_SIZE = 24;
-/** A text popup (16 px font) keeps this far from the world's edges with its middle, so it is not cut off. */
-const LABEL_MARGIN = 92;
 /** Bars of the power-ups with a duration under the hearts: first one's top, distance, size of their symbols. */
 const TIMER_TOP = 38;
 const TIMER_SPACING = 10;
@@ -63,6 +91,8 @@ const SCORE_SHAKE = 4;
 const REPORT_DELAY = 0.3;
 const REPORT_FILL = 1.2;
 const REPORT_BAR = { x: 50, y: 272, width: 300, height: 18 };
+/** On the project's progress bar a diamond marks each milestone, like the milestones of a Gantt chart. */
+const MILESTONE_DIAMOND = 5;
 /**
  * The "Rückruf" phone the player holds: at the top left beside the speaker, the only free corner (the
  * score tab and NEXT fill the middle, the hearts and their lines the right).
@@ -209,13 +239,20 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
       case 'star':
       case 'ticket':
       case 'prio':
+      case 'milestone':
       case 'repair':
         hud.popups.push({ text: `+${event.points}`, x: event.x, y: event.y, age: 0 });
         hud.pulse = PULSE_SECONDS;
         break;
+      // A label rises where it happened, inside the screen.
       case 'laptop':
-        // Remote maintenance: the label rises where the laptop was, inside the screen.
-        hud.popups.push({ text: 'FERNWARTUNG', x: Math.min(WORLD_WIDTH - LABEL_MARGIN, Math.max(LABEL_MARGIN, event.x)), y: event.y, age: 0 });
+        hud.popups.push(label('FERNWARTUNG', event.x, event.y));
+        break;
+      case 'buddy':
+        hud.popups.push(label('VERSTÄRKUNG!', event.x, event.y));
+        break;
+      case 'buddyEnd':
+        hud.popups.push(label('TSCHÜSS!', event.x, event.y));
         break;
       case 'escalation': {
         const last = hud.penalties.at(-1);
@@ -254,6 +291,12 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
   }
   hud.nextRank = next;
   return overtaken;
+}
+
+/** A text popup at (x, y), moved inside the screen: its middle keeps half its width (16 px letters) from the edges. */
+function label(text: string, x: number, y: number): Popup {
+  const half = (text.length * 16) / 2 + 4;
+  return { text, x: Math.min(WORLD_WIDTH - half, Math.max(half, x)), y, age: 0 };
 }
 
 /** Popups live in the world; call with the camera transform applied. */
@@ -320,9 +363,11 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
     text(ctx, 'CHEAT', 392, 50, 8, PALETTE.yellow, 'right');
   }
   if (state.phase === 'playing' && !state.stars.final) {
-    drawCount(ctx, 'star', state.stars.collected, sprites, scale);
+    drawCount(ctx, 'star', `${state.stars.collected}/${STAR_COUNT}`, sprites, scale);
   } else if (state.phase === 'playing' && state.zone === 1 && !state.tickets.final) {
-    drawCount(ctx, 'ticket', state.tickets.fixed, sprites, scale);
+    drawCount(ctx, 'ticket', `${state.tickets.fixed}/${TICKET_TOTAL}`, sprites, scale);
+  } else if (state.phase === 'playing' && state.zone === 2 && !state.milestones.final) {
+    drawCount(ctx, 'milestone', `${state.milestones.reached}/${MILESTONE_COUNT}`, sprites, scale);
   }
   // Below the NEXT line, which reaches x = 320: a long seed at y = 50 would run into it.
   text(ctx, `SEED ${hud.seed}`, 392, 78, 8, PALETTE.white, 'right');
@@ -367,8 +412,8 @@ function drawCallback(ctx: CanvasRenderingContext2D, hud: Hud, sprites: Sprites,
 
 /**
  * The zone change (zoneChange.ts): the screen dims; after the hotline its customer satisfaction, after
- * Professional Service its ticket report; then the terminal opens, the command is typed and the window
- * closes again over the start of the zone.
+ * Professional Service its ticket report, after Projektmanagement its milestones; then the terminal
+ * opens, the command is typed and the window closes again over the start of the zone.
  */
 function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneChange, sprites: Sprites, scale: number) {
   const timeline = zoneChangeTimeline(change.zone, change.summary);
@@ -388,8 +433,11 @@ function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneCha
       text(ctx, formatSatisfaction(summary.rating), center, 236, 32, PALETTE.white, 'center');
       text(ctx, 'KUNDENZUFRIEDENHEIT', center, 276, 16, PALETTE.yellow, 'center');
       drawRating(ctx, summary.rating, center, 300, sprites, scale);
-    } else {
+      text(ctx, `${formatCount(summary.stars.collected, summary.stars.total)} STERNE`, center, 352, 16, PALETTE.white, 'center');
+    } else if (summary.kind === 'tickets') {
       drawTicketReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
+    } else {
+      drawMilestoneReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
     }
   }
   ctx.globalAlpha = 1;
@@ -531,11 +579,11 @@ function drawHearts(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
 }
 
 /**
- * What the current zone collects, small under the hearts (between CHEAT and SEED): the rating stars of
- * the hotline, the fixed tickets of Professional Service.
+ * What the current zone collects, small under the hearts (between CHEAT and SEED), as collected of all
+ * so far: the rating stars of the hotline and the tickets of Professional Service of those passed
+ * (collected and missed, "12/15"), the milestones of Projektmanagement of the plan ("3/10").
  */
-function drawCount(ctx: CanvasRenderingContext2D, sprite: SpriteName, count: number, sprites: Sprites, scale: number) {
-  const value = String(count);
+function drawCount(ctx: CanvasRenderingContext2D, sprite: SpriteName, value: string, sprites: Sprites, scale: number) {
   const right = 392;
   text(ctx, value, right, 64, 8, PALETTE.white, 'right');
   ctx.save();
@@ -547,13 +595,15 @@ function drawCount(ctx: CanvasRenderingContext2D, sprite: SpriteName, count: num
 
 /**
  * Time left of the power-ups with a duration, as bars under the hearts, one below the other, each
- * with its symbol in front: the jetpack, the toolbox. The toolbox bar blinks shortly before it runs out.
+ * with its symbol in front: the jetpack, the toolbox, remote maintenance, the team mate. All but the
+ * jetpack's blink shortly before they run out.
  */
 function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, sprites: Sprites, scale: number) {
   const timers = [
     { left: state.jetpack / JETPACK_DURATION, color: PALETTE.orange, icon: 'jetpack' as const, blink: false },
     { left: state.toolbox / TOOLBOX_DURATION, color: PALETTE.blue, icon: 'toolbox' as const, blink: state.toolbox < TOOLBOX_WARNING },
     { left: state.remote / REMOTE_DURATION, color: PALETTE.teal, icon: 'laptop' as const, blink: state.remote < REMOTE_WARNING },
+    { left: (state.buddy?.time ?? 0) / BUDDY_DURATION, color: PALETTE.violet, icon: 'buddy' as const, blink: (state.buddy?.time ?? 0) < BUDDY_WARNING },
   ].filter((timer) => timer.left > 0);
   const { x } = heartPosition(0);
   const width = MAX_LIVES * HEART_SPACING - (HEART_SPACING - HEART_SIZE);
@@ -597,11 +647,11 @@ function drawTicketReport(ctx: CanvasRenderingContext2D, report: TicketReport, z
   const fill = clamp01((time - REPORT_DELAY) / REPORT_FILL);
   text(ctx, zoneName, center, 136, 16, PALETTE.white, 'center');
   text(ctx, 'GESCHAFFT!', center, 158, 16, PALETTE.white, 'center');
-  text(ctx, String(Math.round(report.fixed * fill)), center, 196, 32, PALETTE.white, 'center');
+  const total = TICKET_TOTAL;
+  text(ctx, formatCount(Math.round(report.fixed * fill), total), center, 196, 32, PALETTE.white, 'center');
   text(ctx, `${fixedLabel(report.fixed)}!`, center, 238, 16, PALETTE.yellow, 'center');
 
   const { x, y, width, height } = REPORT_BAR;
-  const total = TICKET_PARTS.reduce((sum, part) => sum + report[part.key], 0);
   ctx.fillStyle = PALETTE.black;
   ctx.fillRect(x, y, width, height);
   ctx.save();
@@ -635,6 +685,69 @@ function drawTicketReport(ctx: CanvasRenderingContext2D, report: TicketReport, z
     ctx.strokeRect(itemX, legendY, box, box);
     text(ctx, label, itemX + box + 6, legendY, 8, PALETTE.white);
     itemX += itemWidth(label) + gap;
+  }
+}
+
+/**
+ * The milestones after Projektmanagement: "7 / 10" counts up, "MEILENSTEINE ERREICHT" below, and the
+ * project's progress: a bar like a task in a Gantt chart that fills from the left, a diamond per
+ * milestone (red as far as reached) and the percentage. With all of them reached, once the bar is full,
+ * "PROJEKT ABGESCHLOSSEN!" comes in below it in gold. `time` in seconds since the report appeared.
+ */
+function drawMilestoneReport(ctx: CanvasRenderingContext2D, report: MilestoneReport, zoneName: string, time: number) {
+  const center = 200;
+  const fill = clamp01((time - REPORT_DELAY) / REPORT_FILL);
+  const reached = Math.round(report.reached * fill);
+  text(ctx, zoneName, center, 136, 16, PALETTE.white, 'center');
+  text(ctx, 'GESCHAFFT!', center, 158, 16, PALETTE.white, 'center');
+  text(ctx, formatMilestones({ ...report, reached }), center, 196, 32, PALETTE.white, 'center');
+  text(ctx, MILESTONES_REACHED, center, 238, 16, PALETTE.yellow, 'center');
+
+  const { x, y, width, height } = REPORT_BAR;
+  ctx.fillStyle = PALETTE.paper;
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, height / 2);
+  ctx.fill();
+  const done = (width * reached) / report.total;
+  if (done > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, height / 2);
+    ctx.clip();
+    ctx.fillStyle = PALETTE.violet;
+    ctx.fillRect(x, y, done, height);
+    ctx.fillStyle = PALETTE.violetDark;
+    ctx.fillRect(x, y + height - 5, done, 5);
+    ctx.restore();
+  }
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, height / 2);
+  ctx.stroke();
+  for (let i = 0; i < report.total; i++) {
+    const cx = x + (width * (i + 0.5)) / report.total; // in the middle of its share of the bar
+    const cy = y + height / 2;
+    ctx.fillStyle = i < reached ? PALETTE.red : PALETTE.grey;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - MILESTONE_DIAMOND);
+    ctx.lineTo(cx + MILESTONE_DIAMOND, cy);
+    ctx.lineTo(cx, cy + MILESTONE_DIAMOND);
+    ctx.lineTo(cx - MILESTONE_DIAMOND, cy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  text(ctx, `PROJEKTFORTSCHRITT ${projectProgress({ ...report, reached })} %`, center, y + height + 12, 8, PALETTE.white, 'center');
+  if (projectDone(report) && fill === 1) {
+    // The bar is full: comes in big and settles, like a stamp.
+    const size = 1 + 0.6 * Math.max(0, 1 - (time - REPORT_DELAY - REPORT_FILL) / 0.25);
+    ctx.save();
+    ctx.translate(center, y + height + 44);
+    ctx.scale(size, size);
+    text(ctx, PROJECT_DONE, 0, -8, 16, PALETTE.gold, 'center');
+    ctx.restore();
   }
 }
 
