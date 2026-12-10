@@ -105,6 +105,11 @@ eingegebenem Seed zählen ganz normal für die Bestenliste.
 fliegt die Figur frei: **↑**/**W** oder **Leertaste** hoch, **↓**/**S** runter, **← →** oder **A D** zur
 Seite. Nach unten geht es bis zurück zum Start; Plattformen, Imps und Fundstücke liegen dort so, wie man sie
 verlassen hat. Sie fliegt durch Imps und Exceptions, verliert keine Herzen und kann nicht unten aus dem Bild fallen.
+Mit den Tasten **1** bis **8** (auch auf dem Ziffernblock) springt sie direkt an den Start der Zone 1 bis 8,
+nach oben wie nach unten (`CHEAT ON` erinnert daran). Die Welt dazwischen ist dieselbe wie beim Klettern.
+Übersprungene Zonen werden ohne Pause abgeschlossen: Ihre Sterne, Tickets und Meilensteine gelten als
+verpasst, Prio-Tickets eskalieren still. Hintergrund, Musik und Banner sind die der Zone, und der Score
+zählt ab ihrer Höhe. Geht es danach über die nächste Zonengrenze, kommt der Zonenwechsel wie gewohnt.
 Noch einmal dreimal **Ü** schaltet ihn wieder aus. Eine Runde, in der der Cheat an war, wird **nicht
 gespeichert**.
 

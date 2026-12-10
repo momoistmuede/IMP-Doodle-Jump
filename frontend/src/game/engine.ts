@@ -1116,13 +1116,12 @@ function updateZoneChange(state: GameState, input: Input, dt: number) {
 /**
  * The start of a zone, like the start of the round: a platform at the zone boundary near the bottom
  * edge of the screen, the player standing on it (on the jetpack or in cheat mode flying on from there).
- * The chain reaches across the boundary without a gap, so its next step is in reach.
+ * The chain reaches across the boundary without a gap, so its next step is in reach. If the zone has
+ * its start platform already (the round's start, or the cheat mode back in a zone), that one again.
  */
 function placeAtZoneStart(state: GameState, zone: number) {
-  const y = state.startY - zone * ZONE_HEIGHT_PX + PLAYER_HEIGHT; // the player stands at exactly zone · 1000 m
-  const platform = newPlatform(state, 0, y, 'normal');
-  platform.x = freeX(state, y, PLATFORM_WIDTH, (WORLD_WIDTH - PLATFORM_WIDTH) / 2);
-  state.platforms.push(platform);
+  const y = zoneStartY(state, zone);
+  const platform = state.platforms.find((p) => p.y === y && p.kind === 'normal') ?? startPlatform(state, y);
   const player = state.player;
   player.x = platform.x + (PLATFORM_WIDTH - PLAYER_WIDTH) / 2;
   player.y = y - PLAYER_HEIGHT;
@@ -1143,6 +1142,18 @@ function placeAtZoneStart(state: GameState, zone: number) {
   }
   generatePlatforms(state);
   removeBelowScreen(state);
+}
+
+/** y of the start platform of a zone: the player stands on it at exactly zone · 1000 m. */
+function zoneStartY(state: GameState, zone: number): number {
+  return state.startY - zone * ZONE_HEIGHT_PX + PLAYER_HEIGHT;
+}
+
+function startPlatform(state: GameState, y: number): Platform {
+  const platform = newPlatform(state, 0, y, 'normal');
+  platform.x = freeX(state, y, PLATFORM_WIDTH, (WORLD_WIDTH - PLATFORM_WIDTH) / 2);
+  state.platforms.push(platform);
+  return platform;
 }
 
 /**
@@ -1516,6 +1527,46 @@ export function toggleCheat(state: GameState): void {
   state.player.standingOn = null;
   state.player.vy = 0; // switched off: falls from here like after a jump
   state.events.push({ type: 'cheat', on: state.cheat });
+}
+
+/**
+ * Cheat mode, keys 1 to 8: straight to the start of a zone (0 is the hotline), up or down, as if flown
+ * there at once. On the way up the world is built as when climbing (the seed's map) and left behind;
+ * the zones passed are finished without the pause of the zone change, their reports final. On the way
+ * down what was left behind comes back. The player hovers over the zone's start platform at exactly
+ * zone · 1000 m, the team mate beside; background, music and banner are the zone's. The highest point
+ * starts there again, so a lower zone lowers the score (the round is not saved anyway). The way is
+ * silent: no escalations or reports, only the fanfare of the zone.
+ */
+export function jumpToZone(state: GameState, zone: number): void {
+  if (!state.cheat || state.phase !== 'playing' || state.over || state.player.hit || state.parachute || state.recall || !ZONES[zone]) {
+    return;
+  }
+  const silentFrom = state.events.length;
+  collectAll(state, state.powerUps.filter((p) => p.pulled));
+  const cameraY = zoneStartY(state, zone) + START_PLATFORM_OFFSET - VIEW_HEIGHT;
+  while (state.cameraY > cameraY) {
+    // Up one screen at a time, as when flying: the chain grows, what is passed is left behind.
+    state.cameraY = Math.max(cameraY, state.cameraY - VIEW_HEIGHT);
+    generatePlatforms(state);
+    removeBelowScreen(state);
+  }
+  state.cameraY = cameraY;
+  bringBack(state);
+  if (zone >= 1) {
+    finishHotline(state);
+  }
+  if (zone >= 2) {
+    finishService(state);
+  }
+  if (zone >= 3) {
+    finishProject(state);
+  }
+  state.zone = zone;
+  placeAtZoneStart(state, zone);
+  state.maxHeight = heightOf(state);
+  state.events.length = silentFrom;
+  state.events.push({ type: 'zoneEnter', zone });
 }
 
 /** Cheat mode: up and down at a fixed speed, steerable, no gravity and no platforms. */

@@ -6,7 +6,7 @@ import { playEventSounds } from '../audio/gameSounds';
 import { sound } from '../audio/sound';
 import { buddyLook } from '../game/buddy';
 import { cheatCodeKey, createCheatCode } from '../game/cheatCode';
-import { createGame, createInput, toggleCheat, update, VIEW_HEIGHT, WORLD_WIDTH, zoneResults, type ZoneResults } from '../game/engine';
+import { createGame, createInput, jumpToZone, toggleCheat, update, VIEW_HEIGHT, WORLD_WIDTH, zoneResults, type ZoneResults } from '../game/engine';
 import { createHud, FONT_FAMILY, scoreShake, updateHud } from '../game/hud';
 import { loadPictures, type Pictures } from '../game/pictures';
 import { viewBackground } from '../game/background';
@@ -36,6 +36,8 @@ const HELD_KEYS = {
   down: ['ArrowDown', 'KeyS'],
 } as const;
 const CONTROL_KEYS = new Set([...Object.values(HELD_KEYS).flat(), 'Enter', 'KeyF']);
+/** In cheat mode the keys 1 to 8 (also on the number pad) jump to the start of zone 1 to 8. */
+const ZONE_KEY = /^(?:Digit|Numpad)([1-8])$/;
 
 /** Frame around the playfield, in CSS pixels. */
 const FRAME = 4;
@@ -177,6 +179,10 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
       // Ü three times: debug mode on or off (see cheatCode.ts).
       if (!pausedRef.current && !event.repeat && cheatCodeKey(cheatCode, event.key, event.timeStamp)) {
         toggleCheat(state);
+      }
+      const zoneKey = ZONE_KEY.exec(event.code);
+      if (zoneKey && !pausedRef.current && !event.repeat) {
+        jumpToZone(state, Number(zoneKey[1]) - 1); // only in cheat mode
       }
       setKey(event, true);
     };

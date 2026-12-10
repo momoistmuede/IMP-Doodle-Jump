@@ -225,7 +225,7 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
         hud.banner = { title: 'GO!', age: 0, duration: 1 };
         break;
       case 'cheat':
-        hud.banner = { title: event.on ? 'CHEAT ON' : 'CHEAT OFF', age: 0, duration: 1 };
+        hud.banner = event.on ? { title: 'CHEAT ON', subtitle: 'ZONE: TASTE 1-8', age: 0, duration: 2 } : { title: 'CHEAT OFF', age: 0, duration: 1 };
         break;
       case 'zoneChange':
         hud.banner = null; // the zone change shows its own stages
