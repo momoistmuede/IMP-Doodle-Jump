@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { Highscore } from '../api';
 import { playEventSounds } from '../audio/gameSounds';
 import { sound } from '../audio/sound';
+import { buddyLook } from '../game/buddy';
 import { cheatCodeKey, createCheatCode } from '../game/cheatCode';
-import { createGame, createInput, satisfaction, ticketReport, toggleCheat, update, VIEW_HEIGHT, WORLD_WIDTH } from '../game/engine';
+import { createGame, createInput, toggleCheat, update, VIEW_HEIGHT, WORLD_WIDTH, zoneResults, type ZoneResults } from '../game/engine';
 import { createHud, FONT_FAMILY, scoreShake, updateHud } from '../game/hud';
 import { loadPictures, type Pictures } from '../game/pictures';
 import { viewBackground } from '../game/background';
@@ -15,7 +16,6 @@ import { seedNumber } from '../game/seed';
 import { Sprites } from '../game/sprites';
 import { PALETTE } from '../game/palette';
 import { sanitizeSkin, skinColors, type Skin } from '../game/skin';
-import type { TicketReport } from '../game/zoneChange';
 import { SoundSettings } from './SoundSettings';
 import { ARCADE_FONT } from './theme';
 
@@ -81,14 +81,13 @@ interface Props {
   skin: Skin;
   /** The round's world comes from this seed (seed.ts); it is shown in the HUD. */
   seed: string;
-  /** The top 10 for HI and NEXT in the HUD. */
+  /** The top 10 for HI and NEXT in the HUD; place 1 (or 2, if that is the player) is the team mate in Projektmanagement. */
   highscores: Highscore[];
   /**
-   * `cheated`: the cheat mode was on in this round. `satisfaction`: the customer satisfaction of the
-   * hotline (1 to 5, so far if the round ended there), null if no star was passed. `tickets`: the
-   * tickets of Professional Service (so far, if the round ended there), null if no ticket was passed.
+   * `cheated`: the cheat mode was on in this round. `zones`: what the collectibles of the zones brought
+   * (so far, if the round ended in that zone); each null if the player passed none of them.
    */
-  onGameOver: (score: number, cheated: boolean, satisfaction: number | null, tickets: TicketReport | null) => void;
+  onGameOver: (score: number, cheated: boolean, zones: ZoneResults) => void;
 }
 
 export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) {
@@ -99,6 +98,8 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
   const onGameOverRef = useRef(onGameOver);
   onGameOverRef.current = onGameOver;
   const topRef = useRef(highscores.map((h) => h.score));
+  /** Place 1 helps out as the team mate (place 2 if the player is place 1); else a random colleague. Fixed for the round. */
+  const buddyRef = useRef(buddyLook(highscores, name));
   const skinRef = useRef(skin);
   const seedRef = useRef(seed);
   const nameRef = useRef(name);
@@ -217,7 +218,7 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
 
       if (state.over) {
         gameOverTimer = setTimeout(
-          () => onGameOverRef.current(state.score, state.cheated, satisfaction(state.stars), ticketReport(state.tickets)),
+          () => onGameOverRef.current(state.score, state.cheated, zoneResults(state)),
           GAME_OVER_DELAY_MS,
         );
       } else {
@@ -231,12 +232,13 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
     loadAssets()
       .then(async (assets) => {
         await assets.sprites.setSkin(skinColors(skinRef.current));
+        await assets.sprites.setBuddySkin(skinColors(buddyRef.current.skin));
         return assets;
       })
       .then(
         ({ sprites, pictures }) => {
           if (stopped) return;
-          renderer = new Renderer(ctx, sprites, pictures, sanitizeSkin(skinRef.current));
+          renderer = new Renderer(ctx, sprites, pictures, sanitizeSkin(skinRef.current), buddyRef.current);
           updateTab();
           tab.style.visibility = 'visible'; // only now, with the arcade font loaded
           last = performance.now();

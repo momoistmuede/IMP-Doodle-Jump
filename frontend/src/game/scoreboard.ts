@@ -1,9 +1,9 @@
 import { PALETTE } from './palette';
-import type { TicketReport } from './zoneChange';
+import type { MilestoneReport, TicketReport } from './zoneChange';
 
 /**
  * The top 10 as seen from a running game: HI, NEXT and the place a score would reach. Also how the
- * collectibles of the zones are reported (customer satisfaction, tickets).
+ * collectibles of the zones are reported (customer satisfaction, tickets, milestones).
  */
 
 export const TOP_PLACES = 10;
@@ -66,4 +66,29 @@ export const TICKET_PARTS = [
 /** What the number of fixed tickets is: "STÖRUNGEN BEHOBEN", for one "STÖRUNG BEHOBEN". */
 export function fixedLabel(fixed: number): string {
   return fixed === 1 ? 'STÖRUNG BEHOBEN' : 'STÖRUNGEN BEHOBEN';
+}
+
+/** A count of a whole: "7 / 10". */
+export function formatCount(part: number, total: number): string {
+  return `${part} / ${total}`;
+}
+
+/** What the milestone count means, under "7 / 10". */
+export const MILESTONES_REACHED = 'MEILENSTEINE ERREICHT';
+/** All milestones of the plan reached. */
+export const PROJECT_DONE = 'PROJEKT ABGESCHLOSSEN!';
+
+/** Milestones reached of the plan, as counted: "7 / 10". */
+export function formatMilestones(report: MilestoneReport): string {
+  return formatCount(report.reached, report.total);
+}
+
+/** Every milestone of the plan reached: the project is done. */
+export function projectDone(report: MilestoneReport): boolean {
+  return report.reached >= report.total;
+}
+
+/** The project's progress in percent, rounded down: 100 only when it is done. */
+export function projectProgress(report: MilestoneReport): number {
+  return Math.min(100, Math.floor((100 * report.reached) / report.total));
 }

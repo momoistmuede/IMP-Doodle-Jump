@@ -1,15 +1,19 @@
 import {
+  BUDDY_WARNING,
   BULLET_RADIUS,
   CLOUD_CARRY,
   CLOUD_FROZEN,
   cloudCycle,
   ENEMY_BULLET_HEIGHT,
   ENEMY_BULLET_WIDTH,
+  HUD_COVER,
   JETPACK_SPUTTER,
   MONSTER_HIT_FLASH,
   MONSTER_TYPES,
   MONSTER_WIDTH,
+  MEETING_DURATION,
   PLATFORM_HEIGHT,
+  PLAYER_HEIGHT,
   PLAYER_WIDTH,
   POWER_UP_SIZE,
   RECALL_LOWER,
@@ -26,6 +30,7 @@ import {
   type Player,
   type PowerUp,
 } from './engine';
+import type { BuddyLook } from './buddy';
 import { CORD_TOP, drawHandsetOnCord, HANDSET_ON_HEAD, HANDSET_SIZE, ringAngle } from './cord';
 import { drawHud, drawPopups, drawRetract, FONT_FAMILY, text, type Hud } from './hud';
 import { PALETTE, parseHex } from './palette';
@@ -62,6 +67,14 @@ const CARRIED_LAPTOP = 0.75;
 const PRIO_BLINK_RATE = 6;
 /** Imp shirt: centre of the logo relative to the monster position. */
 const LOGO_ANCHOR = { x: MONSTER_WIDTH / 2, y: 30 };
+/**
+ * The team mate's name tag: bottom edge this far above the top of the figure (over a hat), 8 px
+ * letters. All of it fits into BUDDY_HEADROOM, which the buddy keeps below the score overlay.
+ */
+const NAME_TAG = { above: 16, height: 12, padding: 4, char: 8 };
+/** What the player thinks in a meeting, line by line, in a speech bubble over the head. */
+const MEETING_LINES = ['OH GOTT, SCHON', 'WIEDER EIN MEETING!'];
+const BUBBLE = { padding: 6, line: 12, bar: 3, radius: 6, tail: 8, above: 22 };
 
 export class Renderer {
   private readonly background: HTMLCanvasElement;
@@ -76,6 +89,8 @@ export class Renderer {
     private readonly pictures: Pictures,
     /** Hat and glasses of the player's skin (the colours are already in the sprites). */
     private readonly skin: Skin = DEFAULT_SKIN,
+    /** Who the team mate is, if one comes: its name, hat and glasses (its colours are in the sprites). */
+    private readonly buddy: BuddyLook | null = null,
   ) {
     this.background = document.createElement('canvas');
     this.background.width = BACKGROUND_WIDTH;
@@ -114,6 +129,7 @@ export class Renderer {
     for (const bullet of state.enemyBullets) {
       this.drawEnemyBullet(bullet, state.time);
     }
+    this.drawBuddy(state, scale); // behind the player
     ctx.fillStyle = PALETTE.redDark;
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 1.5;
@@ -135,6 +151,10 @@ export class Renderer {
       this.drawPlayer({ ...state.player, x: state.player.x + shift }, state, scale);
     }
     ctx.globalAlpha = 1;
+    if (state.meeting > 0) {
+      drawMeetingBubble(ctx, state);
+    }
+    drawBuddyMeetingBubble(ctx, state);
     drawPopups(ctx, hud);
     drawRetract(ctx, hud, state, this.sprites, scale);
 
@@ -360,22 +380,68 @@ export class Renderer {
     drawHandsetOnCord(ctx, this.sprites, scale, x, top, cordTop);
   }
 
-  /** The figure with glasses and hat at the anchor points of the pose; origin at the top centre. */
-  private drawFigure(pose: Pose, scale: number) {
+  /**
+   * The figure with glasses and hat at the anchor points of the pose; origin at the top centre. The
+   * player's, or the team mate's in its own colours and accessories.
+   */
+  private drawFigure(pose: Pose, scale: number, who: 'player' | 'buddy' = 'player') {
     const ctx = this.ctx;
     const left = -PLAYER_WIDTH / 2;
-    this.sprites.draw(ctx, `player-${pose}`, left, 0, scale);
-    const anchors = ACCESSORY_ANCHORS[pose];
-    if (this.skin.glasses !== 'none') {
-      this.sprites.draw(ctx, `glasses-${this.skin.glasses}` as SpriteName, left + anchors.glasses.x, anchors.glasses.y, scale);
+    const skin = who === 'buddy' && this.buddy ? this.buddy.skin : this.skin;
+    if (who === 'buddy') {
+      this.sprites.drawBuddy(ctx, pose, left, 0, scale);
+    } else {
+      this.sprites.draw(ctx, `player-${pose}`, left, 0, scale);
     }
-    if (this.skin.hat !== 'none') {
+    const anchors = ACCESSORY_ANCHORS[pose];
+    if (skin.glasses !== 'none') {
+      this.sprites.draw(ctx, `glasses-${skin.glasses}` as SpriteName, left + anchors.glasses.x, anchors.glasses.y, scale);
+    }
+    if (skin.hat !== 'none') {
       ctx.save();
       ctx.translate(left + anchors.hat.x, anchors.hat.y);
       ctx.rotate((anchors.hat.angle * Math.PI) / 180);
-      this.sprites.draw(ctx, `hat-${this.skin.hat}` as SpriteName, 0, 0, scale);
+      this.sprites.draw(ctx, `hat-${skin.hat}` as SpriteName, 0, 0, scale);
       ctx.restore();
     }
+  }
+
+  /**
+   * The team mate of Projektmanagement, behind the player, in the player's poses: standing, jumping,
+   * falling, shooting (nose up), with a jetpack on its back like the player's. Over its head a name tag
+   * says who it is. It blinks shortly before it leaves.
+   */
+  private drawBuddy(state: GameState, scale: number) {
+    const buddy = state.buddy;
+    if (!buddy || !this.buddy || (buddy.time < BUDDY_WARNING && Math.floor(state.time * 8) % 2 === 0)) {
+      return;
+    }
+    const ctx = this.ctx;
+    const pose: Pose = buddy.shootPose > 0 ? 'shoot' : buddy.standingOn !== null ? 'stand' : buddy.vy < 0 ? 'jump' : buddy.vy > 300 ? 'fall' : 'stand';
+    const y = buddy.y;
+    // Around the edge of the screen like the player: also the part that shows on the other side.
+    for (const shift of [0, -WORLD_WIDTH, WORLD_WIDTH]) {
+      const x = buddy.x + shift;
+      if (x + PLAYER_WIDTH < 0 || x > WORLD_WIDTH) {
+        continue;
+      }
+      if (buddy.jetpack > 0) {
+        const back = x + PLAYER_WIDTH / 2 - buddy.facing * 24;
+        if (buddy.jetpack >= JETPACK_SPUTTER || Math.floor(state.time * 12) % 2 !== 0) {
+          drawFlame(ctx, back, y + 30, 16 + Math.sin(state.time * 40) * 4);
+        }
+        this.sprites.draw(ctx, 'jetpack', back - 12, y + 6, scale);
+      }
+      ctx.save();
+      ctx.translate(x + PLAYER_WIDTH / 2, y);
+      if (buddy.facing < 0 && pose !== 'shoot') {
+        ctx.scale(-1, 1);
+      }
+      this.drawFigure(pose, scale, 'buddy');
+      ctx.restore();
+    }
+    const centre = ((buddy.x + PLAYER_WIDTH / 2) % WORLD_WIDTH + WORLD_WIDTH) % WORLD_WIDTH;
+    drawNameTag(ctx, this.buddy.name, centre, y);
   }
 
   /** Power-ups bob up and down and sparkle, so they stand out on dark backgrounds too. */
@@ -398,6 +464,10 @@ export class Renderer {
     }
     if (powerUp.kind === 'jetpack') {
       drawFlame(ctx, powerUp.x + POWER_UP_SIZE / 2, powerUp.y + bob + 25, 6 + Math.sin(time * 30) * 2);
+    }
+    if (powerUp.kind === 'milestone' && powerUp.milestone) {
+      // Its number in the project plan, like the milestones of the Gantt chart behind it.
+      text(ctx, `M${powerUp.milestone}`, powerUp.x + POWER_UP_SIZE - 2, powerUp.y + bob + 13, 8, PALETTE.white);
     }
     ctx.fillStyle = PALETTE.white;
     for (let i = 0; i < 3; i++) {
@@ -524,6 +594,137 @@ export class Renderer {
     ctx.stroke();
     ctx.restore();
   }
+}
+
+/**
+ * The name tag over the team mate's head: white with a frame, the name in small arcade letters, kept
+ * inside the screen. `x` is the middle of the figure, `top` its top.
+ */
+function drawNameTag(ctx: CanvasRenderingContext2D, name: string, x: number, top: number) {
+  const label = name.trim().toUpperCase();
+  const { above, height, padding, char } = NAME_TAG;
+  const width = label.length * char + 2 * padding;
+  const left = Math.min(WORLD_WIDTH - 2 - width, Math.max(2, x - width / 2));
+  const y = top - above - height;
+  ctx.fillStyle = PALETTE.white;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(left, y, width, height, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = `${char}px ${FONT_FAMILY}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = PALETTE.ink;
+  ctx.fillText(label, left + padding, y + (height - char) / 2 + 0.5);
+}
+
+/**
+ * In a meeting on a calendar: a speech bubble over the player's head, "OH GOTT, SCHON WIEDER EIN
+ * MEETING!", kept inside the screen, its tail pointing at the player. A bar at its bottom runs down the
+ * time the meeting still takes. With the team mate beside the player it rises above its name tag,
+ * so the name stays readable.
+ */
+function drawMeetingBubble(ctx: CanvasRenderingContext2D, state: GameState) {
+  const { tail, above } = BUBBLE;
+  const player = state.player;
+  const { width, height } = bubbleSize();
+  const x = player.x + PLAYER_WIDTH / 2;
+  const left = Math.min(WORLD_WIDTH - 4 - width, Math.max(4, x - width / 2));
+  const buddy = state.buddy;
+  const bottom = buddy && buddyBeside(state) ? Math.min(player.y, buddy.y) - NAME_TAG.above - NAME_TAG.height - 4 : player.y - above;
+  drawBubble(ctx, left, bottom - height, { x, y: player.y - above + tail }, state.meeting / MEETING_DURATION);
+}
+
+/**
+ * The team mate in a meeting: the same bubble over its name tag; high up, where that would be under
+ * the score overlay, beside it, on the side with more room. In the player's meeting beside it the
+ * player's bubble speaks for both.
+ */
+function drawBuddyMeetingBubble(ctx: CanvasRenderingContext2D, state: GameState) {
+  const buddy = state.buddy;
+  if (!buddy || buddy.meeting === 0 || (state.meeting > 0 && buddyBeside(state))) {
+    return;
+  }
+  const { tail } = BUBBLE;
+  const { width, height } = bubbleSize();
+  const x = ((buddy.x + PLAYER_WIDTH / 2) % WORLD_WIDTH + WORLD_WIDTH) % WORLD_WIDTH;
+  const tag = buddy.y - NAME_TAG.above - NAME_TAG.height;
+  const share = buddy.meeting / MEETING_DURATION;
+  const fit = (left: number) => Math.min(WORLD_WIDTH - 4 - width, Math.max(4, left));
+  if (tag - tail - height >= state.cameraY + HUD_COVER + 2) {
+    drawBubble(ctx, fit(x - width / 2), tag - tail - height, { x, y: tag - 1 }, share);
+    return;
+  }
+  const side = x < WORLD_WIDTH / 2 ? 1 : -1;
+  const head = { x: x + (side * PLAYER_WIDTH) / 2 - side * 4, y: buddy.y + 12 };
+  const left = fit(side > 0 ? head.x + tail : head.x - tail - width);
+  drawBubble(ctx, left, Math.max(state.cameraY + HUD_COVER + 2, head.y - height / 2), head, share);
+}
+
+/** Whether the team mate is right beside the player, under the meeting bubble's width. */
+function buddyBeside(state: GameState): boolean {
+  const { player, buddy } = state;
+  return buddy !== null && Math.abs(buddy.y - player.y) < PLAYER_HEIGHT && Math.abs(buddy.x - player.x) < bubbleSize().width;
+}
+
+function bubbleSize(): { width: number; height: number } {
+  const { padding, line, bar } = BUBBLE;
+  return { width: Math.max(...MEETING_LINES.map((l) => l.length)) * 8 + 2 * padding, height: MEETING_LINES.length * line + bar + 2 * padding };
+}
+
+/**
+ * The meeting bubble with its top left at (left, top): MEETING_LINES and, at its bottom, a bar running
+ * down the time the meeting still takes (`share`). Its tail goes to `tip`, from below the bubble or,
+ * when the tip is beside it, from its side.
+ */
+function drawBubble(ctx: CanvasRenderingContext2D, left: number, top: number, tip: { x: number; y: number }, share: number) {
+  const { padding, line, bar, radius } = BUBBLE;
+  const { width, height } = bubbleSize();
+  const bottom = top + height;
+  ctx.save();
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = PALETTE.white;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.beginPath();
+  ctx.roundRect(left, top, width, height, radius);
+  ctx.fill();
+  ctx.stroke();
+  // The tail covers the frame where it leaves the bubble.
+  const below = tip.y > bottom;
+  const tailX = Math.min(left + width - 12, Math.max(left + 12, tip.x));
+  const tailY = Math.min(bottom - 10, Math.max(top + 10, tip.y));
+  const edge = tip.x < left ? left : left + width;
+  const inward = tip.x < left ? 1 : -1;
+  const base = (spread: number, inset: number): [number, number, number, number] =>
+    below ? [tailX - spread, bottom - inset, tailX + spread, bottom - inset] : [edge + inward * inset, tailY - spread, edge + inward * inset, tailY + spread];
+  const [ax, ay, bx, by] = base(6, 1);
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(tip.x, tip.y);
+  ctx.lineTo(bx, by);
+  ctx.closePath();
+  ctx.fill();
+  const [cx, cy, dx, dy] = base(5, 0);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(tip.x, tip.y);
+  ctx.lineTo(dx, dy);
+  ctx.stroke();
+  ctx.font = `8px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = PALETTE.ink;
+  MEETING_LINES.forEach((text, i) => ctx.fillText(text, left + width / 2, top + padding + i * line));
+  const barY = bottom - padding - bar;
+  const barWidth = width - 2 * padding;
+  ctx.fillStyle = PALETTE.grey;
+  ctx.fillRect(left + padding, barY, barWidth, bar);
+  ctx.fillStyle = PALETTE.violet;
+  ctx.fillRect(left + padding, barY, barWidth * share, bar);
+  ctx.restore();
 }
 
 /** Where the player holds the laptop of remote maintenance: in front, at chest height (its middle). */

@@ -16,11 +16,13 @@ describe('zone change', () => {
 
   it('shows a summary only when there is one, then opens the terminal, types, presses Enter and closes', () => {
     const plain = zoneChangeTimeline(3, null);
-    const rated = zoneChangeTimeline(1, { kind: 'satisfaction', rating: 4.2 });
+    const rated = zoneChangeTimeline(1, { kind: 'satisfaction', rating: 4.2, stars: { collected: 41, total: 51 } });
     const reported = zoneChangeTimeline(2, { kind: 'tickets', report: { fixed: 42, open: 7, escalated: 2 } });
+    const planned = zoneChangeTimeline(3, { kind: 'milestones', report: { reached: 7, total: 10 } });
     expect(rated.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(2.5);
     expect(reported.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(3);
-    for (const t of [plain, rated, reported]) {
+    expect(planned.summaryEnd - plain.summaryEnd).toBeGreaterThanOrEqual(3);
+    for (const t of [plain, rated, reported, planned]) {
       expect(t.keys).toHaveLength(t.command.length);
       expect(t.keys[0]).toBeGreaterThan(t.opened);
       for (let i = 1; i < t.keys.length; i++) {
@@ -34,6 +36,7 @@ describe('zone change', () => {
     expect(plain.end).toBeLessThan(5);
     expect(rated.end).toBeLessThan(8);
     expect(reported.end).toBeLessThan(8);
+    expect(planned.end).toBeLessThan(8);
   });
 
   it('counts the typed characters', () => {

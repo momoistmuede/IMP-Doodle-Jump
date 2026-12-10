@@ -20,7 +20,7 @@ export interface ZoneParams {
   movingShare: number;
   movingSpeed: number;
   springChance: number;
-  /** Share of special chain platforms (cloud, vanishing, conveyor, crumbling, vertical, short). */
+  /** Share of special chain platforms (cloud, vanishing, conveyor, crumbling, vertical, calendar, short). */
   specialShare: number;
   monsterChance: number;
   /** Share of spiked platforms among the decoys between chain platforms. */
@@ -29,9 +29,11 @@ export interface ZoneParams {
 
 /**
  * Special chain platforms; from zone 2 on each zone adds new ones and keeps the earlier ones. The
- * "Bitte warten" cloud belongs to the hotline only, the conveyor belt to Professional Service only.
+ * "Bitte warten" cloud belongs to the hotline only, the conveyor belt to Professional Service only,
+ * the calendar (a meeting) to Projektmanagement only. A zone's list may name one twice: it comes twice
+ * as often (the calendar, so every round through Projektmanagement has a few meetings).
  */
-export type SpecialPlatform = 'cloud' | 'vanishing' | 'conveyor' | 'crumbling' | 'vertical' | 'short';
+export type SpecialPlatform = 'cloud' | 'vanishing' | 'conveyor' | 'crumbling' | 'vertical' | 'calendar' | 'short';
 
 /** Monster behaviour (see concept 4.3); the look depends on the zone. */
 export type MonsterKind = 'wobbler' | 'flyer' | 'chaser' | 'shooter';
@@ -57,8 +59,8 @@ export interface Zone {
   picture?: string;
   track: TrackName;
   /**
-   * Motif of the points power-up in this zone, and its placeholder colour. The hotline has none: there
-   * the "Rückruf" phone takes its place (engine.ts, POWER_UPS).
+   * Motif of the points power-up in this zone, and its placeholder colour. The first three zones have
+   * none: there the "Rückruf" phone, the tickets and the milestones take its place (engine.ts, POWER_UPS).
    */
   pointsSkin?: string;
   pointsColor?: string;
@@ -98,7 +100,7 @@ const imps = (body: readonly [string, string], overrides: Partial<Record<Monster
 export const ZONES: readonly Zone[] = [
   { name: 'HOTLINE', background: PALETTE.hotlineSky, picture: 'hotline.png', track: 'hotline', specials: ['cloud'], monsters: ['wobbler'], imps: imps(RED), params: p(40, 90, 0.1, 90, 0.06, 0.15, 0.04) },
   { name: 'PROFESSIONAL SERVICE', background: PALETTE.servicePanel, picture: 'professional-service.png', track: 'service', specials: ['vanishing', 'conveyor'], monsters: ['wobbler', 'flyer'], imps: imps(RED), params: p(55, 110, 0.15, 110, 0.05, 0.2, 0.06) },
-  { name: 'PROJEKTMANAGEMENT', background: PALETTE.apricot, track: 'projekt', pointsSkin: 'milestone', pointsColor: PALETTE.violetDark, specials: ['vanishing', 'crumbling', 'vertical'], monsters: ['flyer', 'chaser'], imps: imps(RED), params: p(70, 125, 0.2, 130, 0.05, 0.2, 0.08) },
+  { name: 'PROJEKTMANAGEMENT', background: PALETTE.ganttPaper, picture: 'projektmanagement.png', track: 'projekt', specials: ['vanishing', 'crumbling', 'vertical', 'calendar', 'calendar'], monsters: ['flyer', 'chaser'], imps: imps(RED), params: p(70, 125, 0.2, 130, 0.05, 0.2, 0.08) },
   { name: 'DEVELOPMENT', background: PALETTE.night, track: 'development', pointsSkin: 'green-build', pointsColor: PALETTE.neon, specials: ALL_SPECIALS, monsters: ['chaser', 'shooter'], imps: imps(RED), params: p(80, 135, 0.3, 150, 0.04, 0.25, 0.11) },
   { name: 'OPERATIONS', background: PALETTE.slate, track: 'operations', pointsSkin: 'uptime', pointsColor: PALETTE.yellow, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.blue, PALETTE.blueDark], { wobbler: 'pager' }), params: p(90, 145, 0.35, 170, 0.04, 0.25, 0.13, 0.3) },
   { name: 'VERTRIEB', background: PALETTE.ochre, track: 'vertrieb', pointsSkin: 'contract', pointsColor: PALETTE.navyDark, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.green, PALETTE.greenDark], { chaser: 'quartalsziel' }), params: p(95, 155, 0.4, 180, 0.03, 0.3, 0.15, 0.4) },
@@ -151,11 +153,22 @@ export function zoneIndexAtPx(heightPx: number): number {
 }
 
 /**
+ * Whether the game gets harder with the height. Off for now: every zone keeps the difficulty of the
+ * start of the hotline (gaps, moving platforms and their speed, springs, imps, spikes); only its own
+ * special platforms, how often they come, and its imp types stay the zone's. On: the values of ZONES.
+ */
+export const DIFFICULTY_RISES = false;
+
+/**
  * Parameters at a height in px. Within a zone they rise towards the next zone; the endless last
- * zone rises linearly to the cap up to 8000 m and stays there.
+ * zone rises linearly to the cap up to 8000 m and stays there. Without DIFFICULTY_RISES they stay at
+ * the start of the hotline, but for the share of special platforms.
  */
 export function zoneParams(heightPx: number): ZoneParams {
   const index = zoneIndexAtPx(heightPx);
+  if (!DIFFICULTY_RISES) {
+    return { ...ZONES[0].params, specialShare: ZONES[index].params.specialShare };
+  }
   const last = index === ZONES.length - 1;
   const within = Math.min(1, Math.max(0, heightPx - index * ZONE_HEIGHT_PX) / ZONE_HEIGHT_PX);
   const from = ZONES[index].params;

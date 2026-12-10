@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backgroundAt, CAP, ZONES, zoneIndexAt, zoneParams } from './zones';
+import { backgroundAt, CAP, DIFFICULTY_RISES, ZONES, zoneIndexAt, zoneParams } from './zones';
 import { mixColors } from './palette';
 
 const M = 10; // px per metre
@@ -15,11 +15,12 @@ describe('zones', () => {
     expect(zoneIndexAt(-300)).toBe(0); // below the start after a parachute fall
   });
 
-  it('starts every zone with its own values', () => {
+  // The rising difficulty is switched off for now (DIFFICULTY_RISES); these tests are for when it is back on.
+  it.skipIf(!DIFFICULTY_RISES)('starts every zone with its own values', () => {
     ZONES.forEach((zone, i) => expect(zoneParams(i * 1000 * M)).toEqual(zone.params));
   });
 
-  it('gets harder within a zone and jumps at the zone change', () => {
+  it.skipIf(!DIFFICULTY_RISES)('gets harder within a zone and jumps at the zone change', () => {
     const start = zoneParams(1000 * M);
     const end = zoneParams(1999 * M);
     const next = zoneParams(2000 * M);
@@ -28,11 +29,19 @@ describe('zones', () => {
     expect(end.monsterChance).toBeGreaterThan(start.monsterChance);
   });
 
-  it('rises linearly in the boss chair up to 8000 m, then stays at the cap', () => {
+  it.skipIf(!DIFFICULTY_RISES)('rises linearly in the boss chair up to 8000 m, then stays at the cap', () => {
     const chair = ZONES[7].params;
     expect(zoneParams(7500 * M).minGap).toBeCloseTo((chair.minGap + CAP.minGap) / 2);
     expect(zoneParams(8000 * M)).toEqual(CAP);
     expect(zoneParams(20000 * M)).toEqual(CAP);
+  });
+
+  it.skipIf(DIFFICULTY_RISES)('for now gets no harder: every zone keeps the start of the hotline, only its share of special platforms is its own', () => {
+    const hotline = ZONES[0].params;
+    for (let m = 0; m <= 9000; m += 250) {
+      const zone = zoneIndexAt(m);
+      expect(zoneParams(m * M), `${m} m`).toEqual({ ...hotline, specialShare: ZONES[zone].params.specialShare });
+    }
   });
 
   it('never allows gaps beyond what a jump can reach', () => {

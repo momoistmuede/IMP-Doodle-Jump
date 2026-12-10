@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatSatisfaction, formatScore, hiScore, nextTarget, placeFor } from './scoreboard';
+import { formatMilestones, formatSatisfaction, formatScore, hiScore, nextTarget, placeFor, projectDone, projectProgress } from './scoreboard';
 
 describe('scoreboard', () => {
   it('shows the customer satisfaction with one decimal and a comma', () => {
@@ -7,6 +7,19 @@ describe('scoreboard', () => {
     expect(formatSatisfaction(4.86)).toBe('4,9/5');
     expect(formatSatisfaction(5)).toBe('5,0/5');
     expect(formatSatisfaction(1)).toBe('1,0/5');
+  });
+
+  it('counts the milestones as "reached / planned"; the project is done with all of them', () => {
+    expect(formatMilestones({ reached: 7, total: 10 })).toBe('7 / 10');
+    expect(projectDone({ reached: 7, total: 10 })).toBe(false);
+    expect(projectDone({ reached: 10, total: 10 })).toBe(true);
+  });
+
+  it('shows the project progress in whole percent, not 100 before it is done', () => {
+    expect(projectProgress({ reached: 0, total: 10 })).toBe(0);
+    expect(projectProgress({ reached: 7, total: 10 })).toBe(70);
+    expect(projectProgress({ reached: 2, total: 3 })).toBe(66);
+    expect(projectProgress({ reached: 10, total: 10 })).toBe(100);
   });
 
   it('formats scores with six digits', () => {

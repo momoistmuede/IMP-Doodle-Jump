@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Ressource / Teamkollege (Projektmanagement): zwei Köpfe, ein Team. -->
+  <path d="M1.8 18.5 Q1.8 11.6 8.6 11.6 Q15.4 11.6 15.4 18.5 Z" fill="#4aa3df" stroke="#3b3a2f" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="8.6" cy="7" r="3.7" fill="#4aa3df" stroke="#3b3a2f" stroke-width="1.6"/>
+  <path d="M7.6 22 Q7.6 14.6 15.2 14.6 Q22.8 14.6 22.8 22 Z" fill="#8e7cc3" stroke="#3b3a2f" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M11 20.6 Q11.5 17.6 14 16.9" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
+  <circle cx="15.2" cy="9.9" r="4" fill="#8e7cc3" stroke="#3b3a2f" stroke-width="1.6"/>
+  <path d="M13.2 8.6 A2.3 2.3 0 0 1 14.8 7.6" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/>
+</svg>

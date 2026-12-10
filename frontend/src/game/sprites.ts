@@ -44,6 +44,8 @@ export const SPRITES = {
   /** "Bitte warten" cloud: its bumps reach 8 px above the platform's top; frozen it is grey and dashed. */
   'platform-cloud': { file: 'platform-cloud.svg', x: 0, y: -8, width: 68, height: 24 },
   'platform-cloud-frozen': { file: 'platform-cloud-frozen.svg', x: 0, y: -8, width: 68, height: 24 },
+  /** Calendar of Projektmanagement (a meeting): the rings of its binding stick out 4 px above the top. */
+  'platform-calendar': { file: 'platform-calendar.svg', x: 0, y: -4, width: 68, height: 18 },
   spring: { file: 'spring.svg', x: 0, y: 0, width: 16, height: 12 },
   parachute: { file: 'parachute.svg', x: -32, y: -50, width: 64, height: 56 },
   heart: { file: 'heart.svg', x: 0, y: 0, width: 24, height: 24 },
@@ -64,6 +66,10 @@ export const SPRITES = {
   'ticket-prio-off': { file: 'ticket-prio-off.svg', x: 0, y: 0, width: 24, height: 24 },
   /** "Rückruf" phone: a handset, as a power-up, in the HUD and at the end of the curly cord. */
   callback: { file: 'callback.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Milestone flag of Projektmanagement: as a power-up and in the HUD. */
+  milestone: { file: 'milestone.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Team mate of Projektmanagement (two heads): as a power-up and in front of its bar in the HUD. */
+  buddy: { file: 'buddy.svg', x: 0, y: 0, width: 24, height: 24 },
   /** The IMP logo on every imp's shirt, centred on the anchor point. */
   'imp-logo': { file: 'imp-logo-shirt.svg', x: -7, y: -3.5, width: 14, height: 7 },
   // Accessories of the skin (2.4), drawn at the anchor points of the pose (skin.ts).
@@ -142,9 +148,26 @@ export class Sprites {
     );
   }
 
+  /** The figure of the team mate (Projektmanagement) in its own colours, once per round, like `setSkin`. */
+  async setBuddySkin(colors: SkinColors) {
+    await Promise.all(
+      [...this.skinned].map(async ([name, svg]) => {
+        const buddy = buddySprite(name);
+        this.images.set(buddy, await svgImage(recolorSvg(svg, colors)));
+        this.specs.set(buddy, this.specs.get(name)!);
+        this.rasters.delete(buddy);
+      }),
+    );
+  }
+
   /** Draws a sprite at world position (x, y); the context is already scaled to world pixels. */
   draw(ctx: CanvasRenderingContext2D, name: SpriteName, x: number, y: number, scale: number) {
     this.drawAny(ctx, name, x, y, scale);
+  }
+
+  /** Draws the team mate's figure in a pose, like the player's (`setBuddySkin` first). */
+  drawBuddy(ctx: CanvasRenderingContext2D, pose: Pose, x: number, y: number, scale: number) {
+    this.drawAny(ctx, buddySprite(`player-${pose}`), x, y, scale);
   }
 
   /** Draws an imp in the look given by its skin (see zones.ts, impSkin). */
@@ -204,6 +227,11 @@ export class Sprites {
     }
     return canvas;
   }
+}
+
+/** The team mate's version of a player sprite, e.g. "buddy-jump" for "player-jump". */
+function buddySprite(playerSprite: string): string {
+  return playerSprite.replace(/^player-/, 'buddy-');
 }
 
 let figureParts: Promise<FigureParts> | undefined;

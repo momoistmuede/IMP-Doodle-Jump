@@ -25,7 +25,9 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    unten aus dem Bild fällt, verliert ein Herz und schwebt am **Fallschirm** auf eine Rettungsplattform
    30 m tiefer; die Punkte bleiben. Unterwegs liegen **Herzen** zum Einsammeln (bei vollen Herzen +100)
    und ab 300 m selten ein **Raketenrucksack**: 3 s steil nach oben (etwa 270 m), lenkbar und unverwundbar;
-   alles, woran man dabei vorbeifliegt, wird zur Figur gezogen und eingesammelt.
+   alles, woran man dabei vorbeifliegt, wird zur Figur gezogen und eingesammelt. Herzen und
+   Raketenrucksack kommen zufällig; Sterne, Tickets, Meilensteine und die Power-ups der Zonen liegen je
+   Seed an festen Plätzen, in fester Zahl.
    Nur in der Hotline gibt es das **Rückruf-Telefon**, fest dreimal pro Runde, eins in jedem Drittel
    (roter Hörer, oben links neben dem Lautsprecher, solange man es hat; es bleibt auch über die Hotline
    hinaus). Man trägt höchstens zwei, jedes weitere gibt nur Punkte. Bei einem Sturz kostet das ein Telefon
@@ -36,22 +38,26 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    wechseln** oder zurück zur **Bestenliste**. Darunter steht der Seed der Runde; **Gleicher Seed** spielt
    diese Map noch einmal (mit eingegebenem Seed macht das schon **Nochmal**). Wer an Sternen der Hotline
    vorbeigekommen ist, sieht dort auch die **Kundenzufriedenheit**, wer bis Professional Service kam, die
-   behobenen **Störungen**.
+   behobenen **Störungen**, wer bis Projektmanagement kam, die erreichten **Meilensteine** mit dem
+   Projektfortschritt als Balken, der sich füllt (mit allen zehn danach „PROJEKT ABGESCHLOSSEN!“).
 
 **Hotline:** Der Hintergrund ist ein Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife.
-Über manchen Plattformen schweben **Sterne**: Jeder eingesammelte Stern ist ein zufriedener Kunde und bringt
-+50, jeder verpasste (unten aus dem Bild) ein unzufriedener. Oben rechts zählt `★` die eingesammelten. Bei
-1000 m pausiert das Spiel und zeigt die **Kundenzufriedenheit**, z. B. `4,3/5`: der Durchschnitt aus 5 Sternen
-je eingesammeltem und 1 Stern je verpasstem (was dann noch übrig ist, zählt als verpasst). Ab 50 m gehören
+Über Plattformen schweben **15 Sterne**, einer in jedem Fünfzehntel der Zone von 50 m bis 850 m (wo genau,
+bestimmt der Seed): Jeder eingesammelte Stern ist ein zufriedener Kunde und bringt +50, jeder verpasste
+(unten aus dem Bild) ein unzufriedener. Oben rechts zählt `★ 3/15` mit. Bei 1000 m pausiert das Spiel und
+zeigt die **Kundenzufriedenheit**, z. B. `4,3/5`: der Durchschnitt aus 5 Sternen je eingesammeltem und 1
+Stern je verpasstem (was dann noch übrig ist, zählt als verpasst), darunter `12 / 15 STERNE`. Ab 50 m gehören
 **„Bitte warten“-Wolken** zum Weg nach oben: Sie tragen 3 s, wackeln kurz und frieren dann für 2 s ein (grau,
 mit Ladekreis). Wer dann auf ihnen landet oder steht, fällt durch; wer darunter wartet, kommt hinauf.
 
 **Professional Service:** Der Hintergrund sind Metallplatten zwischen gelb-schwarzen Warnstreifen, mit
-Kritzeleien und Sprechblasen aus dem Ticketsystem. Über vielen Plattformen schweben **Tickets**: Jedes
-eingesammelte ist eine behobene Störung und bringt +50, oben rechts zählt das Ticket-Symbol mit. Seltener
-kommt ein **Prio-Ticket** (rot blinkend mit Warndreieck): eingesammelt +150, verpasst (unten aus dem Bild)
-eskaliert es, kostet −100, mit Alarmton, und der Score blinkt rot, wackelt und lässt `-100` fallen. Bei
-2000 m zeigt die Pause die **Ticket-Bilanz**: `37 STÖRUNGEN BEHOBEN!` und darunter einen Balken in
+Kritzeleien und Sprechblasen aus dem Ticketsystem. Über Plattformen schweben **30 Tickets**, wie die Sterne
+an festen Plätzen je Seed zwischen 50 m und 850 m der Zone: 25 normale und 5 **Prio-Tickets**. Jedes
+eingesammelte Ticket ist eine behobene Störung und bringt +50, oben rechts zählt das Ticket-Symbol mit
+(`5/30`, Prio-Tickets eingeschlossen). Ein Prio-Ticket (rot blinkend mit Warndreieck) bringt +150;
+verpasst (unten aus dem Bild) eskaliert es, kostet −100, mit Alarmton, und der Score blinkt rot, wackelt
+und lässt `-100` fallen. Bei 2000 m zeigt die Pause die **Ticket-Bilanz**: `24 / 30` und
+`STÖRUNGEN BEHOBEN!`, darunter einen Balken in
 Ampelfarben, grün behoben, gelb offen (verpasste Tickets), rot eskaliert (verpasste Prio-Tickets).
 Nur hier liegt fest zweimal der **Remote-Laptop**, einmal in jeder Hälfte der Zone: 15 s **Fernwartung**.
 Die Figur hält den Laptop vor sich und schießt VPN-Tunnel zu den Tickets im Bild, eins nach dem anderen,
@@ -60,6 +66,31 @@ läuft als türkiser Balken unter den Herzen ab. Ebenfalls nur hier liegen
 **Förderbänder** in der Kette, etwas länger als normale Plattformen: Wer darauf steht, wird nach links oder
 rechts mitgezogen (die Pfeile zeigen wohin und laufen im selben Tempo), bis er am Ende herunterfällt oder
 abspringt; dagegen anlaufen geht.
+
+**Projektmanagement:** Der Hintergrund ist ein Gantt-Diagramm auf Millimeterpapier. Der Projektplan hat
+**10 Meilensteine** (rote Fahne mit Raute, daneben ihre Nummer `M1` … `M10`), einer in jedem Zehntel der
+ersten 850 m der Zone: eingesammelt +100, verpasst (unten aus dem Bild) bleibt er offen. Oben rechts zählt
+`🚩 3/10` mit. Bei 3000 m zeigt die Pause `7 / 10 MEILENSTEINE ERREICHT` und einen Fortschrittsbalken
+wie ein Gantt-Balken, der sich füllt, eine Raute je Meilenstein, mit `PROJEKTFORTSCHRITT 70 %`; mit allen
+zehn kommt, sobald der Balken voll ist, darunter `PROJEKT ABGESCHLOSSEN!` als Stempel, mit Fanfare. Nur hier liegt fest zweimal die **Ressource** (zwei Köpfe),
+einmal in jeder Hälfte der Zone: Für 30 s spielt ein **Teamkollege** mit. Er bewegt sich wie ein Spieler,
+springt von Plattform zu Plattform (und läuft für ein tieferes Ziel über die Kante), schießt von unten auf
+die Imps im Bild (oder springt auf sie drauf) und springt selbst zu den Plattformen mit Fundstücken, um sie
+einzusammeln; Abschüsse und Fundstücke zählen für einen selbst. Hat er nichts zu tun, stellt er sich neben
+die Figur. Er kommt nie so hoch, dass ihn das Score-Overlay oben verdeckt (samt Namensschild), und hat
+unendlich viele Fallschirme: Fällt er unten aus dem Bild, springt er einfach von unten wieder hoch.
+Plattformen löst er aus wie ein Spieler: Braune brechen unter ihm (er fällt durch), bröckelnde bröckeln,
+eine Verschwinde-Plattform ist weg, wenn er abspringt, Federn und Stacheln werfen ihn hoch (Stacheln tun
+ihm nicht weh), und auf einem Kalender sitzt er sein eigenes Meeting ab, mit derselben Sprechblase
+(oben unter dem Overlay steht sie neben ihm). Ein **Raketenrucksack**, den er oder man selbst einsammelt,
+gibt beiden einen: Er fliegt mit hoch, unterhalb des Overlays.
+Der Kollege ist **Platz 1 der Bestenliste**, ist man selbst Platz 1, **Platz 2**: dessen Figur und Skin,
+mit dessen Namen auf einem Namensschild über dem Kopf. Gibt es den nicht, hilft ein Kollege mit zufälligem
+Namen und zufälligem Skin. Eine zweite Ressource füllt die Zeit wieder auf; die Restzeit läuft als
+violetter Balken unter den Herzen ab (in den letzten 3 s blinkt er, und der Kollege mit ihm). Ebenfalls nur hier liegen **Kalender** in der Kette: Wer darauf landet, hat ein **Meeting** und
+sitzt 3 s fest, ohne springen oder laufen zu können; eine Sprechblase „OH GOTT, SCHON WIEDER EIN MEETING!“
+zeigt mit einem Balken, wie lange es noch dauert. Danach geht es normal weiter (wer Springen gedrückt hält,
+springt sofort ab). Ein Treffer durch einen Imp beendet das Meeting.
 
 **Operations:** Hier liegt zweimal der **Werkzeugkoffer** (blau), einmal in jeder Hälfte der Zone: 20 s lang
 wird jede braune, brechende Plattform, auf der man landet, repariert (+25) und trägt danach dauerhaft.
@@ -78,7 +109,7 @@ Noch einmal dreimal **Ü** schaltet ihn wieder aus. Eine Runde, in der der Cheat
 gespeichert**.
 
 Anzeige im Spiel: der Score groß in einem Reiter auf der oberen Rahmenkante, darunter `HI` (Platz 1) und `NEXT` (der nächste Platz der Top 10,
-den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
+den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
 (10 px = 1 m).
 
 Alle 1000 m beginnt eine neue **Zone**, benannt nach den Abteilungen: Hotline, Professional Service,
@@ -89,17 +120,21 @@ weiter, auf einer Plattform genau an der Grenze. Den Hintergrund der neuen Zone 
 blendet über, während sich das Terminal schließt, und bleibt, auch wenn man wieder unter die Grenze fällt.
 In den letzten und ersten 50 m jeder Zone gibt es keine Fundstücke und keine Imps: Am Start einer Zone
 wartet nichts direkt neben einem, und Sterne oder Tickets lassen sich noch vor dem Zonenwechsel einsammeln. **Leertaste**/**Enter** überspringt die Pause. Jede
-Zone hat eigene Musik und einen eigenen Hintergrund (bis auf Hotline und Professional Service vorerst eine Platzhalterfarbe) und wird schwerer:
-größere Abstände, mehr bewegte Plattformen, mehr Imps. Ab Zone 3 bringen **Punkte-Fundstücke** +200
+Zone hat eigene Musik und einen eigenen Hintergrund (bis auf Hotline, Professional Service und Projektmanagement vorerst eine Platzhalterfarbe) und eigene
+Sonderplattformen und Imps. **Schwerer wird es vorerst nicht:** Abstände, bewegte Plattformen, Federn und
+die Zahl der Imps bleiben überall wie am Start der Hotline, Stacheln gibt es keine (Schalter
+`DIFFICULTY_RISES` in `frontend/src/game/zones.ts`; eingeschaltet werden die Zonen schwerer: größere
+Abstände, mehr bewegte Plattformen, mehr Imps). Ab Zone 4 bringen **Punkte-Fundstücke** +200
 (vorerst ein farbiger Kreis mit der Zonennummer); in der Hotline steht an ihrer Stelle das Rückruf-Telefon,
-in Professional Service sind es Tickets und der Remote-Laptop.
+in Professional Service sind es Tickets und der Remote-Laptop, in Projektmanagement Meilensteine und die
+Ressource.
 
 Plattformen: grün = normal, blau = bewegt sich, braun = bricht weg (trägt nicht), Feder = Super-Sprung;
 in der Hotline weiße Wolke = „Bitte warten“ (friert immer wieder für 2 s ein, gehört aber zum Weg nach oben).
 Ab Professional Service: rosa gestrichelt = verschwindet nach einem Sprung; nur in Professional Service:
 Förderband = zieht nach links oder rechts; ab Projektmanagement: Stein =
-zerbröselt 1 s nach der Landung, gelb = fährt auf und ab; ab Development: kurze, schnellere Plattformen;
-ab Operations: **Stacheln** – wer darauf landet, verliert ein Herz.
+zerbröselt 1 s nach der Landung, gelb = fährt auf und ab; nur in Projektmanagement: Kalender = 3 s Meeting; ab Development: kurze, schnellere Plattformen;
+ab Operations: **Stacheln** – wer darauf landet, verliert ein Herz (vorerst aus, siehe oben).
 Ab 150 m tauchen **Imps** auf, alle im T-Shirt mit IMP-Logo: abschießen oder von oben draufspringen.
 Telefon-Imps wackeln auf der Stelle (50 Punkte), Flieger-Imps fliegen quer durchs Bild (75), Deadline-Imps
 verfolgen einen und brauchen zwei Schüsse (100), Bug-Imps werfen Exceptions nach unten (150). Ab Operations

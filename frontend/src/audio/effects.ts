@@ -151,6 +151,40 @@ export const EFFECTS = {
     ...arpeggio(['C5', 'E5', 'G5', 'C6'], 0.08, 'square', 0.22, 'hold'),
     { wave: 'square', freq: n('E6'), duration: 0.4, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
   ],
+  /** Milestone reached (Projektmanagement): the flag flaps, then a bright run up to a held note. */
+  milestone: [
+    { wave: 'noise', freq: 3000, to: 1200, duration: 0.06, volume: 0.25 },
+    ...arpeggio(['G5', 'C6', 'E6'], 0.05, 'square', 0.2, 'hold'),
+    { wave: 'square', freq: n('G6'), duration: 0.22, volume: 0.2, vibrato: { depth: 0.3, rate: 8 } },
+  ],
+  /** The team mate joins: a high five, then a friendly "hey!" going up. */
+  buddy: [
+    { wave: 'noise', freq: 5000, duration: 0.04, volume: 0.5 },
+    { wave: 'square', freq: n('C5'), to: n('G5'), duration: 0.12, volume: 0.22, at: 0.08, duty: 0.25 },
+    { wave: 'square', freq: n('E5'), to: n('C6'), duration: 0.18, volume: 0.22, at: 0.2, duty: 0.25 },
+  ],
+  /** The team mate leaves: "bye-bye", two soft falling tones. */
+  buddyEnd: [
+    { wave: 'triangle', freq: n('G5'), to: n('E5'), duration: 0.12, volume: 0.4 },
+    { wave: 'triangle', freq: n('E5'), to: n('C5'), duration: 0.2, volume: 0.4, at: 0.14 },
+  ],
+  /** Landed on a calendar: the reminder of a meeting, "ding-dong", and a sigh. */
+  meeting: [
+    { wave: 'triangle', freq: n('E6'), duration: 0.18, volume: 0.45, envelope: 'hold' },
+    { wave: 'triangle', freq: n('C6'), duration: 0.35, volume: 0.45, at: 0.18 },
+    { wave: 'noise', freq: 900, to: 400, duration: 0.4, volume: 0.12, at: 0.55 },
+  ],
+  /** The meeting is over: a short "pling", free to go. */
+  meetingEnd: [
+    { wave: 'square', freq: n('C6'), duration: 0.05, volume: 0.18, envelope: 'hold', duty: 0.25 },
+    { wave: 'square', freq: n('G6'), duration: 0.14, volume: 0.18, duty: 0.25 },
+  ],
+  /** Every milestone reached: the project is done, a stamp and a short fanfare. */
+  projectDone: [
+    { wave: 'noise', freq: 600, duration: 0.07, volume: 0.5 },
+    ...arpeggio(['C5', 'E5', 'G5', 'C6', 'E6'], 0.08, 'square', 0.22, 'hold'),
+    { wave: 'square', freq: n('G6'), duration: 0.6, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
+  ],
   /** The customer satisfaction of the hotline is shown. */
   rating: [
     ...arpeggio(['E5', 'G5', 'B5'], 0.08, 'square', 0.22, 'hold'),

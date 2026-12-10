@@ -43,6 +43,8 @@ export const PALETTE = {
   hotlineSky: '#bfe6f6',
   /** Metal panels of Professional Service's background picture (public/backgrounds/professional-service.png). */
   servicePanel: '#454951',
+  /** Paper of the Gantt chart in Projektmanagement's background picture (public/backgrounds/projektmanagement.png). */
+  ganttPaper: '#f4f6f8',
   apricot: '#ffd6a5',
   ochre: '#e8b04a',
   gold: '#ffd700',

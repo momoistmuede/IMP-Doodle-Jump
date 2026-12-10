@@ -507,7 +507,7 @@ Zonenwechsel gibt es einen deutlichen Sprung.
 |---|---|---|---|---|---|---|
 | 1 | Hotline | 0–1000 m | Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife (fertig, siehe „Grafik“) | normal, bewegt, brechend, Feder, **„Bitte warten“-Wolke** (4.5) | **Telefon-Imp** (schwingt einen klingelnden Hörer) · wackelt auf der Stelle (wie der heutige Blob), ab 150 m, selten | Pub-Rock in d-Moll, 16 Takte: Strophe (d – C – B – A, gesungene Phrase, Antwort als Gitarrenlauf) – gezupfte Licks – Strophe höher – Bridge (B – C – d – A); gedämpfte Achtel, wandernder Bass. 148 BPM, als einzige Zone schneller als die folgenden (2–4), weil das treibende Tempo zum Stil gehört |
 | 2 | Professional Service | 1000–2000 m | Metallplatten zwischen gelb-schwarzen Warnstreifen, Kritzeleien (Zahnrad, Bug, Drucker) und Sprechblasen aus dem Ticketsystem: „Störung #1023“, „In Bearbeitung …“, „Ersatzteil bestellt“ (fertig, `professional-service.png`) | **verschwindend** (trägt nur einmal), **Förderband** (zieht zur Seite, 4.7) | Telefon-Imp, **Flieger-Imp** (reitet einen Papierflieger mit Änderungswunsch) · fliegt quer durchs Bild | Reisetempo, 130 BPM |
-| 3 | Projektmanagement | 2000–3000 m | Whiteboards, Gantt-Diagramme, Kanban-Wand | **zerbröselnd** (bricht 1 s nach Landung), **vertikal bewegt** | Flieger-Imp, **Deadline-Imp** (hält eine tickende Uhr hoch) · folgt dem Spieler langsam, 2 Treffer | Treibend, Moll, 140 BPM |
+| 3 | Projektmanagement | 2000–3000 m | Gantt-Diagramm auf Millimeterpapier: Vorgänge von Konzept bis Go-Live als Balken mit Pfeilen, Rauten für Meilensteine, eine rot gestrichelte „Heute“-Linie (fertig, `projektmanagement.png`) | **zerbröselnd** (bricht 1 s nach Landung), **vertikal bewegt**, **Kalender** (Meeting, 3 s festsitzen, 4.8) | Flieger-Imp, **Deadline-Imp** (hält eine tickende Uhr hoch) · folgt dem Spieler langsam, 2 Treffer | Treibend, Moll, 140 BPM |
 | 4 | Development | 3000–4000 m | Dunkler Editor, scrollender Code, blinkender Terminal-Cursor | **kurze** Plattformen (48 px), schneller bewegt | Deadline-Imp, **Bug-Imp** (Käferflügel und Fühler) · wirft Exceptions nach unten | Synth, 145 BPM |
 | 5 | Operations | 4000–5000 m | Rechenzentrum: Serverracks, blinkende LEDs, Kabelstränge | Mix aller Typen, **Stachelplattform** (−1 Herz bei Landung) | Alle vier Verhalten als Operations-Imps, z. B. **Pager-Imp** statt Telefon-Imp | Pulsierend, 150 BPM |
 | 6 | Vertrieb | 5000–6000 m | Messestand, Umsatzkurven, Pokalvitrine | Mix aller Typen inkl. Stacheln | Alle vier als Vertriebs-Imps, z. B. **Quartalsziel-Imp** statt Deadline-Imp | Upbeat, 155 BPM |
@@ -524,7 +524,7 @@ fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
 |---|---|---|---|
 | 1 | Hotline | `#bfe6f6` Himmelblau | Grundton des Hotline-Bilds, das darüber liegt |
 | 2 | Professional Service | `#454951` Schiefergrau | Grundton der Metallplatten im Bild, das darüber liegt |
-| 3 | Projektmanagement | `#ffd6a5` Apricot | Post-it-Wand |
+| 3 | Projektmanagement | `#f4f6f8` Papierweiß | Grundton des Gantt-Bilds, das darüber liegt |
 | 4 | Development | `#1e1e2e` Fast-Schwarz | Dunkler Editor |
 | 5 | Operations | `#34495e` Schiefergrau | Serverraum |
 | 6 | Vertrieb | `#e8b04a` Ocker-Gold | Pokale, Umsatz |
@@ -543,8 +543,8 @@ fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
 Zonenwechsel:
 
 - An der Zonengrenze pausiert das Spiel kurz für die **Terminal-Animation** (4.6); nach der Hotline zeigt
-  sie zuerst die Kundenzufriedenheit (5.5), nach Professional Service die Ticket-Bilanz (5.7). Danach geht
-  es am Start der neuen Zone weiter.
+  sie zuerst die Kundenzufriedenheit (5.5), nach Professional Service die Ticket-Bilanz (5.7), nach
+  Projektmanagement die Meilensteine (5.11). Danach geht es am Start der neuen Zone weiter.
 - **Der Hintergrund der neuen Zone erscheint erst nach dem Terminal:** Bis sich das Fenster schließt, bleibt
   der alte stehen, auch wenn die Grenze schon im Bild ist. Während es sich schließt (0,35 s, der Spieler
   steht dann schon am Start der neuen Zone), blenden Farbe und Bild über. Beim Spielen zeigt der
@@ -563,6 +563,13 @@ Zonenwechsel:
 - Musik blendet in der Pause aus und mit dem Banner in 2 s auf den neuen Track ein.
 
 ### 4.2 Schwierigkeit pro Zone (Startwerte zum Feintuning)
+
+**Vorerst ausgeschaltet:** Solange `DIFFICULTY_RISES` in `zones.ts` aus ist, wird das Spiel mit der Höhe
+nicht schwerer. Alle Zonen behalten die Werte vom Start der Hotline (Spalte 1: Abstände 40–90 px, 10 %
+bewegte Plattformen mit 90 px/s, 6 % Federn, 4 % Imps, keine Stacheln). Was eine Zone ausmacht, bleibt ihr:
+ihre Sonderplattformen mit ihrem Anteil (Zeile „Anteil Spezialplattformen“) und ihre Imp-Typen. Die
+Tests für das Ansteigen laufen nur bei eingeschaltetem Schalter; ein Test prüft den eingefrorenen Stand.
+Eingeschaltet gilt die Tabelle:
 
 Heute rechnet `difficulty()` eine Zahl von 0 bis 1 aus der Höhe. Künftig liefert eine Tabelle
 `ZONES` pro Zone die Parameter, innerhalb der Zone wird zwischen Anfangs- und Endwert interpoliert.
@@ -698,10 +705,13 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
 
 1. **Abdunkeln** (0,3 s): Das Bild wird zu 60 % dunkel, die Musik blendet aus.
 2. **Nur nach der Hotline: Kundenzufriedenheit** (3 s): `HOTLINE GESCHAFFT!`, darunter groß die Bewertung
-   (`4,3/5`), `KUNDENZUFRIEDENHEIT` und fünf Sterne, Sound „Bewertung“ (siehe 5.5). **Nur nach
-   Professional Service: Ticket-Bilanz** (3,5 s): `PROFESSIONAL SERVICE` / `GESCHAFFT!`, die Zahl der
-   behobenen Störungen zählt groß hoch, darunter `STÖRUNGEN BEHOBEN!` und der Ampelbalken (siehe 5.7), Sound
-   „Bericht“. Ohne ein Sammelstück, an dem man vorbeigekommen ist, entfällt die Stufe.
+   (`4,3/5`), `KUNDENZUFRIEDENHEIT`, fünf Sterne und `12 / 15 STERNE`, Sound „Bewertung“ (siehe 5.5). **Nur
+   nach Professional Service: Ticket-Bilanz** (3,5 s): `PROFESSIONAL SERVICE` / `GESCHAFFT!`, `24 / 30`
+   (behobene von allen Tickets) zählt groß hoch, darunter `STÖRUNGEN BEHOBEN!` und der Ampelbalken (siehe 5.7), Sound
+   „Bericht“. **Nur nach Projektmanagement: Meilensteine** (3,5 s): `PROJEKTMANAGEMENT` / `GESCHAFFT!`,
+   `7 / 10` zählt hoch, darunter `MEILENSTEINE ERREICHT` und der Projektfortschritt als Balken, der sich
+   füllt (siehe 5.11, Sound „Bericht“); mit allen zehn danach `PROJEKT ABGESCHLOSSEN!` in Gold (Sound
+   „Projekt abgeschlossen“). Ohne ein Sammelstück, an dem man vorbeigekommen ist, entfällt die Stufe.
 3. **Terminal öffnet sich** (0,35 s): ein dunkles Fenster mit Titelleiste (drei Punkte, Titel
    `<name>@jump:~`) wächst aus der Bildmitte.
 4. **Tippen:** nach dem Prompt `<name>@jump:~>` erscheint Zeichen für Zeichen `jump <zone>`, z. B.
@@ -718,7 +728,7 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
    nächste Stufe ist also erreichbar. Mit Raketenrucksack fliegt er von dort weiter, ebenso im Cheat-Modus.
 7. Danach Zonenbanner, Fanfare und Musik der neuen Zone (Ereignis `zoneEnter`).
 
-Ohne Bilanz dauert die Pause etwa 3–4 s, nach der Hotline und nach Professional Service etwa 6–7 s. **Leertaste** oder **Enter**
+Ohne Bilanz dauert die Pause etwa 3–4 s, nach der Hotline, Professional Service und Projektmanagement etwa 6–7 s. **Leertaste** oder **Enter**
 überspringen sie (erst nach 0,5 s, damit ein Sprung an der Grenze nicht aus Versehen überspringt) und gehen
 direkt zum Schließen des Fensters; übersprungene Tasten klicken nicht.
 
@@ -747,6 +757,28 @@ Eine Plattform nur für Professional Service: ein Förderband im Look der Warnst
 - **Tests:** Es trägt den stehenden Spieler in seine Richtung, bis er am Ende herunterfällt; dagegen laufen
   geht. Nur in Professional Service, 90 px lang, beide Richtungen kommen vor, die Kette bleibt kletterbar.
 
+### 4.8 Kalender: Meeting (Projektmanagement)
+
+Eine Plattform nur für Projektmanagement: ein Kalenderblatt. Wer darauf landet, hat ein **Meeting**.
+
+- **Typ:** `PlatformKind` bekommt `'calendar'`. Wie das Förderband (4.7) ist es eine Sonderplattform der
+  Kette (`specials: ['vanishing', 'crumbling', 'vertical', 'calendar', 'calendar']`), also Teil des Wegs nach
+  oben; es trägt immer. Doppelt in der Liste, damit es doppelt so oft kommt wie die anderen: etwa 1–18 pro
+  Zone, im Schnitt 8 (95 % der Seeds mindestens 4).
+- **Wirkung:** Bei jeder Landung `MEETING_DURATION = 3 s` festsitzen (`state.meeting`): Die Figur steht
+  still, Laufen und Springen gehen nicht, auch nicht mit gedrückter Sprungtaste. Danach geht es normal
+  weiter; wer die Sprungtaste hält, springt sofort ab. Jede neue Landung ist ein neues Meeting. Was die
+  Figur vom Kalender holt (Treffer eines Imps, Rückruf, Zonenwechsel), beendet es sofort; Schießen geht.
+- **Darstellung:** weißes Kalenderblatt mit rotem Kopf, grauem Raster, einem violetten Termin und zwei
+  Ringen der Bindung (`platform-calendar.svg`, 68 × 18). Während des Meetings steht über der Figur eine
+  **Sprechblase** „OH GOTT, SCHON WIEDER EIN MEETING!“, im Bild gehalten, mit Zipfel zur Figur; ein
+  violetter Balken darin zeigt die Restzeit. Steht der Teamkollege (5.12) daneben, rückt sie über sein
+  Namensschild.
+- **Ereignisse und Sound:** `{ type: 'meeting' }` bei der Landung: Kalender-Erinnerung „Ding-Dong“ und ein
+  Seufzer. `{ type: 'meetingEnd' }` am Ende: kurzes „Pling“.
+- **Tests:** 3 s kein Sprung und kein Schritt, dann `meetingEnd` und der Sprung; jede Landung ein neues
+  Meeting; ein Treffer beendet es; nur in Projektmanagement, die Kette bleibt kletterbar.
+
 ## 5. Power-ups
 
 ### 5.1 Allgemeines Konzept
@@ -756,14 +788,14 @@ durch Berührung. Es gibt zwei Arten:
 
 | Art | Wirkung | Power-ups |
 |---|---|---|
-| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 2), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service) |
-| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service); später weitere (siehe Abschnitt 9) |
+| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 4), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement) |
+| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service), Teamkollege (5.12, nur Projektmanagement); später weitere (siehe Abschnitt 9) |
 | Auf Vorrat | Wirkt beim nächsten passenden Ereignis, bis dahin als Symbol im HUD | Rückruf-Telefon (5.6) |
 
 Datenmodell:
 
 ```ts
-export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy';
 
 export interface PowerUp {
   id: number;
@@ -776,6 +808,8 @@ export interface PowerUp {
   pulled?: boolean;
   /** Fernwartung: Sekunden seit dem VPN-Tunnel zum Ticket (5.10). */
   tunnel?: number;
+  /** Nummer des Meilensteins im Projektplan, 1 bis 10 (5.11). */
+  milestone?: number;
 }
 ```
 
@@ -783,30 +817,41 @@ Erzeugt werden Power-ups in `generatePlatforms`, eingesammelt in einer neuen Fun
 `collectPowerUps(state)`. Jeder neue Typ braucht nur einen Eintrag in einer Tabelle (Größe, Spawn-Chance,
 Mindestabstand, Wirkung, Ereignis für den Sound), keine Änderung an der Spielschleife. Pro Kettenplattform
 entsteht höchstens ein Power-up. Die Prüfung läuft in der Reihenfolge Raketenrucksack, Herz,
-Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, damit das seltene Power-up nicht vom häufigen verdrängt wird.
+Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
 
-**Feste Plätze:** Rückruf-Telefon, Remote-Laptop und Werkzeugkoffer kommen nicht per Zufall, sondern
-garantiert in fester Zahl (`FIXED_SPAWNS`: Telefon dreimal in der Hotline, Laptop zweimal in Professional
-Service, Koffer zweimal in Operations). Die Zone wird dafür in so viele gleich große Teile geteilt; in jedem
-wird es ab einer Höhe aus dem Seed fällig (`fixedHeights`, mit eigenem Zufallsstrom) und liegt dann auf der
-nächsten Kettenplattform, die ein Power-up tragen kann. Bis zum Ende seines Teils bleiben dafür 150 m Luft,
-und die 50 m an den Zonengrenzen bleiben frei. Gleicher Seed, gleiche Plätze; auch der Weg zurück nach
-einem Sturz erzeugt keine zweiten (es zählt, wo das letzte lag). In Tests über 30 Seeds und beim echten
-Klettern über 8 Seeds kamen immer alle.
+**Feste Plätze:** Alles außer Herz, Raketenrucksack und Punkten kommt nicht per Zufall, sondern garantiert
+in fester Zahl (`FIXED_SPAWNS`): in der Hotline das Telefon dreimal und `STAR_COUNT = 15` Sterne, in
+Professional Service der Laptop zweimal, `TICKET_COUNT = 25` Tickets und `PRIO_COUNT = 5` Prio-Tickets, in
+Projektmanagement 10 Meilensteine und die Ressource zweimal, in Operations der Koffer zweimal. So steht
+die Gesamtzahl der Sammelstücke schon am Anfang fest, und das HUD zählt `3/15`, `5/30`, `3/10`. Die Zone
+(von `start` bis `span`) wird dafür in so viele gleich große Teile geteilt; in jedem wird es ab einer Höhe
+aus dem Seed fällig (`fixedHeights`, mit eigenem Zufallsstrom) und liegt dann auf der nächsten
+Kettenplattform, die ein Power-up tragen kann (auch die normale Plattform, die als zweiter Weg neben einer einmaligen liegt,
+4.2). Bis zum Ende seines Teils bleiben dafür 150 m Luft (`slack`; Sterne 20 m, Tickets 10 m, Prio-Tickets
+und Meilensteine 30 m), und die 50 m an den Zonengrenzen bleiben frei. Die Teile der Sterne und Tickets
+reichen von 50 m bis 850 m der Zone, die der Meilensteine von 0 bis 850 m (der Projektplan): So hat auch
+ein spätes letztes Stück noch Platz vor dem Rand. Fällig ist eins, solange weniger gelegt sind, als bis zu
+dieser Höhe fällig waren (`powerUpsPlaced` zählt mit): Kommt eins spät, weil keine passende Plattform kam,
+verschluckt es nicht das nächste. Gleicher Seed, gleiche Plätze; auch der Weg zurück nach einem Sturz
+erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Schwierigkeit
+(`DIFFICULTY_RISES`), wo oben in der Zone weniger stehende Plattformen sind; das späteste Ticket lag dort
+42 m vor dem Rand. Die Tests prüfen 30 Seeds (alle Typen) und 200 Seeds (Sterne, Tickets, Meilensteine).
 
 Übersicht (Startwerte). In den 50 m unter und über jeder Zonengrenze entsteht keins (4.1):
 
 | Power-up | Wirkung | Chance pro Kettenplattform | Mindestabstand | Ab Höhe |
 |---|---|---|---|---|
 | Herz | +1 Herz, bei vollen Leben +100 Punkte | 0,5–3 % (siehe 5.2) | 80 m | 0 m |
-| Punkte | +200 Punkte | 2 % | 30 m | 2000 m (ab Zone 3) |
+| Punkte | +200 Punkte | 2 % | 30 m | 3000 m (ab Zone 4) |
 | Raketenrucksack | 3 s Flug nach oben | 0,4 % | 500 m | 300 m |
 | Rückruf-Telefon | Extra-Leben für einen Sturz (5.6); man trägt höchstens zwei, jedes weitere: +100 Punkte | fest dreimal, ab einer Höhe aus dem Seed | 150 m | 0 m, nur bis 1000 m |
-| Stern | +50 Punkte, ein zufriedener Kunde (5.5) | 20 % | 20 m | 0 m, nur bis 1000 m |
+| Stern | +50 Punkte, ein zufriedener Kunde (5.5) | fest 15-mal, ab einer Höhe aus dem Seed | 20 m | 50 m, nur bis 850 m (spät bis 950 m) |
 | Werkzeugkoffer | 20 s lang werden brechende Plattformen bei der Landung repariert (+25) (5.9) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 4000 m, nur bis 5000 m |
 | Remote-Laptop | 15 s Fernwartung: VPN-Tunnel lösen die Tickets im Bild (5.10) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 1000 m, nur bis 2000 m |
-| Prio-Ticket | +150 Punkte, eine behobene Störung; verpasst −100 (5.8) | 12 % | 60 m | 1000 m, nur bis 2000 m |
-| Ticket | +50 Punkte, eine behobene Störung (5.7) | 50 % | 10 m | 1000 m, nur bis 2000 m |
+| Prio-Ticket | +150 Punkte, eine behobene Störung; verpasst −100 (5.8) | fest fünfmal, ab einer Höhe aus dem Seed | 30 m | 1050 m, nur bis 1850 m (spät bis 1950 m) |
+| Ticket | +50 Punkte, eine behobene Störung (5.7) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 1050 m, nur bis 1850 m (spät bis 1950 m) |
+| Meilenstein | +100 Punkte, ein erreichter Meilenstein (5.11) | fest zehnmal, ab einer Höhe aus dem Seed | 30 m | 2000 m, nur bis 3000 m |
+| Ressource | 30 s Teamkollege: spielt mit, schießt Imps, sammelt ein (5.12) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 2000 m, nur bis 3000 m |
 
 ### 5.2 Herz
 
@@ -832,9 +877,11 @@ Klettern über 8 Seeds kamen immer alle.
   allen Zonen gleich und steht als Startwert im Eintrag `points` der Power-up-Tabelle.
 - Spawn: 2 % pro Kettenplattform, mindestens 30 m Abstand zum letzten Punkte-Power-up. Es ist damit das
   häufigste Power-up und belohnt Spieler, die nicht nur stur nach oben springen.
-- **Erst ab Zone 3.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
+- **Erst ab Zone 4.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
   Stelle steht dort das Rückruf-Telefon (5.6). In Professional Service auch nicht (keinen Kreis mit der
-  „2“): Dort sammelt man Tickets (5.7, 5.8), und der Remote-Laptop (5.10) ist das Fundstück der Zone.
+  „2“): Dort sammelt man Tickets (5.7, 5.8), und der Remote-Laptop (5.10) ist das Fundstück der Zone. In
+  Projektmanagement ebenso wenig (keinen Kreis mit der „3“): Dort sind es Meilensteine (5.11) und die
+  Ressource (5.12).
 - **Jede Zone hat ein eigenes Motiv.** Es hängt wie beim Monster (4.3) an der Zone, in der das Power-up
   entsteht (`skin` aus `ZONES`). Die Wirkung ist überall gleich.
 - **Zunächst nur Platzhalter:** ein Kreis mit 24 Weltpixeln Durchmesser in der Platzhalterfarbe der Zone,
@@ -846,7 +893,7 @@ Klettern über 8 Seeds kamen immer alle.
   |---|---|---|---|---|
   | 1 | Hotline | – (stattdessen Rückruf-Telefon, 5.6) | – | – |
   | 2 | Professional Service | – (stattdessen Tickets und Remote-Laptop, 5.7–5.10) | – | – |
-  | 3 | Projektmanagement | Meilenstein-Fähnchen | `milestone` | `#6a4c93` Violett |
+  | 3 | Projektmanagement | – (stattdessen Meilensteine und Ressource, 5.11, 5.12) | – | – |
   | 4 | Development | Grüner Build (Haken im Terminal) | `green-build` | `#50fa7b` Neongrün |
   | 5 | Operations | Status-LED „99,9 % Uptime“ | `uptime` | `#f1c40f` Gelb |
   | 6 | Vertrieb | Unterschriebener Vertrag mit Münze | `contract` | `#1d3557` Marineblau |
@@ -856,7 +903,7 @@ Klettern über 8 Seeds kamen immer alle.
   Die Platzhalterfarben heben sich vom Platzhalter-Hintergrund der jeweiligen Zone (4.1) ab. Beim
   Festlegen der Palette („Name und Stil“) werden sie wie die Hintergrundfarben auf die nächste
   Palettenfarbe gesetzt.
-- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline und Professional Service haben keine.
+- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service und Projektmanagement haben keine.
 
 ### 5.4 Raketenrucksack
 
@@ -877,6 +924,8 @@ Der Raketenrucksack schießt den Spieler ein gutes Stück nach oben. Er ist selt
   - Die Restzeit läuft als Balken unter den Herzen ab.
 - **Ende:** In der letzten 0,75 s stottert die Flamme (Warnung). Danach fällt der Rucksack ab, der Spieler
   bekommt `vy = -JUMP_VELOCITY` und 1 s Unverwundbarkeit, damit er sicher auf der Kette landen kann.
+- **Mit Teamkollege (5.12):** Wer den Raketenrucksack einsammelt, der Spieler oder der Kollege, beide
+  bekommen einen und fliegen gleich lange; der Kollege unterhalb des Score-Overlays.
 - **Spawn:** ab 300 m, 0,4 % pro Kettenplattform, mindestens 500 m Abstand zum letzten Raketenrucksack.
   Nicht im Fallschirm-Bereich (3.3) und nicht im Intro.
 - **Engine:** `GameState` bekommt `jetpack` (Restsekunden, 0 = aus). Solange `jetpack > 0`, überspringt
@@ -899,6 +948,8 @@ Der Raketenrucksack schießt den Spieler ein gutes Stück nach oben. Er ist selt
 Das Sammel-Item der Hotline. Jeder eingesammelte Stern ist ein zufriedener Kunde, am Ende der Hotline
 sieht man die Kundenzufriedenheit, z. B. „4,8/5“.
 
+- **Spawn:** fest `STAR_COUNT = 15` pro Runde, einer in jedem Fünfzehntel von 50 m bis 850 m, wo genau aus
+  dem Seed (feste Plätze, 5.1), mindestens 20 m auseinander.
 - **Wirkung:** +50 Punkte (`STAR_BONUS`) mit Score-Popup, und der Stern zählt als zufriedener Kunde.
 - **Verpasst:** Ein Stern, der unten aus dem Bild verschwindet, ist ein unzufriedener Kunde. Holt der
   Cheat-Modus (siehe README) ihn zurück ins Bild, zählt er nicht mehr als verpasst.
@@ -908,15 +959,16 @@ sieht man die Kundenzufriedenheit, z. B. „4,8/5“.
 - **Ende der Hotline:** Mit dem Zonenwechsel bei 1000 m (4.6) steht die Bewertung fest. Sterne, die dann
   noch nicht eingesammelt sind, zählen als verpasst. Ereignis `satisfaction`, Sound „Bewertung“, und die
   Pause des Zonenwechsels zeigt vor dem Terminal `HOTLINE GESCHAFFT!`, `4,8/5`, darunter
-  `KUNDENZUFRIEDENHEIT` und fünf Sterne, so weit gefüllt wie die Bewertung. Danach entstehen keine Sterne
+  `KUNDENZUFRIEDENHEIT` und fünf Sterne, so weit gefüllt wie die Bewertung, darunter `12 / 15 STERNE`
+  (eingesammelt von allen der Zone, `starReport`). Danach entstehen keine Sterne
   mehr, auch nicht auf dem Rückweg nach einem Sturz, und eingesammelte zählen nur noch Punkte.
-- **HUD:** Solange die Hotline läuft, steht klein `★ 12` (eingesammelte Sterne) unter den Herzen, zwischen
-  `CHEAT` und dem Seed.
-- **Game Over:** Der Screen zeigt die Kundenzufriedenheit mit Sternen. Endet die Runde in der Hotline, ist es
-  der Stand bis dahin. Die meisten Runden enden heute noch dort.
-- **Seed:** Sterne sind Fundstücke. Ihr Zufall kommt wie bei den anderen aus dem Seed, aber nach der
-  Bewertung entstehen keine mehr. Plattformen und Imps verschiebt das nicht.
-- **Tests:** Sterne nur bis 1000 m und mindestens 20 m auseinander. Einsammeln gibt +50 und zählt.
+- **HUD:** Solange die Hotline läuft, steht klein `★ 3/15` unter den Herzen, zwischen `CHEAT` und dem
+  Seed: eingesammelt von allen 15.
+- **Game Over:** Der Screen zeigt die Kundenzufriedenheit mit Sternen und `12 / 15 STERNE`. Endet die Runde
+  in der Hotline, ist es der Stand bis dahin (die Bewertung aus den Sternen, an denen man vorbei ist). Die meisten Runden enden heute noch dort.
+- **Seed:** Wo die Sterne liegen, bestimmt der Seed; nach der Bewertung entstehen keine mehr. Plattformen
+  und Imps verschiebt das nicht.
+- **Tests:** genau 15 Sterne, nur in der Hotline außerhalb der Ränder, mindestens 20 m auseinander. Einsammeln gibt +50 und zählt.
   Unten aus dem Bild zählt als verpasst, vom Cheat-Modus zurückgeholt nicht mehr. Die Bewertung entsteht
   einmal beim ersten Zonenwechsel, zählt übrige Sterne als verpasst und ändert sich danach nicht mehr.
 
@@ -956,29 +1008,30 @@ Das Power-up der Hotline, an Stelle des Punkte-Power-ups dort (5.3): ein roter T
 ### 5.7 Ticket: Störungen beheben (Professional Service)
 
 Das Sammel-Item von Professional Service, wie der Stern in der Hotline. Jedes eingesammelte Ticket gilt als
-abgearbeitet, am Ende der Zone steht z. B. „37 STÖRUNGEN BEHOBEN!“.
+abgearbeitet, am Ende der Zone steht z. B. „24 / 30 STÖRUNGEN BEHOBEN!“.
 
 - **Wirkung:** +50 Punkte (`TICKET_BONUS`) mit Score-Popup, und eine behobene Störung.
 - **Verpasst:** Ein Ticket, das unten aus dem Bild verschwindet, bleibt **offen**. Holt der Cheat-Modus es
   zurück ins Bild, zählt es nicht mehr als offen.
-- **Spawn:** nur über Kettenplattformen zwischen 1000 m und 2000 m, 50 % pro Kettenplattform, mindestens
-  10 m Abstand, nicht in den 50 m an den Zonengrenzen (4.1). Das sind 15–32 pro Runde durch die Zone (im
-  Schnitt 24), mit den Prio-Tickets 21–37 (im Schnitt 29; gezählt über 100 Seeds): Wer auf einem guten Seed
-  alles erwischt, liest „37 STÖRUNGEN BEHOBEN!“.
+- **Spawn:** fest `TICKET_COUNT = 25` pro Runde, dazu die 5 Prio-Tickets (5.8), zusammen `TICKET_TOTAL = 30`:
+  eins in jedem Fünfundzwanzigstel von 1050 m bis 1850 m, wo genau aus dem Seed (feste Plätze, 5.1),
+  mindestens 10 m auseinander. Wer alles erwischt, liest „30 / 30 STÖRUNGEN BEHOBEN!“.
 - **Ende von Professional Service:** Mit dem Zonenwechsel bei 2000 m (4.6) steht die Bilanz fest. Tickets,
   die dann noch nicht eingesammelt sind, bleiben offen, Prio-Tickets eskalieren (mit Abzug). Ereignis
   `ticketReport`, Sound „Bericht“ (Stempel und kurzer Jingle). Die Pause zeigt `PROFESSIONAL SERVICE`,
-  `GESCHAFFT!`, groß die Zahl der behobenen Störungen (zählt hoch), `STÖRUNGEN BEHOBEN!` (bei einer
+  `GESCHAFFT!`, groß behobene von allen 30 Tickets, `24 / 30` (zählt hoch), `STÖRUNGEN BEHOBEN!` (bei einer
   `STÖRUNG BEHOBEN!`) und darunter einen Balken in **Ampelfarben**, der sich von links füllt: grün behoben,
-  gelb offen, rot eskaliert, jeweils anteilig, mit Legende (`42 BEHOBEN · 7 OFFEN · 2 ESKALIERT`). Danach
+  gelb offen, rot eskaliert, jeweils anteilig, mit Legende (`24 BEHOBEN · 4 OFFEN · 2 ESKALIERT`). Danach
   entstehen keine Tickets mehr, und eingesammelte zählen nur noch Punkte.
-- **HUD:** In Professional Service steht klein das Ticket-Symbol mit der Zahl der behobenen Störungen unter
-  den Herzen, an der Stelle der Sterne.
-- **Game Over:** Der Screen zeigt die Zahl der behobenen Störungen und denselben Balken. Endet die Runde in
-  Professional Service, ist es der Stand bis dahin.
+- **HUD:** In Professional Service steht klein das Ticket-Symbol mit `5/30` unter den Herzen, an der Stelle
+  der Sterne: behoben von allen 30 (Prio-Tickets eingeschlossen).
+- **Game Over:** Der Screen zeigt `24 / 30 STÖRUNGEN BEHOBEN` und denselben Balken. Endet die Runde in
+  Professional Service, ist es der Stand bis dahin; der Teil des Balkens für die Tickets, an denen man noch
+  nicht vorbei war, bleibt dunkel.
 - **Darstellung:** weißes Ticket mit Einkerbungen an den Seiten, blauem Abriss mit Perforation und grauen
   Textzeilen (`ticket.svg`).
-- **Tests:** Tickets nur zwischen 1000 m und 2000 m, mindestens 10 m auseinander. Einsammeln gibt +50 und
+- **Tests:** genau 25 Tickets und 5 Prio-Tickets, nur in Professional Service außerhalb der Ränder, mindestens
+  10 m bzw. 30 m auseinander. Einsammeln gibt +50 und
   zählt. Unten aus dem Bild bleibt offen, vom Cheat-Modus zurückgeholt nicht mehr. Die Bilanz entsteht einmal
   beim Zonenwechsel nach Professional Service, zählt Übriges als offen bzw. eskaliert und ändert sich danach
   nicht mehr; nach der Hotline zeigt die Pause die Bewertung, nach Professional Service die Bilanz.
@@ -995,9 +1048,10 @@ Ein seltenes, dringendes Ticket: ein rotes Ticket mit gelbem Warndreieck, das ro
   das Ticket zurück, gibt es die Punkte zurück.
 - Fällt der Score durch den Abzug hinter einen Platz der Top 10 zurück, zeigt `NEXT` wieder diesen Platz;
   das gilt nicht als Überholen (kein „Ding-Ding“).
-- **Spawn:** nur zwischen 1000 m und 2000 m (ohne die Ränder, 4.1), 12 % pro Kettenplattform, mindestens
-  60 m Abstand, also 1–8 pro Runde durch die Zone (im Schnitt 5). Es schwebt wie jedes Power-up über einer Kettenplattform, ist also immer
-  erreichbar.
+- **Spawn:** fest `PRIO_COUNT = 5` pro Runde, eins in jedem Fünftel von 1050 m bis 1850 m, wo genau aus dem
+  Seed (feste Plätze, 5.1), mindestens 30 m auseinander. Sind ein Ticket und ein Prio-Ticket zugleich fällig,
+  bekommt das Prio-Ticket die Plattform. Es schwebt wie jedes Power-up über einer Kettenplattform, ist also
+  immer erreichbar.
 - **Darstellung:** wechselt dreimal pro Sekunde zwischen hell (`ticket-prio.svg`, rotes Glühen dahinter,
   etwas größer) und dunkel (`ticket-prio-off.svg`) und zittert leicht wie ein Alarm.
 - **Tests:** +150 beim Einsammeln; unten aus dem Bild −100, eskaliert und genau ein `escalation`-Ereignis;
@@ -1060,6 +1114,114 @@ einsammelt, arbeitet Tickets per **Fernwartung** ab.
   Ticket wird an seiner Stelle gelöst (Punkte, behobene Störung), nichts über dem Bild und keine anderen
   Power-ups; ein Ticket, das noch einen Pixel unter dem Overlay steckt, wartet; nach 15 s `remoteEnd` und keine Tunnel mehr.
 
+### 5.11 Meilenstein: Projektplan (Projektmanagement)
+
+Das Sammelstück von Projektmanagement, wie die Sterne der Hotline und die Tickets von Professional Service.
+
+- **Wirkung:** `MILESTONE_BONUS = +100` mit Popup, ein **erreichter Meilenstein**. Verpasst (unten aus dem
+  Bild) bleibt er offen. `state.milestones` zählt `reached` und `missed`; im Cheat-Modus zurückgeholte
+  Meilensteine gelten wieder als offen, nicht als verpasst.
+- **Spawn:** nur in Projektmanagement, **garantiert zehnmal** (`MILESTONE_COUNT = 10`), feste Plätze
+  (5.1): einer in jedem Zehntel der ersten 850 m der Zone, mindestens 30 m auseinander. Sie werden in der
+  Reihenfolge des Plans nummeriert (`PowerUp.milestone`, 1 bis 10). Auch der Raketenrucksack und der
+  Teamkollege sammeln sie ein.
+- **Darstellung:** rote Fahne mit weißer Gantt-Raute an einem grauen Mast (`milestone.svg`), daneben klein
+  die Nummer (`M3`). Im HUD steht unter den Herzen Fahne und Stand: `3/10`.
+- **Bilanz bei 3000 m:** Was dann noch im Bild ist, zählt als verpasst, danach ist der Stand fest
+  (`final`). Die Pause (4.6) zeigt `7 / 10` (zählt hoch) und `MEILENSTEINE ERREICHT`, darunter einen
+  **Fortschrittsbalken** wie einen Vorgang im Gantt-Diagramm, der sich in 1,2 s von links füllt: violett, so
+  weit erreicht, mit einer Raute je Meilenstein (rot erreicht, grau offen) und `PROJEKTFORTSCHRITT 70 %`,
+  das mitzählt. Mit allen zehn füllt er sich ganz (`100 %`), und sobald er voll ist, kommt darunter
+  `PROJEKT ABGESCHLOSSEN!` in Gold, das wie ein Stempel groß hereinkommt und sich setzt. Auf dem
+  Game-Over-Screen steht dasselbe, auch wenn die Runde in der Zone endet (Stand bis dahin): `7 / 10
+  MEILENSTEINE ERREICHT`, der Balken mit Rauten, der sich ebenso füllt (die Rauten werden rot, wenn er
+  sie erreicht; ohne Animation bei „Bewegung reduzieren“), und mit allen zehn danach
+  `PROJEKT ABGESCHLOSSEN!`.
+- **Ereignisse:** `{ type: 'milestone', x, y, points, number }` beim Einsammeln, `{ type:
+  'milestoneReport', report }` bei 3000 m (`report = { reached, total }`).
+- **Sound:** Einsammeln: Flattern der Fahne, heller Lauf nach oben zu einem gehaltenen Ton. Bilanz: alle
+  erreicht „Projekt abgeschlossen“ (Stempel und kurze Fanfare), sonst „Bericht“ wie die Ticket-Bilanz.
+- **Tests:** +100 und gezählt; verpasst und im Cheat-Modus zurückgeholt; bei 3000 m wird Übriges verpasst,
+  der Report kommt, danach zählt nichts mehr; alle zehn kommen, nummeriert 1 bis 10, über viele Seeds.
+
+### 5.12 Ressource: Teamkollege (Projektmanagement)
+
+Das Power-up mit Dauer von Projektmanagement: Wer die **Ressource** (zwei Köpfe, `buddy.svg`) einsammelt,
+bekommt Verstärkung.
+
+- **Wirkung:** `BUDDY_DURATION = 30 s` lang spielt ein **Teamkollege** mit (`state.buddy`, `teamwork`),
+  gesteuert vom Spiel, wie ein zweiter Spieler. Was er abschießt und einsammelt, zählt für den Spieler
+  (Imp-Bonus, Punkte, Meilensteine, Herzen, auch ein Raketenrucksack). Eine zweite Ressource füllt die Zeit
+  wieder auf 30 s. Er kommt beim Zonenwechsel mit auf die Startplattform der nächsten Zone, neben den
+  Spieler, und geht, wenn seine Zeit um ist.
+- **Bewegung wie ein Spieler:** dieselbe Schwerkraft, Sprungkraft und Laufgeschwindigkeit, um den Bildrand
+  herum wie der Spieler. Auf einer Plattform läuft er zu seinem Ziel, aber nicht über die Kante, außer das
+  Ziel liegt mindestens `BUDDY_DROP = 40 px` tiefer und kein Sprung bringt ihn hin: dann läuft er über die
+  Kante und lässt sich fallen (auch dort, wo unter dem Overlay kein Platz für einen Sprung ist). Nach
+  `BUDDY_REACTION = 0,12 s` Stehen springt er auf die Plattform, die ihn seinem Ziel am nächsten bringt,
+  wenn sie ihn mindestens 24 px näher bringt und er sie mit dem Sprung erreicht (bis knapp unter den
+  Scheitel, seitlich mit 75 % seines Tempos, eine bewegte Plattform dort, wo sie dann ist). In der Luft
+  steuert er auf seinen Platz auf dieser Plattform und landet, wenn er von oben auf etwas fällt, das ihn
+  trägt. Er springt nur auf Plattformen, auf denen er stehen bleiben kann: nicht auf braune, Stacheln oder
+  Federn. Liegt ein Power-up direkt über ihm, springt er auf der Stelle danach (nicht von einer
+  Verschwinde-Plattform). Seine Sprünge sind leise.
+- **Ziel, der Reihe nach:** (1) ein Imp im Bild (unter dem Overlay), der dem Spieler am nächsten: der Buddy
+  geht darunter, mindestens 60 px, und **schießt senkrecht nach oben** wie der Spieler, sobald der Imp
+  höchstens 18 px neben ihm ist, alle `BUDDY_FIRE_COOLDOWN = 0,4 s` (Ereignis `buddyShoot`). Fällt er von
+  oben auf einen Imp, springt er ihn platt. (2) das Power-up im Bild, das ihm am nächsten ist, sobald es
+  ganz unter dem Score-Overlay ist, aber keins, das der Raketenrucksack anzieht oder ein Tunnel löst. (3)
+  sonst sein Platz neben dem Spieler (`BUDDY_SIDE = 44 px`, auf der Seite, auf der er ist, oder auf der
+  anderen, wenn dort der Bildrand ist), in dieselbe Richtung schauend.
+- **Nie unter dem Score-Overlay:** Er kommt höchstens bis `HUD_COVER + BUDDY_HEADROOM` (110 + 28 px) unter
+  den oberen Rand, so bleiben auch Hut und Namensschild frei. Seine Sprünge sind dort nur so hoch, dass der
+  Scheitel darunter bleibt. Kommt die Kamera herunter (Fallschirm des Spielers), tritt er von seiner
+  Plattform und fällt mit.
+- **Unendlich viele Fallschirme:** Fällt er unten aus dem Bild, springt er sofort vom unteren Rand wieder
+  hoch, unter seinem Ziel und etwa bis zu dessen Höhe (mindestens 200 px), mit einem „Boing“ (Ereignis
+  `buddyReturn`). Das kostet nichts. So holt er den Spieler auch ein, wenn der schneller klettert.
+- **Löst Plattformen aus wie ein Spieler** (`buddyLand`): Eine braune bricht unter ihm, er fällt hindurch
+  (mit laufendem Werkzeugkoffer repariert er sie, +25). Eine bröckelnde beginnt zu bröckeln, eine
+  Verschwinde-Plattform ist weg, wenn er abspringt. Eine Feder wirft ihn hoch (bis unter das Overlay),
+  Stacheln auch, sie tun ihm aber nicht weh. Durch eingefrorene Wolken fällt er wie der Spieler. Auf einem
+  **Kalender** hat er sein eigenes **Meeting**: `MEETING_DURATION = 3 s` sitzt er still (schießen kann er
+  dabei), mit derselben Sprechblase „OH GOTT, SCHON WIEDER EIN MEETING!“ und ihrem Balken über dem
+  Namensschild; wo dafür unter dem Overlay kein Platz ist, steht sie neben ihm, auf der Seite mit mehr
+  Platz. Steht er im Meeting neben dem Spieler, der auch eins hat, spricht dessen Blase für beide. Ereignis
+  `buddyMeeting`. Imps und Exceptions schaden ihm nicht.
+- **Raketenrucksack:** Sammelt der Spieler oder der Kollege einen ein, bekommen beide einen
+  (`buddy.jetpack`): Er fliegt wie der Spieler mit `JETPACK_SPEED` nach oben, lenkt zu seinem Ziel, landet
+  nirgends und schießt nicht, unterhalb des Overlays, mit Rucksack und Flamme auf dem Rücken. Danach bekommt
+  er einen Sprung.
+- **Wer hilft:** **Platz 1 der Bestenliste**, mit dessen Skin (Farben, Hut, Brille) und dessen Namen auf
+  einem Namensschild über dem Kopf (`buddy.ts`, `buddyLook`). Ist der Spieler selbst Platz 1, hilft
+  **Platz 2**. Derselbe Spieler heißt wie im Backend (`PlayerName`): Leerzeichen am Rand und doppelte
+  Leerzeichen zählen nicht, Groß- und Kleinschreibung schon. Hat der Helfer keinen gespeicherten Skin,
+  kommt er in der Standardfigur. Gibt es keinen, hilft ein Kollege mit zufälligem Namen (`BUDDY_NAMES`) und
+  zufälligem Skin. Das steht für die ganze Runde fest. Die Engine weiß davon nichts; die Sprites des
+  Kollegen werden wie die des Spielers umgefärbt (`Sprites.setBuddySkin`).
+- **Spawn:** nur in Projektmanagement, **garantiert zweimal**, einmal in jeder Hälfte der Zone (feste
+  Plätze, 5.1).
+- **Darstellung:** die Figur im Skin des Helfers, hinter dem Spieler, in den Posen des Spielers: stehen,
+  springen, fallen, schießen (Nase nach oben), mit Raketenrucksack. Unter den Herzen läuft ein violetter Balken mit dem
+  Ressourcen-Symbol ab; in den letzten `BUDDY_WARNING = 3 s` blinken Balken und Kollege. Popups:
+  `VERSTÄRKUNG!` beim Einsammeln, `TSCHÜSS!`, wenn er geht.
+- **Ereignisse und Sound:** `{ type: 'buddy', x, y }`: Abklatschen und ein freundliches „Hey!“ nach oben.
+  `buddyShoot`: der Schuss des Spielers, etwas höher und leiser. `buddyReturn`: das „Boing“ der Feder, etwas
+  höher. `buddyMeeting`: der Meeting-Ton des Spielers, etwas höher und leiser. Was er bricht oder
+  verschwinden lässt, klingt wie beim Spieler (`break`, `vanish`, `spring`). `{ type: 'buddyEnd', x, y }`:
+  zwei weiche, fallende Töne („Bye-bye“).
+- **Tests:** 30 s ab dem Einsammeln, eine zweite füllt auf; fällt und landet; stellt sich neben den
+  Spieler; klettert von Plattform zu Plattform zu ihm, wartet vorher kurz; sammelt auf einer anderen
+  Plattform ein und springt nach einem Power-up über sich; nie unter dem Overlay (auch mit Namensschild),
+  auch nicht, wenn die Kamera herunterkommt; springt von unten zurück; hält beim Davonklettern des
+  Spielers mit (immer im Bild, nie unter dem Overlay); schießt Imps von unten ab, höchstens alle 0,4 s;
+  springt auf Imps; bricht braune Plattformen (mit Koffer repariert er sie), lässt bröckeln und
+  verschwinden, Federn und Stacheln werfen ihn hoch (ohne Schaden), ein Kalender hält ihn 3 s im Meeting,
+  der Spieler hat keins; springt nur auf Plattformen, auf denen er stehen kann, und läuft für ein tieferes
+  Ziel über die Kante; ein Raketenrucksack für beide, egal wer ihn einsammelt; lässt Verdecktes und
+  Angezogenes liegen; geht nach 30 s; Zonenwechsel nimmt ihn mit. `buddyLook`: Platz 1, Platz 2 wenn man
+  selbst Platz 1 ist (Namensvergleich wie im Backend), ohne Skin die Standardfigur, sonst zufällig.
+
 ## 6. Sound
 
 Sound ist für das Spielgefühl zentral. Jede Aktion des Spielers und jedes wichtige Ereignis bekommt einen
@@ -1101,6 +1263,15 @@ eigenen, kurzen 8-Bit-Retro-Effekt, dazu ein Chiptune-Loop pro Zone (Klangvorgab
 | Prio-Ticket eingesammelt | Stempel und heller Lauf nach oben | |
 | Prio-Ticket eskaliert | fallender Zweiton-Alarm und tiefer Schlag | Dazu wird der Score-Reiter rot und wackelt |
 | Ticket-Bilanz | Stempel auf den Bericht, kurzer Jingle | In der Pause nach Professional Service |
+| Meilenstein erreicht | Flattern, heller Lauf zu einem gehaltenen Ton | |
+| Meilenstein-Bilanz | wie Ticket-Bilanz; mit allen Meilensteinen „Projekt abgeschlossen“: Stempel und kurze Fanfare | In der Pause nach Projektmanagement |
+| Ressource eingesammelt | Abklatschen, „Hey!“ nach oben | Der Teamkollege kommt |
+| Teamkollege schießt | wie „Pew“, etwas höher und leiser | |
+| Teamkollege springt von unten zurück | „Boing“ der Feder, etwas höher | Seine normalen Sprünge sind leise |
+| Teamkollege hat ein Meeting | Meeting-Ton, etwas höher und leiser | Er landet auf einem Kalender |
+| Teamkollege geht | zwei weiche, fallende Töne | |
+| Landung auf Kalender (Meeting) | „Ding-Dong“ der Kalender-Erinnerung, Seufzer | |
+| Meeting vorbei | kurzes „Pling“ | |
 | Remote-Laptop eingesammelt | Modem-Handshake, „Verbunden“-Ping | |
 | VPN-Tunnel (Fernwartung) | aufsteigendes Zappen, Datenrauschen | je Tunnel |
 | Fernwartung läuft ab | zwei fallende Pieptöne | |

@@ -1,4 +1,5 @@
 import type { GameEvent, GameState, MonsterKind } from '../game/engine';
+import { projectDone } from '../game/scoreboard';
 import { ZONES } from '../game/zones';
 import type { SoundName } from './effects';
 import { sound } from './sound';
@@ -43,6 +44,11 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
       case 'callback':
       case 'recall':
       case 'recallLand':
+      case 'milestone':
+      case 'buddy':
+      case 'buddyEnd':
+      case 'meeting':
+      case 'meetingEnd':
         sound.play(event.type);
         break;
       case 'satisfaction':
@@ -50,6 +56,18 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
         break;
       case 'ticketReport':
         sound.play('report');
+        break;
+      case 'buddyShoot':
+        sound.play('shoot', { detune: 300, volume: 0.6 }); // the team mate's shots: a little higher and softer
+        break;
+      case 'buddyReturn':
+        sound.play('spring', { detune: 200, volume: 0.7 }); // back up from below, with a "boing"
+        break;
+      case 'buddyMeeting':
+        sound.play('meeting', { detune: 300, volume: 0.6 }); // the team mate's meeting: a little higher and softer
+        break;
+      case 'milestoneReport':
+        sound.play(projectDone(event.report) ? 'projectDone' : 'report');
         break;
       case 'introStart':
         // No zone music during the descent, only quiet wind.
