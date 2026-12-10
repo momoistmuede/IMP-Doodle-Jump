@@ -38,8 +38,9 @@ export const PALETTE = {
   wood: '#4a2c1a',
   white: '#ffffff',
   paper: '#f8f4e6',
-  paperLine: '#e6dfc8',
   sky: '#a8d8ea',
+  /** Sky of the hotline's background picture (public/backgrounds/hotline.png). */
+  hotlineSky: '#bfe6f6',
   apricot: '#ffd6a5',
   ochre: '#e8b04a',
   gold: '#ffd700',

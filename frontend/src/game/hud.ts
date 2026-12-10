@@ -1,7 +1,19 @@
+import { CORD_TOP, drawHandsetOnCord, HANDSET_ON_HEAD, HANDSET_SIZE, ringAngle } from './cord';
 import { heightOf, JETPACK_DURATION, MAX_LIVES, type GameState } from './engine';
 import { PALETTE } from './palette';
-import { formatScore, hiScore, nextTarget } from './scoreboard';
+import { formatSatisfaction, formatScore, hiScore, nextTarget, roundSatisfaction } from './scoreboard';
 import type { Sprites } from './sprites';
+import {
+  TERMINAL_CLOSE,
+  TERMINAL_OPEN,
+  terminalPrompt,
+  typedCount,
+  ZONE_CHANGE_DIM,
+  ZONE_CHANGE_SKIP_GRACE,
+  zoneChangeTimeline,
+  type ZoneChange,
+  type ZoneChangeTimeline,
+} from './zoneChange';
 import { PIXELS_PER_METER, ZONE_HEIGHT_M, ZONE_NAMES, zoneIndexAt } from './zones';
 
 /**
@@ -23,6 +35,18 @@ const FLASH_SECONDS = 0.3;
 const BURST_SECONDS = 0.6;
 /** The best-height marker appears once the player is this far below it, e.g. after a parachute fall. */
 const BEST_MARKER_DISTANCE = 300;
+const RATING_STARS = 5;
+/**
+ * The "Rückruf" phone the player holds: at the top left beside the speaker, the only free corner (the
+ * score tab and NEXT fill the middle, the hearts and their lines the right).
+ */
+const CALLBACK_ICON = { x: 38, y: 6, size: 22 };
+/** After the landing the handset goes back up on its cord. */
+const RETRACT_SECONDS = 0.4;
+/** How dark the screen gets during the zone change. */
+const ZONE_CHANGE_DARK = 0.6;
+/** The terminal window of the zone change, centred on the screen; 8 px characters, monospaced. */
+const TERMINAL = { width: 360, height: 112, bar: 18, padding: 10, line: 16, char: 8, radius: 6, centerY: 290 };
 
 interface Banner {
   title: string;
@@ -69,11 +93,15 @@ export interface Hud {
   banner: Banner | null;
   /** The round's seed (seed.ts), small at the top right: whoever notes it can play the same map again. */
   seed: string;
+  /** The player's name, for the prompt of the terminal in the zone change. */
+  name: string;
+  /** The handset going back up after a "Rückruf" landing, from (x, y), the player's top centre then. */
+  retract: { x: number; y: number; age: number } | null;
   time: number;
 }
 
-export function createHud(top: readonly number[], seed: string): Hud {
-  return { top, popups: [], pulse: 0, nextRank: undefined, nextBlink: 0, flash: 0, particles: [], muted: false, paused: false, banner: null, seed, time: 0 };
+export function createHud(top: readonly number[], seed: string, name: string): Hud {
+  return { top, popups: [], pulse: 0, nextRank: undefined, nextBlink: 0, flash: 0, particles: [], muted: false, paused: false, banner: null, seed, name, retract: null, time: 0 };
 }
 
 /**
@@ -102,6 +130,12 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
       hud.banner = null;
     }
   }
+  if (hud.retract) {
+    hud.retract.age += dt;
+    if (hud.retract.age >= RETRACT_SECONDS) {
+      hud.retract = null;
+    }
+  }
 
   for (const event of state.events) {
     switch (event.type) {
@@ -118,9 +152,16 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
       case 'cheat':
         hud.banner = { title: event.on ? 'CHEAT ON' : 'CHEAT OFF', age: 0, duration: 1 };
         break;
+      case 'zoneChange':
+        hud.banner = null; // the zone change shows its own stages
+        break;
+      case 'recallLand':
+        hud.retract = { x: event.x, y: event.y, age: 0 };
+        break;
       case 'kill':
       case 'heartBonus':
       case 'points':
+      case 'star':
         hud.popups.push({ text: `+${event.points}`, x: event.x, y: event.y, age: 0 });
         hud.pulse = PULSE_SECONDS;
         break;
@@ -160,6 +201,19 @@ export function drawPopups(ctx: CanvasRenderingContext2D, hud: Hud) {
   ctx.globalAlpha = 1;
 }
 
+/** The handset going back up on its cord after the landing; in the world, like the popups. */
+export function drawRetract(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, sprites: Sprites, scale: number) {
+  const retract = hud.retract;
+  if (!retract) {
+    return;
+  }
+  const t = retract.age / RETRACT_SECONDS;
+  const cordTop = state.cameraY + CORD_TOP;
+  const from = retract.y + HANDSET_ON_HEAD;
+  const to = cordTop - HANDSET_SIZE;
+  drawHandsetOnCord(ctx, sprites, scale, retract.x, from + (to - from) * t * t, cordTop);
+}
+
 /** Draws the HUD in screen coordinates (world pixels without the camera). */
 export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, sprites: Sprites, scale: number) {
   const blinkOn = Math.floor(hud.time * 8) % 2 === 0;
@@ -183,11 +237,17 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
   }
 
   drawHearts(ctx, hud, state, sprites, scale);
+  if (state.callback) {
+    drawCallback(ctx, hud, sprites, scale);
+  }
   drawMeter(ctx, state);
   drawSpeaker(ctx, hud.muted);
   if (state.cheat) {
     // Under the hearts and the jetpack bar, as long as the cheat mode is on.
     text(ctx, 'CHEAT', 392, 50, 8, PALETTE.yellow, 'right');
+  }
+  if (state.phase === 'playing' && !state.stars.final) {
+    drawStarCount(ctx, state.stars.collected, sprites, scale);
   }
   // Below the NEXT line, which reaches x = 320: a long seed at y = 50 would run into it.
   text(ctx, `SEED ${hud.seed}`, 392, 78, 8, PALETTE.white, 'right');
@@ -199,12 +259,133 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
       text(ctx, subtitle, center, 276, 16, PALETTE.yellow, 'center');
     }
   }
+  if (state.zoneChange) {
+    drawZoneChange(ctx, hud, state.zoneChange, sprites, scale);
+  }
   if (hud.paused) {
     text(ctx, 'PAUSE', center, 300, 32, PALETTE.yellow, 'center');
   }
-  if (state.phase === 'intro' && Math.floor(hud.time * 2) % 2 === 0) {
+  if (skippable(state) && Math.floor(hud.time * 2) % 2 === 0) {
     text(ctx, 'SPACE > SKIP', center, 560, 8, PALETTE.white, 'center');
   }
+}
+
+/** The intro and the zone change (after a moment, until its window closes) can be skipped. */
+function skippable(state: GameState): boolean {
+  const change = state.zoneChange;
+  if (!change) {
+    return state.phase === 'intro';
+  }
+  return change.time >= ZONE_CHANGE_SKIP_GRACE && change.time < zoneChangeTimeline(change.zone, change.rating).close;
+}
+
+/** The "Rückruf" phone the player holds, beside the speaker; it rings now and then. */
+function drawCallback(ctx: CanvasRenderingContext2D, hud: Hud, sprites: Sprites, scale: number) {
+  const { x, y, size } = CALLBACK_ICON;
+  ctx.save();
+  ctx.translate(x + size / 2, y + size / 2);
+  ctx.rotate(ringAngle(hud.time));
+  ctx.scale(size / HANDSET_SIZE, size / HANDSET_SIZE);
+  sprites.draw(ctx, 'callback', -HANDSET_SIZE / 2, -HANDSET_SIZE / 2, scale);
+  ctx.restore();
+}
+
+/**
+ * The zone change (zoneChange.ts): the screen dims; after the hotline its customer satisfaction; then
+ * the terminal opens, the command is typed and the window closes again over the start of the zone.
+ */
+function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneChange, sprites: Sprites, scale: number) {
+  const timeline = zoneChangeTimeline(change.zone, change.rating);
+  const time = change.time;
+  const fadeIn = Math.min(1, time / ZONE_CHANGE_DIM);
+  const closing = clamp01((time - timeline.close) / TERMINAL_CLOSE);
+  ctx.globalAlpha = ZONE_CHANGE_DARK * fadeIn * (1 - closing);
+  ctx.fillStyle = PALETTE.black;
+  ctx.fillRect(0, 0, 400, 600);
+
+  const center = 200;
+  if (change.rating !== null && time < timeline.ratingEnd) {
+    ctx.globalAlpha = Math.min(fadeIn, (timeline.ratingEnd - time) / ZONE_CHANGE_DIM);
+    text(ctx, `${ZONE_NAMES[change.zone - 1]} GESCHAFFT!`, center, 196, 16, PALETTE.white, 'center');
+    text(ctx, formatSatisfaction(change.rating), center, 236, 32, PALETTE.white, 'center');
+    text(ctx, 'KUNDENZUFRIEDENHEIT', center, 276, 16, PALETTE.yellow, 'center');
+    drawRating(ctx, change.rating, center, 300, sprites, scale);
+  }
+  ctx.globalAlpha = 1;
+
+  const opening = clamp01((time - timeline.ratingEnd) / TERMINAL_OPEN);
+  const size = (1 - (1 - opening) ** 3) * (1 - closing ** 2);
+  if (size > 0) {
+    drawTerminal(ctx, hud, timeline, time, size);
+  }
+}
+
+/**
+ * A terminal window: title bar with the three dots, the prompt `<name>@jump:~>` and the command as
+ * far as typed, wrapped where the line is full, with a block cursor. `size` (0 to 1) scales the window
+ * around its centre while it opens and closes.
+ */
+function drawTerminal(ctx: CanvasRenderingContext2D, hud: Hud, timeline: ZoneChangeTimeline, time: number, size: number) {
+  const { width, height, bar, padding, line, char, radius, centerY } = TERMINAL;
+  ctx.save();
+  ctx.translate(200, centerY);
+  ctx.scale(size, size);
+  ctx.translate(-width / 2, -height / 2);
+  ctx.globalAlpha = Math.min(1, size * 2);
+
+  ctx.fillStyle = PALETTE.black;
+  ctx.beginPath();
+  ctx.roundRect(4, 4, width, height, radius);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.night;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, width, height, radius);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.slate;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, width, bar, [radius, radius, 0, 0]);
+  ctx.fill();
+  [PALETTE.red, PALETTE.yellow, PALETTE.green].forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(12 + i * 12, bar / 2, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const prompt = terminalPrompt(hud.name);
+  ctx.font = `${char}px ${FONT_FAMILY}`;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.grey;
+  ctx.fillText(prompt.slice(0, -1), width / 2, (bar - char) / 2 + 1); // title: name@jump:~
+  ctx.strokeStyle = PALETTE.greyDark;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, width, height, radius);
+  ctx.stroke();
+
+  // The prompt in colour (name@jump green, ~ blue), the command white; one character per cell.
+  const host = prompt.length - ':~>'.length;
+  const typed = timeline.command.slice(0, typedCount(timeline, time));
+  const cells = [...prompt, ' ', ...typed].map((c, i) => ({ c, color: i < host ? PALETTE.neon : i < host + 2 ? PALETTE.blue : PALETTE.white }));
+  const columns = Math.floor((width - 2 * padding) / char);
+  ctx.textAlign = 'left';
+  cells.forEach(({ c, color }, i) => {
+    ctx.fillStyle = color;
+    ctx.fillText(c, padding + (i % columns) * char, bar + padding + Math.floor(i / columns) * line);
+  });
+  // The cursor: after Enter at the start of the next line; it blinks while nobody types.
+  const entered = time >= timeline.enter;
+  const cell = entered ? Math.ceil(cells.length / columns) * columns : cells.length;
+  const typing = time >= timeline.keys[0] - 0.1 && time < timeline.keys[timeline.keys.length - 1] + 0.1;
+  if (typing || Math.floor(time * 2.5) % 2 === 0) {
+    ctx.fillStyle = PALETTE.white;
+    ctx.fillRect(padding + (cell % columns) * char, bar + padding + Math.floor(cell / columns) * line - 1, char, char + 2);
+  }
+  ctx.restore();
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
 }
 
 /** Small speaker at the top left; crossed out while the sound is off. A click on it opens the sound settings (GameScreen). */
@@ -277,6 +458,37 @@ function drawHearts(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
     ctx.fillRect(particle.x - 2, particle.y - 2, 4, 4);
   }
   ctx.globalAlpha = 1;
+}
+
+/** Rating stars collected in the hotline, small under the hearts (between CHEAT and SEED). */
+function drawStarCount(ctx: CanvasRenderingContext2D, count: number, sprites: Sprites, scale: number) {
+  const value = String(count);
+  const right = 392;
+  text(ctx, value, right, 64, 8, PALETTE.white, 'right');
+  ctx.save();
+  ctx.translate(right - value.length * 8 - 15, 61);
+  ctx.scale(0.5, 0.5);
+  sprites.draw(ctx, 'star', 0, 0, scale);
+  ctx.restore();
+}
+
+/** Five stars, filled as far as the rating goes (to one decimal, as shown), e.g. 4,8: four and most of the fifth. */
+function drawRating(ctx: CanvasRenderingContext2D, rating: number, center: number, y: number, sprites: Sprites, scale: number) {
+  const shown = roundSatisfaction(rating);
+  const left = center - (RATING_STARS * HEART_SPACING - (HEART_SPACING - HEART_SIZE)) / 2;
+  for (let i = 0; i < RATING_STARS; i++) {
+    const x = left + i * HEART_SPACING;
+    sprites.draw(ctx, 'star-empty', x, y, scale);
+    const fill = Math.min(1, Math.max(0, shown - i));
+    if (fill > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, HEART_SIZE * fill, HEART_SIZE);
+      ctx.clip();
+      sprites.draw(ctx, 'star', x, y, scale);
+      ctx.restore();
+    }
+  }
 }
 
 /** Height meter on the left: progress through the current zone (or 1000 m step in the endless last zone). */

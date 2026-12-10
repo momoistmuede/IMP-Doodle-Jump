@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { formatScore, hiScore, nextTarget, placeFor } from './scoreboard';
+import { formatSatisfaction, formatScore, hiScore, nextTarget, placeFor } from './scoreboard';
 
 describe('scoreboard', () => {
+  it('shows the customer satisfaction with one decimal and a comma', () => {
+    expect(formatSatisfaction(4.84)).toBe('4,8/5');
+    expect(formatSatisfaction(4.86)).toBe('4,9/5');
+    expect(formatSatisfaction(5)).toBe('5,0/5');
+    expect(formatSatisfaction(1)).toBe('1,0/5');
+  });
+
   it('formats scores with six digits', () => {
     expect(formatScore(0)).toBe('000000');
     expect(formatScore(1234)).toBe('001234');

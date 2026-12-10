@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { terminalPrompt, typedCount, zoneChangeTimeline, zoneCommand } from './zoneChange';
+import { ZONE_NAMES } from './zones';
+
+describe('zone change', () => {
+  it('types "jump" and the zone name in lower case, words joined by hyphens', () => {
+    expect(zoneCommand(1)).toBe('jump professional-service');
+    expect(zoneCommand(ZONE_NAMES.length - 1)).toBe('jump chefsessel');
+  });
+
+  it('prompts with the player name, without spaces', () => {
+    expect(terminalPrompt('Mo')).toBe('Mo@jump:~>');
+    expect(terminalPrompt('  Max  Muster ')).toBe('Max-Muster@jump:~>');
+    expect(terminalPrompt('')).toBe('player@jump:~>');
+  });
+
+  it('shows the rating only when there is one, then opens the terminal, types, presses Enter and closes', () => {
+    const plain = zoneChangeTimeline(2, null);
+    const rated = zoneChangeTimeline(1, 4.2);
+    expect(rated.ratingEnd - plain.ratingEnd).toBeGreaterThanOrEqual(2.5);
+    for (const t of [plain, rated]) {
+      expect(t.keys).toHaveLength(t.command.length);
+      expect(t.keys[0]).toBeGreaterThan(t.opened);
+      for (let i = 1; i < t.keys.length; i++) {
+        expect(t.keys[i]).toBeGreaterThan(t.keys[i - 1]);
+      }
+      expect(t.enter).toBeGreaterThan(t.keys[t.keys.length - 1]);
+      expect(t.close).toBeGreaterThan(t.enter);
+      expect(t.end).toBeGreaterThan(t.close);
+    }
+    // Short enough to stay a pause: a few seconds, with the rating a few more.
+    expect(plain.end).toBeLessThan(5);
+    expect(rated.end).toBeLessThan(8);
+  });
+
+  it('counts the typed characters', () => {
+    const t = zoneChangeTimeline(3, null);
+    expect(typedCount(t, 0)).toBe(0);
+    expect(typedCount(t, t.keys[0])).toBe(1);
+    expect(typedCount(t, t.keys[4] + 0.001)).toBe(5);
+    expect(typedCount(t, t.enter)).toBe(t.command.length);
+  });
+});

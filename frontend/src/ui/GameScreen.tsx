@@ -5,8 +5,9 @@ import type { Highscore } from '../api';
 import { playEventSounds } from '../audio/gameSounds';
 import { sound } from '../audio/sound';
 import { cheatCodeKey, createCheatCode } from '../game/cheatCode';
-import { createGame, createInput, toggleCheat, update, VIEW_HEIGHT, WORLD_WIDTH } from '../game/engine';
+import { createGame, createInput, satisfaction, toggleCheat, update, VIEW_HEIGHT, WORLD_WIDTH } from '../game/engine';
 import { createHud, FONT_FAMILY, updateHud } from '../game/hud';
+import { loadPictures, type Pictures } from '../game/pictures';
 import { Renderer, viewBackground } from '../game/render';
 import { formatScore } from '../game/scoreboard';
 import { seedNumber } from '../game/seed';
@@ -63,26 +64,31 @@ const UNIT = `min(
 )`;
 const world = (pixels: number) => `calc(var(--unit) * ${pixels})`;
 
-/** Font and sprites are loaded once; otherwise the first frame would show the fallback font. */
-let assets: Promise<Sprites> | undefined;
-function loadAssets(): Promise<Sprites> {
-  assets ??= Promise.all([document.fonts.load(`32px ${FONT_FAMILY}`), Sprites.load()]).then(([, sprites]) => sprites);
+/** Font, sprites and background pictures are loaded once; otherwise the first frame would show the fallback font. */
+let assets: Promise<{ sprites: Sprites; pictures: Pictures }> | undefined;
+function loadAssets(): Promise<{ sprites: Sprites; pictures: Pictures }> {
+  assets ??= Promise.all([document.fonts.load(`32px ${FONT_FAMILY}`), Sprites.load(), loadPictures()]).then(([, sprites, pictures]) => ({ sprites, pictures }));
   assets.catch(() => (assets = undefined)); // try again next round
   return assets;
 }
 
 interface Props {
+  /** The player's name, for the terminal prompt at every zone change. */
+  name: string;
   /** The player's look; the sprites are recoloured once per round. */
   skin: Skin;
   /** The round's world comes from this seed (seed.ts); it is shown in the HUD. */
   seed: string;
   /** The top 10 for HI and NEXT in the HUD. */
   highscores: Highscore[];
-  /** `cheated`: the cheat mode was on in this round. */
-  onGameOver: (score: number, cheated: boolean) => void;
+  /**
+   * `cheated`: the cheat mode was on in this round. `satisfaction`: the customer satisfaction of the
+   * hotline (1 to 5, so far if the round ended there), null if no star was passed.
+   */
+  onGameOver: (score: number, cheated: boolean, satisfaction: number | null) => void;
 }
 
-export function GameScreen({ skin, seed, highscores, onGameOver }: Props) {
+export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tabRef = useRef<HTMLDivElement>(null);
   /** The sound settings are open: the game stands still (the music keeps playing, to hear the volume). */
@@ -92,6 +98,7 @@ export function GameScreen({ skin, seed, highscores, onGameOver }: Props) {
   const topRef = useRef(highscores.map((h) => h.score));
   const skinRef = useRef(skin);
   const seedRef = useRef(seed);
+  const nameRef = useRef(name);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -103,7 +110,7 @@ export function GameScreen({ skin, seed, highscores, onGameOver }: Props) {
     /** Control keys held right now (event.code). */
     const held = new Set<string>();
     const cheatCode = createCheatCode();
-    const hud = createHud(topRef.current, seedRef.current);
+    const hud = createHud(topRef.current, seedRef.current, nameRef.current);
     let renderer: Renderer | undefined;
     let frame = 0;
     let last = 0;
@@ -201,7 +208,7 @@ export function GameScreen({ skin, seed, highscores, onGameOver }: Props) {
       renderer!.render(state, hud, canvas.width / WORLD_WIDTH);
 
       if (state.over) {
-        gameOverTimer = setTimeout(() => onGameOverRef.current(state.score, state.cheated), GAME_OVER_DELAY_MS);
+        gameOverTimer = setTimeout(() => onGameOverRef.current(state.score, state.cheated, satisfaction(state.stars)), GAME_OVER_DELAY_MS);
       } else {
         frame = requestAnimationFrame(loop);
       }
@@ -211,14 +218,14 @@ export function GameScreen({ skin, seed, highscores, onGameOver }: Props) {
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     loadAssets()
-      .then(async (sprites) => {
-        await sprites.setSkin(skinColors(skinRef.current));
-        return sprites;
+      .then(async (assets) => {
+        await assets.sprites.setSkin(skinColors(skinRef.current));
+        return assets;
       })
       .then(
-        (sprites) => {
+        ({ sprites, pictures }) => {
           if (stopped) return;
-          renderer = new Renderer(ctx, sprites, sanitizeSkin(skinRef.current));
+          renderer = new Renderer(ctx, sprites, pictures, sanitizeSkin(skinRef.current));
           updateTab();
           tab.style.visibility = 'visible'; // only now, with the arcade font loaded
           last = performance.now();

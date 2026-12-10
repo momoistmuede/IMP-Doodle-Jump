@@ -37,12 +37,20 @@ export const SPRITES = {
   'platform-moving-short': { file: 'platform-moving-short.svg', x: 0, y: 0, width: 48, height: 14 },
   /** The spikes stick out 6 px above the platform's top. */
   'platform-spiked': { file: 'platform-spiked.svg', x: 0, y: -6, width: 68, height: 20 },
+  /** "Bitte warten" cloud: its bumps reach 8 px above the platform's top; frozen it is grey and dashed. */
+  'platform-cloud': { file: 'platform-cloud.svg', x: 0, y: -8, width: 68, height: 24 },
+  'platform-cloud-frozen': { file: 'platform-cloud-frozen.svg', x: 0, y: -8, width: 68, height: 24 },
   spring: { file: 'spring.svg', x: 0, y: 0, width: 16, height: 12 },
   parachute: { file: 'parachute.svg', x: -32, y: -50, width: 64, height: 56 },
   heart: { file: 'heart.svg', x: 0, y: 0, width: 24, height: 24 },
   /** As a power-up centred in its 24 px box; on the player's back while flying. */
   jetpack: { file: 'jetpack.svg', x: 3, y: -1, width: 18, height: 26 },
   'heart-empty': { file: 'heart-empty.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Rating star of the hotline: as a power-up, in the HUD and in the rating banner (empty: not earned). */
+  star: { file: 'star.svg', x: 0, y: 0, width: 24, height: 24 },
+  'star-empty': { file: 'star-empty.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** "Rückruf" phone: a handset, as a power-up, in the HUD and at the end of the curly cord. */
+  callback: { file: 'callback.svg', x: 0, y: 0, width: 24, height: 24 },
   /** The IMP logo on every imp's shirt, centred on the anchor point. */
   'imp-logo': { file: 'imp-logo-shirt.svg', x: -7, y: -3.5, width: 14, height: 7 },
   // Accessories of the skin (2.4), drawn at the anchor points of the pose (skin.ts).

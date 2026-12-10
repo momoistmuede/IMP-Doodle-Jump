@@ -36,3 +36,13 @@ export function placeFor(top: readonly number[], score: number): number | null {
   const rank = top.filter((s) => s > score).length + 1;
   return rank <= TOP_PLACES ? rank : null;
 }
+
+/** Customer satisfaction (1 to 5) to one decimal, as shown. */
+export function roundSatisfaction(rating: number): number {
+  return Math.round(rating * 10) / 10;
+}
+
+/** Customer satisfaction as on a rating portal: one decimal with a comma, e.g. "4,8/5". */
+export function formatSatisfaction(rating: number): string {
+  return `${roundSatisfaction(rating).toFixed(1).replace('.', ',')}/5`;
+}
