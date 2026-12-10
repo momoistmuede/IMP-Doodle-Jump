@@ -90,6 +90,17 @@ export const SPRITES = {
   tag: { file: 'tag.svg', ...TAG_BOX },
   /** Claude Code of Development: its mascot, a little pixel creature; as a power-up, in its prompt and in front of its bar in the HUD. */
   agent: { file: 'agent.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Patch cables of Operations, in the colours of the cables in its background (CABLE_COLORS): as a power-up and (blue) in the HUD. */
+  'cable-blue': { file: 'cable-blue.svg', x: 0, y: 0, width: 24, height: 24 },
+  'cable-red': { file: 'cable-red.svg', x: 0, y: 0, width: 24, height: 24 },
+  'cable-green': { file: 'cable-green.svg', x: 0, y: 0, width: 24, height: 24 },
+  'cable-yellow': { file: 'cable-yellow.svg', x: 0, y: 0, width: 24, height: 24 },
+  'cable-violet': { file: 'cable-violet.svg', x: 0, y: 0, width: 24, height: 24 },
+  'cable-white': { file: 'cable-white.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Fibre uplink of Operations: an LC duplex plug, light at its tips, on an orange fibre cable. */
+  uplink: { file: 'uplink.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** UPS of Operations, a tower UPS: as a power-up and in the HUD while the player holds it. */
+  ups: { file: 'ups.svg', x: 0, y: 0, width: 24, height: 24 },
   /** The IMP logo on every imp's shirt, centred on the anchor point. */
   'imp-logo': { file: 'imp-logo-shirt.svg', x: -7, y: -3.5, width: 14, height: 7 },
   // Accessories of the skin (2.4), drawn at the anchor points of the pose (skin.ts).

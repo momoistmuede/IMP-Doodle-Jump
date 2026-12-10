@@ -1,5 +1,5 @@
 import { agentPlays, type GameEvent, type GameState, type MonsterKind } from '../game/engine';
-import { projectDone, releaseShipped } from '../game/scoreboard';
+import { projectDone, releaseShipped, slaMet } from '../game/scoreboard';
 import { ZONES } from '../game/zones';
 import type { SoundName } from './effects';
 import { sound } from './sound';
@@ -54,6 +54,14 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
       case 'tag':
       case 'hotfix':
       case 'merged':
+      case 'cable':
+      case 'uplink':
+      case 'uplinkDown':
+      case 'ups':
+      case 'upsSave':
+      case 'trampoline':
+      case 'diskFail':
+      case 'rebuild':
         sound.play(event.type);
         break;
       case 'agent':
@@ -73,6 +81,9 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
         break;
       case 'commitReport':
         sound.play(releaseShipped(event.report) ? 'release' : 'report');
+        break;
+      case 'cableReport':
+        sound.play(slaMet(event.report) ? 'sla' : 'report');
         break;
       case 'satisfaction':
         sound.play('rating');

@@ -36,11 +36,14 @@ describe('zones', () => {
     expect(zoneParams(20000 * M)).toEqual(CAP);
   });
 
-  it.skipIf(DIFFICULTY_RISES)('for now gets no harder: every zone keeps the start of the hotline, only its share of special platforms is its own', () => {
+  it.skipIf(DIFFICULTY_RISES)('for now gets no harder: every zone keeps the start of the hotline, only its share of special platforms is its own; spikes from Operations on, never more than there', () => {
     const hotline = ZONES[0].params;
+    const operations = ZONES[4].params.spikeShare;
+    expect(operations).toBeGreaterThan(0);
     for (let m = 0; m <= 9000; m += 250) {
       const zone = zoneIndexAt(m);
-      expect(zoneParams(m * M), `${m} m`).toEqual({ ...hotline, specialShare: ZONES[zone].params.specialShare });
+      const spikeShare = zone >= 4 ? operations : 0;
+      expect(zoneParams(m * M), `${m} m`).toEqual({ ...hotline, specialShare: ZONES[zone].params.specialShare, spikeShare });
     }
   });
 

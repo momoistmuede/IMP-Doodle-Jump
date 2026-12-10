@@ -25,6 +25,8 @@ import {
   PLAYER_HEIGHT,
   PLAYER_WIDTH,
   POWER_UP_SIZE,
+  RAID_DISK,
+  RAID_DISKS,
   RECALL_LOWER,
   SHORT_PLATFORM_WIDTH,
   TAG_BOX,
@@ -42,8 +44,8 @@ import {
 } from './engine';
 import type { BuddyLook } from './buddy';
 import { CORD_TOP, drawHandsetOnCord, HANDSET_ON_HEAD, HANDSET_SIZE, ringAngle } from './cord';
-import { drawHud, drawPopups, drawRetract, FONT_FAMILY, text, type Hud } from './hud';
-import { GIT_COLORS, PALETTE, parseHex } from './palette';
+import { drawHud, drawOutage, drawPopups, drawRetract, FONT_FAMILY, text, type Hud } from './hud';
+import { GIT_COLORS, PALETTE, PATCH_COLORS, parseHex } from './palette';
 import { tagVersion } from './scoreboard';
 import type { Pictures } from './pictures';
 import { ACCESSORY_ANCHORS, DEFAULT_SKIN, type Pose, type Skin } from './skin';
@@ -117,6 +119,18 @@ const AGENT_CONFIRM = '(springen zum Bestätigen)';
 const AGENT_VERBS = ['Committing', 'Refactoring', 'Debugging', 'Pondering', 'Shipping'];
 const AGENT_VERB_SECONDS = 2;
 const BUBBLE = { padding: 6, line: 12, bar: 3, radius: 6, tail: 8, above: 22 };
+/**
+ * Cable trampoline: its plugs at both ends, the cable between them (its middle this far below the top),
+ * how far it hangs through at rest and under a figure, and how it swings after a landing or a jump.
+ */
+const TRAMPOLINE = { plug: 11, cable: 3, sag: 2, dip: 3, swing: 7, damping: 5, frequency: 28 };
+/** A failed disk of a RAID platform falls out for this long, turning and fading. */
+const DISK_FALL = 0.9;
+/**
+ * The light a fibre uplink still gets through, as bars below it like a signal meter: SIGNAL_BARS at the
+ * top of the screen, none at its bottom edge, where the uplink goes down. The last one is red.
+ */
+const SIGNAL = { bars: 4, width: 3, gap: 1, step: 2, height: 3 };
 
 export class Renderer {
   private readonly background: HTMLCanvasElement;
@@ -155,7 +169,7 @@ export class Renderer {
     const near = (thing: { y: number }) => thing.y > state.cameraY - DRAW_MARGIN && thing.y < state.cameraY + VIEW_HEIGHT + DRAW_MARGIN;
     for (const platform of state.platforms) {
       if (near(platform)) {
-        this.drawPlatform(platform, state.time, scale, state.toolbox > 0);
+        this.drawPlatform(platform, state, scale);
       }
     }
     for (const monster of state.monsters) {
@@ -165,7 +179,7 @@ export class Renderer {
     }
     for (const powerUp of state.powerUps) {
       if (near(powerUp)) {
-        this.drawPowerUp(powerUp, state.time, scale);
+        this.drawPowerUp(powerUp, state, scale);
       }
     }
     for (const bullet of state.enemyBullets) {
@@ -204,6 +218,10 @@ export class Renderer {
       drawAgentStatus(ctx, state);
     }
     drawBuddyMeetingBubble(ctx, state);
+    ctx.save();
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    drawOutage(ctx, hud); // a UPS bridged a hit: the lights go out for a moment
+    ctx.restore();
     drawPopups(ctx, hud);
     drawRetract(ctx, hud, state, this.sprites, scale);
 
@@ -317,10 +335,20 @@ export class Renderer {
   }
 
   /** `repairing`: the toolbox is on, breaking platforms show that they can be repaired. */
-  private drawPlatform(platform: Platform, time: number, scale: number, repairing: boolean) {
+  private drawPlatform(platform: Platform, state: GameState, scale: number) {
     const ctx = this.ctx;
+    const time = state.time;
+    const repairing = state.toolbox > 0;
     if (platform.kind === 'cloud') {
       this.drawCloud(platform, time, scale);
+      return;
+    }
+    if (platform.cable) {
+      drawTrampoline(ctx, platform, time, standingOn(state, platform));
+      return;
+    }
+    if (platform.raid) {
+      drawRaid(ctx, platform, time, repairing);
       return;
     }
     const sprite = platformSprite(platform);
@@ -548,8 +576,9 @@ export class Renderer {
   }
 
   /** Power-ups bob up and down and sparkle, so they stand out on dark backgrounds too. */
-  private drawPowerUp(powerUp: PowerUp, time: number, scale: number) {
+  private drawPowerUp(powerUp: PowerUp, state: GameState, scale: number) {
     const ctx = this.ctx;
+    const time = state.time;
     const bob = Math.sin(time * 4 + powerUp.id) * 3;
     if (powerUp.kind === 'points') {
       drawPointsPlaceholder(ctx, powerUp, bob);
@@ -564,6 +593,8 @@ export class Renderer {
       this.drawPrioTicket(powerUp, time, bob, scale);
     } else if (powerUp.kind === 'commit') {
       this.sprites.draw(ctx, `commit-${powerUp.skin ?? 'blue'}` as SpriteName, powerUp.x, powerUp.y + bob, scale);
+    } else if (powerUp.kind === 'cable') {
+      this.sprites.draw(ctx, `cable-${powerUp.skin ?? 'blue'}` as SpriteName, powerUp.x, powerUp.y + bob, scale);
     } else if (powerUp.kind === 'tag') {
       this.drawTag(powerUp, time, bob, scale);
     } else {
@@ -575,6 +606,10 @@ export class Renderer {
     if (powerUp.kind === 'milestone' && powerUp.milestone) {
       // Its number in the project plan, like the milestones of the Gantt chart behind it.
       text(ctx, `M${powerUp.milestone}`, powerUp.x + POWER_UP_SIZE - 2, powerUp.y + bob + 13, 8, PALETTE.white);
+    }
+    if (powerUp.kind === 'uplink') {
+      // Its signal fades on the way down the screen: at the bottom edge the uplink goes down.
+      drawSignal(ctx, uplinkSignal(powerUp.y, state.cameraY), powerUp.x + POWER_UP_SIZE / 2, powerUp.y + bob + POWER_UP_SIZE + 12);
     }
     if (powerUp.kind === 'tag') {
       return; // it has its own, around its label (`drawTag`)
@@ -1018,7 +1053,170 @@ function platformSprite(platform: Platform): SpriteName {
   if (platform.width === SHORT_PLATFORM_WIDTH) {
     return platform.kind === 'moving' ? 'platform-moving-short' : 'platform-normal-short';
   }
-  return `platform-${platform.kind as Exclude<Platform['kind'], 'branch' | 'merge'>}`;
+  return `platform-${platform.kind as Exclude<Platform['kind'], 'branch' | 'merge' | 'trampoline' | 'raid'>}`;
+}
+
+/** Signal bars of a fibre uplink at y: all SIGNAL.bars at the top of the screen (and above it), 0 at its bottom edge. */
+export function uplinkSignal(y: number, cameraY: number): number {
+  return Math.max(0, Math.min(SIGNAL.bars, Math.ceil((SIGNAL.bars * (cameraY + VIEW_HEIGHT - y)) / VIEW_HEIGHT)));
+}
+
+/** A signal meter of rising bars, centred on x, standing on `bottom`: `bars` of them lit, green, the last one red. */
+function drawSignal(ctx: CanvasRenderingContext2D, bars: number, x: number, bottom: number) {
+  const { width, gap, step, height } = SIGNAL;
+  const left = x - (SIGNAL.bars * (width + gap) - gap) / 2;
+  for (let i = 0; i < SIGNAL.bars; i++) {
+    const barHeight = height + i * step;
+    ctx.fillStyle = i >= bars ? PALETTE.greyDark : bars === 1 ? PALETTE.red : PALETTE.neon;
+    ctx.strokeStyle = PALETTE.black;
+    ctx.lineWidth = 1;
+    ctx.fillRect(left + i * (width + gap), bottom - barHeight, width, barHeight);
+    ctx.strokeRect(left + i * (width + gap), bottom - barHeight, width, barHeight);
+  }
+}
+
+/** Where the player and the team mate stand on a platform: the middle of their feet. */
+function standingOn(state: GameState, platform: Platform): number[] {
+  return [state.player, state.buddy]
+    .filter((figure) => figure !== null && figure.standingOn === platform.id)
+    .map((figure) => figure!.x + PLAYER_WIDTH / 2);
+}
+
+/**
+ * A cable trampoline: a patch cable in its colour spanned between two plugs. It hangs through a little,
+ * more where someone stands, and after a landing or a jump it swings and settles.
+ */
+function drawTrampoline(ctx: CanvasRenderingContext2D, platform: Platform, time: number, feet: number[]) {
+  const { plug, cable, sag, dip, swing, damping, frequency } = TRAMPOLINE;
+  const left = platform.x + plug;
+  const span = platform.width - 2 * plug;
+  const age = time - platform.cable!.twang;
+  const swingNow = age >= 0 && age < 2 ? swing * Math.exp(-age * damping) * Math.cos(age * frequency) : 0;
+  const points: { x: number; y: number }[] = [];
+  for (let i = 0; i <= 16; i++) {
+    const u = i / 16;
+    let y = platform.y + cable + (sag + swingNow) * Math.sin(Math.PI * u);
+    for (const foot of feet) {
+      const at = Math.min(0.9, Math.max(0.1, (foot - left) / span));
+      y += dip * (u < at ? u / at : (1 - u) / (1 - at));
+    }
+    points.push({ x: left + u * span, y });
+  }
+  const color = PATCH_COLORS[platform.cable!.color] ?? PALETTE.blue;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const [stroke, width] of [
+    [PALETTE.ink, 6],
+    [color, 4],
+  ] as const) {
+    ctx.beginPath();
+    points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 0.45;
+  ctx.beginPath();
+  points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y - 1) : ctx.lineTo(p.x, p.y - 1)));
+  ctx.strokeStyle = PALETTE.white;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  // The plugs, their contacts facing inwards, a green link LED on each.
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? platform.x : platform.x + platform.width - plug;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, platform.y - 2, plug, PLATFORM_HEIGHT, 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e8f4f8';
+    ctx.fillRect(side < 0 ? x + plug - 4 : x + 1, platform.y, 3, PLATFORM_HEIGHT - 6);
+    ctx.fillStyle = PALETTE.neon;
+    ctx.beginPath();
+    ctx.arc(x + plug / 2, platform.y + PLATFORM_HEIGHT - 6, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/**
+ * A RAID platform: its disks side by side, each with a drive bay and an activity LED; the critical last
+ * one blinks red. Failed disks fall out turning and fade. With the toolbox a degraded one is framed in
+ * yellow: a landing rebuilds it.
+ */
+function drawRaid(ctx: CanvasRenderingContext2D, platform: Platform, time: number, repairing: boolean) {
+  const raid = platform.raid!;
+  for (const failed of raid.failed) {
+    const age = time - failed.time;
+    if (age < 0 || age >= DISK_FALL) {
+      continue;
+    }
+    const side = failed.disk < raid.from ? -1 : 1;
+    ctx.save();
+    ctx.globalAlpha = 1 - age / DISK_FALL;
+    ctx.translate(raid.left + (failed.disk + 0.5) * RAID_DISK + side * age * 30, platform.y + PLATFORM_HEIGHT / 2 + 900 * age * age);
+    ctx.rotate(side * age * 4);
+    drawDisk(ctx, -RAID_DISK / 2, -PLATFORM_HEIGHT / 2, PALETTE.red);
+    ctx.restore();
+  }
+  const tilt = platform.broken ? Math.min(0.6, platform.fallVelocity / 1500) : 0;
+  const critical = raid.critical && Math.floor(time * 6) % 2 === 0;
+  ctx.save();
+  ctx.translate(platform.x + platform.width / 2, platform.y + PLATFORM_HEIGHT / 2);
+  ctx.rotate(tilt);
+  for (let disk = raid.from; disk < raid.to; disk++) {
+    const x = (disk - raid.from) * RAID_DISK - platform.width / 2;
+    // Activity: each disk's LED flickers in its own rhythm.
+    const busy = Math.sin(time * 23 + disk * 1.7 + platform.id) > -0.2;
+    const led = platform.broken || raid.critical ? (critical || platform.broken ? PALETTE.red : PALETTE.redDark) : busy ? PALETTE.neon : PALETTE.greenDark;
+    drawDisk(ctx, x, -PLATFORM_HEIGHT / 2, led);
+  }
+  ctx.restore();
+  const degraded = raid.to - raid.from < RAID_DISKS || raid.critical;
+  if (repairing && degraded && !platform.broken) {
+    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 8);
+    ctx.strokeStyle = PALETTE.yellow;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(platform.x - 2, platform.y - 2, platform.width + 4, PLATFORM_HEIGHT + 4, 5);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** One disk of a RAID platform, its top left at (x, y): a steel caddy, a dark drive bay, the LED. */
+function drawDisk(ctx: CanvasRenderingContext2D, x: number, y: number, led: string) {
+  ctx.fillStyle = PALETTE.grey;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x + 0.75, y, RAID_DISK - 1.5, PLATFORM_HEIGHT, 2);
+  ctx.fill();
+  ctx.stroke();
+  const alpha = ctx.globalAlpha; // a falling disk fades
+  ctx.fillStyle = PALETTE.white;
+  ctx.globalAlpha = alpha * 0.5;
+  ctx.fillRect(x + 3, y + 2, RAID_DISK - 6, 1.5);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = PALETTE.black;
+  ctx.fillRect(x + 4, y + 5, RAID_DISK - 13, 5);
+  ctx.strokeStyle = PALETTE.greyDark;
+  ctx.lineWidth = 1;
+  for (let slot = x + 6; slot < x + RAID_DISK - 10; slot += 3) {
+    ctx.beginPath();
+    ctx.moveTo(slot, y + 6);
+    ctx.lineTo(slot, y + 9);
+    ctx.stroke();
+  }
+  ctx.fillStyle = led;
+  ctx.beginPath();
+  ctx.arc(x + RAID_DISK - 5.5, y + PLATFORM_HEIGHT / 2, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
 }
 
 /**

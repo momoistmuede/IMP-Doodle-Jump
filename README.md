@@ -26,8 +26,8 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    30 m tiefer; die Punkte bleiben. Unterwegs liegen **Herzen** zum Einsammeln (bei vollen Herzen +100)
    und ab 300 m selten ein **Raketenrucksack**: 3 s steil nach oben (etwa 270 m), lenkbar und unverwundbar;
    alles, woran man dabei vorbeifliegt, wird zur Figur gezogen und eingesammelt. Herzen und
-   Raketenrucksack kommen zufällig; Sterne, Tickets, Meilensteine, Commits und die Power-ups der Zonen
-   liegen je Seed an festen Plätzen, in fester Zahl.
+   Raketenrucksack kommen zufällig; Sterne, Tickets, Meilensteine, Commits, Patchkabel und die Power-ups
+   der Zonen liegen je Seed an festen Plätzen, in fester Zahl.
    Nur in der Hotline gibt es das **Rückruf-Telefon**, fest dreimal pro Runde, eins in jedem Drittel
    (roter Hörer, oben links neben dem Lautsprecher, solange man es hat; es bleibt auch über die Hotline
    hinaus). Man trägt höchstens zwei, jedes weitere gibt nur Punkte. Bei einem Sturz kostet das ein Telefon
@@ -41,7 +41,8 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    behobenen **Störungen**, wer bis Projektmanagement kam, die erreichten **Meilensteine** mit dem
    Projektfortschritt als Balken, der sich füllt (mit allen zehn danach „PROJEKT ABGESCHLOSSEN!“), wer bis
    Development kam, die gemergten **Commits** als Git-Graph (mit allen fünf Release-Tags danach „RELEASE
-   AUSGELIEFERT!“).
+   AUSGELIEFERT!“), wer bis Operations kam, die gepatchten **Ports** als Patchpanel (mit allen fünf
+   Glasfaser-Uplinks danach „SLA ERFÜLLT!“).
 
 **Hotline:** Der Hintergrund ist ein Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife.
 Über Plattformen schweben **15 Sterne**, einer in jedem Fünfzehntel der Zone von 50 m bis 850 m (wo genau,
@@ -58,7 +59,7 @@ an festen Plätzen je Seed zwischen 50 m und 850 m der Zone: 25 normale und 5 **
 eingesammelte Ticket ist eine behobene Störung und bringt +50, oben rechts zählt das Ticket-Symbol mit
 (`5/30`, Prio-Tickets eingeschlossen). Ein Prio-Ticket (rot blinkend mit Warndreieck) bringt +150;
 verpasst (unten aus dem Bild) eskaliert es, kostet −100, mit Alarmton, und der Score blinkt rot, wackelt
-und lässt `-100` fallen. Bei 2000 m zeigt die Pause die **Ticket-Bilanz**: `24 / 30` und
+und lässt `ESKALIERT -100` fallen. Bei 2000 m zeigt die Pause die **Ticket-Bilanz**: `24 / 30` und
 `STÖRUNGEN BEHOBEN!`, darunter einen Balken in
 Ampelfarben, grün behoben, gelb offen (verpasste Tickets), rot eskaliert (verpasste Prio-Tickets).
 Nur hier liegt fest zweimal der **Remote-Laptop**, einmal in jeder Hälfte der Zone: 15 s **Fernwartung**.
@@ -118,10 +119,37 @@ Zielknoten leuchtet kurz vorher auf) und nimmt mit, wer auf ihr steht. Die **Mer
 Hälften, fast so lang wie eine normale Plattform, die auseinander- und wieder zusammenlaufen; wer beim Zusammenstoßen darauf steht, bekommt
 `MERGED +25`.
 
-**Operations:** Hier liegt zweimal der **Werkzeugkoffer** (blau), einmal in jeder Hälfte der Zone: 20 s lang
+**Operations:** Der Hintergrund ist ein Serverrack mit den Patchpanels `PP-01` bis `PP-06`, bunten
+Patchkabeln in Bögen, Kabelsträngen an den Rackschienen und LEDs über den Ports. Über Plattformen schweben
+**30 Patchkabel**, an festen Plätzen je Seed zwischen 50 m und 850 m der Zone: 25 Kabel (RJ45-Stecker mit
+einem Stück herunterhängendem Kabel, in den Kabelfarben des Hintergrunds) und 5 **Glasfaser-Uplinks**
+(LC-Duplex-Stecker an oranger Faser, aus den Spitzen leuchtet Licht; darunter eine Signalanzeige, deren
+vier Balken zum unteren Bildrand hin ausgehen). Ein Kabel bringt +50 und zeigt den Port, in den es gehört
+(`PP-03:12`), ein Uplink +150 (`LINK UP`); oben rechts zählt der Stecker mit (`5/30`). Ein verpasstes
+Kabel lässt seinen Port offen und kostet nichts, ein verpasster Uplink bleibt down: −100, der Score wird
+rot, wackelt und lässt `UPLINK DOWN -100` fallen. Bei 5000 m zeigt die Pause `27 / 30 PORTS GEPATCHT` und
+das Patchpanel **PP-07**: links 25 Kupfer-Ports, rechts der Block `UPLINK` mit 5 Glasfaser-Ports. Sie
+füllen sich in der Reihenfolge, in der die Stücke lagen: gepatchte Kupfer-Ports mit dem Stecker in seiner
+Farbe und grüner LED, gepatchte Uplinks orange leuchtend, offene leer mit roter LED; darunter
+`23 GEPATCHT · 2 OFFEN · 4/5 UPLINKS`. Mit allen fünf Uplinks kommt danach `SLA ERFÜLLT!` als Stempel, mit
+Fanfare.
+Ein Punkte-Power-up gibt es hier nicht mehr (erst ab Vertrieb).
+Zweimal liegt der **Werkzeugkoffer** (blau), einmal in jeder Hälfte der Zone: 20 s lang
 wird jede braune, brechende Plattform, auf der man landet, repariert (+25) und trägt danach dauerhaft.
+Braune Plattformen gibt es hier gut doppelt so viele wie in den anderen Zonen.
 Solange er läuft, sind die reparierbaren Plattformen gelb umrandet, die Figur trägt den Koffer, und unter
-den Herzen läuft seine Restzeit ab (in den letzten 3 s blinkend).
+den Herzen läuft seine Restzeit ab (in den letzten 3 s blinkend). Ebenfalls zweimal liegt die **USV** (eine
+Tower-USV mit Display und Power-Taste): Sie überbrückt den nächsten Treffer durch einen Imp, eine Exception
+oder Stacheln, es kostet kein Herz (`STROMAUSFALL ÜBERBRÜCKT`); dabei flackert das Bild wie bei einem
+Stromausfall. Man hält höchstens zwei (oben links unter den Rückruf-Telefonen), jede
+weitere gibt +100; sie bleiben über Operations hinaus. Nur hier liegen zwei eigene Plattformen in der Kette:
+Die **RAID-Plattform** sind drei Festplatten; jede Landung lässt die Platte am anderen Rand ausfallen, die
+letzte trägt noch, fällt aber, sobald man von ihr abspringt (mit Werkzeugkoffer fällt keine aus, und eine
+beschädigte wird wieder ganz, `REBUILD +25`). Das **Kabel-Trampolin** ist ein gespanntes Patchkabel
+zwischen zwei Steckern: Es gibt unter den Füßen nach, und wer von ihm abspringt, springt gut anderthalbmal
+so hoch. Ab Operations gibt es außerdem **Stachelplattformen** unter den Ködern: Wer darauf landet,
+verliert ein Herz und springt ab. Sie liegen nie im Weg nach oben, und schwerer wird das Spiel dadurch
+nicht (es bleibt beim Stand vom Start der Hotline).
 
 **Seed:** Gleicher Seed, gleiche Map: dieselben Plattformen und Imps an denselben Stellen, auch nach einem
 Sturz. Nur die Fundstücke können abweichen, weil Herzen häufiger kommen, wenn welche fehlen. Runden mit
@@ -133,8 +161,9 @@ Seite. Nach unten geht es bis zurück zum Start; Plattformen, Imps und Fundstüc
 verlassen hat. Sie fliegt durch Imps und Exceptions, verliert keine Herzen und kann nicht unten aus dem Bild fallen.
 Mit den Tasten **1** bis **8** (auch auf dem Ziffernblock) springt sie direkt an den Start der Zone 1 bis 8,
 nach oben wie nach unten (`CHEAT ON` erinnert daran). Die Welt dazwischen ist dieselbe wie beim Klettern.
-Übersprungene Zonen werden ohne Pause abgeschlossen: Ihre Sterne, Tickets, Meilensteine und Commits gelten
-als verpasst, Prio-Tickets eskalieren still, Release-Tags brauchen still ihren Hotfix. Hintergrund, Musik und Banner sind die der Zone, und der Score
+Übersprungene Zonen werden ohne Pause abgeschlossen: Ihre Sterne, Tickets, Meilensteine, Commits und
+Patchkabel gelten als verpasst, Prio-Tickets eskalieren still, Release-Tags brauchen still ihren Hotfix,
+Glasfaser-Uplinks bleiben still down. Hintergrund, Musik und Banner sind die der Zone, und der Score
 zählt ab ihrer Höhe. Geht es danach über die nächste Zonengrenze, kommt der Zonenwechsel wie gewohnt.
 Noch einmal dreimal **Ü** schaltet ihn wieder aus. Eine Runde, in der der Cheat an war, wird **nicht
 gespeichert**.

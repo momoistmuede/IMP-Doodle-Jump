@@ -3,6 +3,8 @@ import {
   typedCount,
   ZONE_CHANGE_SKIP_GRACE,
   zoneChangeTimeline,
+  type CableItem,
+  type CableReport,
   type CommitItem,
   type CommitReport,
   type MilestoneReport,
@@ -51,8 +53,8 @@ export const MONSTER_HEIGHT = 40;
 const MONSTER_START_HEIGHT = 1500;
 /** A flyer bobs up and down by this much (px). */
 const MONSTER_BOB = 6;
-/** Chance of a breaking decoy between two chain platforms. */
-const DECOY_CHANCE = 0.25;
+/** Chance of a decoy between two chain platforms with room for one; a zone may have its own (`Zone.decoyChance`). */
+export const DECOY_CHANCE = 0.25;
 /** A monster this far above the screen announces itself with a sound. */
 const MONSTER_WARNING_DISTANCE = 150;
 
@@ -122,8 +124,8 @@ export const PRIO_PENALTY = 100;
 export const TICKET_COUNT = 25;
 export const PRIO_COUNT = 5;
 export const TICKET_TOTAL = TICKET_COUNT + PRIO_COUNT;
-/** Top of Development: from here on the points power-up comes. */
-const DEVELOPMENT_TOP = 4 * ZONE_HEIGHT_PX;
+/** Top of Operations: from here on the points power-up comes. */
+const OPERATIONS_TOP = 5 * ZONE_HEIGHT_PX;
 /**
  * No power-up and no monster within this distance (px) of a zone boundary, above or below it: at the
  * start of a zone nothing waits right beside the player, and what belongs to a zone (the hotline's
@@ -322,6 +324,40 @@ export const AGENT_DURATION = 15;
 export const AGENT_WARNING = 3;
 /** Standing this long without a jump that brings it closer, Claude Code gives up on a power-up for good. */
 const AGENT_PATIENCE = 1;
+/**
+ * Patch cables, the collectible of Operations: every collected copper cable patches a port. Between them
+ * come the fibre uplinks: worth more, and missed the uplink stays down, which costs points. CABLE_TOTAL in
+ * all, on the copper ports and the uplink ports of the report's patch panel.
+ */
+export const CABLE_COUNT = 25;
+export const UPLINK_COUNT = 5;
+export const CABLE_TOTAL = CABLE_COUNT + UPLINK_COUNT;
+export const CABLE_BONUS = 50;
+export const UPLINK_BONUS = 150;
+export const UPLINK_PENALTY = 100;
+/** Colours of the patch cables, as the cables of the background picture. */
+export const CABLE_COLORS = ['blue', 'red', 'green', 'yellow', 'violet', 'white'] as const;
+/** Random numbers for the patch cables' ports and colours (`cablePort`). */
+const PORT_STREAM = 5;
+/**
+ * UPS (USV), the power-up of Operations to keep: the next hit (an imp, an exception, spikes) costs no
+ * heart, the battery bridges it. The player holds at most MAX_UPS; another one gives points instead.
+ */
+export const MAX_UPS = 2;
+/**
+ * Cable trampoline, a chain platform of Operations: a patch cable spanned between two plugs, wider than a
+ * platform, that gives under the feet. It always carries; whoever jumps off it jumps higher, with
+ * TRAMPOLINE_VELOCITY instead of JUMP_VELOCITY (about one and a half times as high).
+ */
+export const TRAMPOLINE_WIDTH = 104;
+export const TRAMPOLINE_VELOCITY = 1150;
+/**
+ * RAID platform, a chain platform of Operations: RAID_DISKS hard disks of RAID_DISK px side by side. Every
+ * landing fails one, the one farthest from whoever landed; on the last one the landing makes it critical,
+ * and it drops when jumped off. With the toolbox a landing rebuilds it instead (hot swap), REPAIR_BONUS.
+ */
+export const RAID_DISKS = 3;
+export const RAID_DISK = 30;
 
 export type PlatformKind =
   | 'normal'
@@ -337,7 +373,9 @@ export type PlatformKind =
   | 'conveyor'
   | 'calendar'
   | 'branch'
-  | 'merge';
+  | 'merge'
+  | 'trampoline'
+  | 'raid';
 
 export interface Platform {
   id: number;
@@ -371,6 +409,13 @@ export interface Platform {
    * other half's id, the colour of the left half, and whether the merge bonus was paid.
    */
   merge?: { centre: number; side: -1 | 1; partner: number; color: BranchColor; paid: boolean };
+  /** Cable trampolines: the colour of the cable (CABLE_COLORS), and when someone last landed on it or jumped off (the clock's time), for its swing. */
+  cable?: { color: string; twang: number };
+  /**
+   * RAID platforms: x of the first disk; the disks left, from `from` up to `to` (0 to RAID_DISKS); whether
+   * the last one is critical (it drops when jumped off); the failed ones, which disk and when (the clock's time).
+   */
+  raid?: { left: number; from: number; to: number; critical: boolean; failed: { disk: number; time: number }[] };
 }
 
 export interface Monster {
@@ -409,14 +454,31 @@ export interface Bullet {
   y: number;
 }
 
-export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy' | 'agent' | 'tag' | 'commit';
+export type PowerUpKind =
+  | 'jetpack'
+  | 'heart'
+  | 'callback'
+  | 'points'
+  | 'star'
+  | 'toolbox'
+  | 'laptop'
+  | 'prio'
+  | 'ticket'
+  | 'milestone'
+  | 'buddy'
+  | 'agent'
+  | 'tag'
+  | 'commit'
+  | 'ups'
+  | 'uplink'
+  | 'cable';
 
 export interface PowerUp {
   id: number;
   kind: PowerUpKind;
   x: number;
   y: number;
-  /** Motif from the zone the power-up was created in ('points'); a commit's colour (COMMIT_COLORS). */
+  /** Motif from the zone the power-up was created in ('points'); a commit's colour (COMMIT_COLORS), a patch cable's (CABLE_COLORS). */
   skin?: string;
   /** Milestones: their number in the project plan, 1 to MILESTONE_COUNT (M1, M2, …). */
   milestone?: number;
@@ -424,6 +486,8 @@ export interface PowerUp {
   tag?: number;
   /** Commits: the short hash, 7 hex digits from the seed. */
   hash?: string;
+  /** Patch cables: the port it is patched into, e.g. "PP-03:12" (`cablePort`). */
+  port?: string;
   /** Pulled in by the jetpack: it flies to the player (`magnet`). */
   pulled?: boolean;
   /** Tickets: seconds since remote maintenance shot a VPN tunnel to it; at TUNNEL_TIME it is fixed. */
@@ -597,6 +661,24 @@ export type GameEvent =
   | { type: 'agentReturn'; x: number }
   /** Collected a toolbox (Operations). */
   | { type: 'toolbox' }
+  /** Patched a cable of Operations; `port` is where (PP-03:12). */
+  | { type: 'cable'; x: number; y: number; points: number; port: string }
+  /** Patched a fibre uplink of Operations: the link is up. */
+  | { type: 'uplink'; x: number; y: number; points: number }
+  /** A fibre uplink left the screen uncollected: the uplink stays down, `points` (negative) are deducted. */
+  | { type: 'uplinkDown'; points: number }
+  /** Operations is done: its patch cables and uplinks, patched and missed. */
+  | { type: 'cableReport'; report: CableReport }
+  /** Collected a UPS (Operations): it bridges the next hit. */
+  | { type: 'ups'; x: number; y: number }
+  /** The UPS bridged a hit (from an imp, spikes or an exception): no heart lost; the player's top centre at (x, y). */
+  | { type: 'upsSave'; x: number; y: number; cause: 'monster' | 'spikes' | 'exception' }
+  /** Jumped off a cable trampoline: higher than a jump. */
+  | { type: 'trampoline' }
+  /** A disk of a RAID platform failed under a landing, or its critical last one dropped. */
+  | { type: 'diskFail' }
+  /** Landed on a degraded RAID platform with the toolbox: its disks swapped, it is whole again. */
+  | { type: 'rebuild'; x: number; y: number; points: number }
   /** Collected a remote laptop (Professional Service): remote maintenance starts. */
   | { type: 'laptop'; x: number; y: number }
   /** Remote maintenance shot a VPN tunnel to a ticket. */
@@ -675,6 +757,8 @@ export interface GameState {
   meeting: number;
   /** "Rückruf" phones held, up to MAX_CALLBACKS: each makes one fall cost nothing (`recall`). */
   callbacks: number;
+  /** UPS held, up to MAX_UPS: it bridges the next hit (`loseHeart`). */
+  ups: number;
   /** Being pulled up on the cord: seconds since the fall, from where to where, and onto which platform. */
   recall: { time: number; fromX: number; fromY: number; toX: number; platformId: number } | null;
   /** The pause at a zone boundary while phase is 'zoneChange'. */
@@ -719,6 +803,12 @@ export interface GameState {
    * done (`commitReport`).
    */
   commits: { items: (CommitItem & { id: number; y: number })[]; final: boolean };
+  /**
+   * Patch cables and fibre uplinks of Operations, each as it was placed in this world (bottom up) and
+   * what became of it: patched, missed (left the screen at the bottom) or still open. Final once the zone
+   * is done (`cableReport`).
+   */
+  cables: { items: (CableItem & { id: number; y: number })[]; final: boolean };
   nextId: number;
   /** The world comes from this seed (seed.ts): each step of the chain gets its own random numbers from it. */
   seed: number;
@@ -779,6 +869,9 @@ const FIXED_SPAWNS: Partial<Record<PowerUpKind, { zone: number; count: number; s
   agent: { zone: 3, count: 2 }, // Development: Claude Code
   tag: { zone: 3, count: TAG_COUNT, slack: 300, ...COLLECTIBLE_PARTS }, // Development: the release tags
   commit: { zone: 3, count: COMMIT_COUNT, slack: 100, ...COLLECTIBLE_PARTS },
+  ups: { zone: 4, count: 2 }, // Operations: the UPS
+  uplink: { zone: 4, count: UPLINK_COUNT, slack: 300, ...COLLECTIBLE_PARTS }, // Operations: the fibre uplinks
+  cable: { zone: 4, count: CABLE_COUNT, slack: 100, ...COLLECTIBLE_PARTS },
 };
 
 const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
@@ -830,10 +923,10 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
   points: {
     chance: () => 0.02,
     minDistance: 300,
-    // From zone 5 on: the hotline has the "Rückruf" phone in its place, Professional Service its tickets
+    // From zone 6 on: the hotline has the "Rückruf" phone in its place, Professional Service its tickets
     // and the laptop, Projektmanagement its milestones and the team mate, Development its commits and
-    // Claude Code.
-    minHeight: DEVELOPMENT_TOP,
+    // Claude Code, Operations its patch cables and the UPS.
+    minHeight: OPERATIONS_TOP,
     collect: (state, powerUp) => {
       state.bonus += POINTS_BONUS;
       state.events.push({ type: 'points', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: POINTS_BONUS });
@@ -935,6 +1028,38 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
     collect: (state, powerUp) => {
       mergeCommit(state, powerUp, COMMIT_BONUS);
       state.events.push({ type: 'commit', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: COMMIT_BONUS, hash: powerUp.hash ?? '' });
+    },
+  },
+  // Only in Operations, twice (`FIXED_SPAWNS`): the UPS bridges the next hit (`loseHeart`). The player
+  // holds one and keeps it beyond Operations; another one gives points instead.
+  ups: {
+    ...fixedSpawn('ups'),
+    collect: (state, powerUp) => {
+      if (state.ups < MAX_UPS) {
+        state.ups++;
+        state.events.push({ type: 'ups', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y });
+      } else {
+        state.bonus += HEART_BONUS;
+        state.events.push({ type: 'heartBonus', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: HEART_BONUS });
+      }
+    },
+  },
+  // Only in Operations, UPLINK_COUNT at fixed places (`FIXED_SPAWNS`): a fibre patch cable for an uplink
+  // port; missed, the uplink stays down and costs points (`leaveCables`). Before the copper cables: it goes
+  // first when both are due.
+  uplink: {
+    ...fixedSpawn('uplink', (state) => !state.cables.final),
+    collect: (state, powerUp) => {
+      patchCable(state, powerUp, UPLINK_BONUS);
+      state.events.push({ type: 'uplink', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: UPLINK_BONUS });
+    },
+  },
+  // The collectible of Operations, CABLE_COUNT at fixed places (`FIXED_SPAWNS`): every cable collected patches a port.
+  cable: {
+    ...fixedSpawn('cable', (state) => !state.cables.final),
+    collect: (state, powerUp) => {
+      patchCable(state, powerUp, CABLE_BONUS);
+      state.events.push({ type: 'cable', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: CABLE_BONUS, port: powerUp.port ?? '' });
     },
   },
 };
@@ -1060,6 +1185,45 @@ export function mergedCommits(state: GameState): number {
   return state.commits.items.filter((i) => i.status === 'merged').length;
 }
 
+/** A patch cable or fibre uplink collected: points, and patched until the report is final. */
+function patchCable(state: GameState, powerUp: PowerUp, points: number) {
+  state.bonus += points;
+  const item = state.cables.final ? undefined : state.cables.items.find((i) => i.id === powerUp.id);
+  if (item) {
+    item.status = 'patched';
+  }
+}
+
+/** The port of the n-th patch cable of a world (1, 2, …) and its colour, from the seed: "PP-03:12", one of six panels of 24 ports. */
+export function cablePort(seed: number, n: number): { port: string; color: string } {
+  const value = mixSeed(seed, PORT_STREAM, n);
+  const panel = 1 + (value % 6);
+  const port = 1 + (Math.floor(value / 6) % 24);
+  return { port: `PP-0${panel}:${String(port).padStart(2, '0')}`, color: CABLE_COLORS[Math.floor(value / 144) % CABLE_COLORS.length] };
+}
+
+/**
+ * The patch cables of Operations: patched (uplinks included) of CABLE_TOTAL, each placed one in the
+ * order it lay; null before the first one was passed.
+ */
+export function cableReport(cables: GameState['cables']): CableReport | null {
+  const passed = cables.items.filter((i) => i.status !== 'open').length;
+  if (passed === 0) {
+    return null;
+  }
+  return {
+    patched: cables.items.filter((i) => i.status === 'patched').length,
+    total: CABLE_TOTAL,
+    uplinks: UPLINK_COUNT,
+    items: cables.items.map(({ uplink, color, status }) => ({ uplink, color, status })),
+  };
+}
+
+/** Patched cables and uplinks so far: the count in the HUD. */
+export function patchedCables(state: GameState): number {
+  return state.cables.items.filter((i) => i.status === 'patched').length;
+}
+
 /** The milestones of Projektmanagement: reached of the plan's MILESTONE_COUNT, or null before the first one was passed. */
 export function milestoneReport(milestones: GameState['milestones']): MilestoneReport | null {
   return milestones.reached + milestones.missed === 0 ? null : { reached: milestones.reached, total: MILESTONE_COUNT };
@@ -1073,6 +1237,7 @@ export interface ZoneResults {
   tickets: TicketReport | null;
   milestones: MilestoneReport | null;
   commits: CommitReport | null;
+  cables: CableReport | null;
 }
 
 export function zoneResults(state: GameState): ZoneResults {
@@ -1082,6 +1247,7 @@ export function zoneResults(state: GameState): ZoneResults {
     tickets: ticketReport(state.tickets),
     milestones: milestoneReport(state.milestones),
     commits: commitReport(state.commits),
+    cables: cableReport(state.cables),
   };
 }
 
@@ -1250,6 +1416,7 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     agentAllowed: false,
     meeting: 0,
     callbacks: 0,
+    ups: 0,
     recall: null,
     zoneChange: null,
     rescueId: null,
@@ -1262,6 +1429,7 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     tickets: { fixed: 0, open: 0, escalated: 0, final: false },
     milestones: { reached: 0, missed: 0, final: false },
     commits: { items: [], final: false },
+    cables: { items: [], final: false },
     nextId: 2,
     seed,
     fills: 0,
@@ -1402,8 +1570,8 @@ export function update(state: GameState, input: Input, dt: number): void {
 /**
  * A new zone: the game pauses (zoneChange.ts). What the jetpack is pulling in arrives first. The
  * first zone change makes the hotline's rating final, the second the ticket report of Professional
- * Service, the third the milestones of Projektmanagement, the fourth the commits of Development; the
- * pause shows them.
+ * Service, the third the milestones of Projektmanagement, the fourth the commits of Development, the
+ * fifth the patch cables of Operations; the pause shows them.
  */
 function startZoneChange(state: GameState, zone: number) {
   state.events.push({ type: 'zoneChange', zone });
@@ -1412,6 +1580,7 @@ function startZoneChange(state: GameState, zone: number) {
   const tickets = zone >= 2 ? finishService(state) : null;
   const milestones = zone >= 3 ? finishProject(state) : null;
   const commits = zone >= 4 ? finishDevelopment(state) : null;
+  const cables = zone >= 5 ? finishOperations(state) : null;
   const summary: ZoneSummary | null =
     rating !== null
       ? { kind: 'satisfaction', rating, stars: starReport(state.stars)! }
@@ -1421,7 +1590,9 @@ function startZoneChange(state: GameState, zone: number) {
           ? { kind: 'milestones', report: milestones }
           : commits !== null
             ? { kind: 'commits', report: commits }
-            : null;
+            : cables !== null
+              ? { kind: 'cables', report: cables }
+              : null;
   state.phase = 'zoneChange';
   state.zoneChange = { zone, time: 0, summary };
 }
@@ -1667,12 +1838,7 @@ function movePlayer(state: GameState, input: Control, dt: number) {
     if (!platform || platform.broken || frozen(platform, state.time) || !feetOverlap(player, platform)) {
       player.standingOn = null; // walked off the edge, or the cloud froze
     } else if (input.jump && !player.hit && state.meeting === 0) {
-      player.standingOn = null;
-      player.vy = -JUMP_VELOCITY;
-      state.events.push({ type: 'jump' });
-      if (platform.kind === 'vanishing') {
-        vanish(state, platform);
-      }
+      jumpOff(state, platform);
     } else {
       player.y = platform.y - PLAYER_HEIGHT;
       player.vy = 0;
@@ -1736,19 +1902,97 @@ function movePlayer(state: GameState, input: Control, dt: number) {
   if (landing.kind === 'crumbling' && landing.crumble < 0) {
     landing.crumble = CRUMBLE_DELAY;
   }
+  landOn(state, landing, player.x);
   if (landing.spring) {
     player.vy = -SPRING_VELOCITY;
     state.events.push({ type: 'spring' });
   } else if (input.jump) {
-    player.vy = -JUMP_VELOCITY;
-    state.events.push({ type: 'jump' });
-    if (landing.kind === 'vanishing') {
-      vanish(state, landing);
-    }
+    jumpOff(state, landing);
   } else {
     player.vy = 0;
     player.standingOn = landing.id;
   }
+}
+
+/** The player jumps off a platform: up as fast as it lets them (`takeOff`), and the platform reacts (`leave`). */
+function jumpOff(state: GameState, platform: Platform) {
+  const player = state.player;
+  player.standingOn = null;
+  player.vy = -takeOff(platform);
+  state.events.push({ type: platform.kind === 'trampoline' ? 'trampoline' : 'jump' });
+  leave(state, platform);
+}
+
+/** How fast a figure leaves a platform it jumps off: a cable trampoline throws it higher. */
+function takeOff(platform: Platform): number {
+  return platform.kind === 'trampoline' ? TRAMPOLINE_VELOCITY : JUMP_VELOCITY;
+}
+
+/**
+ * A figure (the player, the team mate) at x (left edge) landed on a platform that reacts to it: a cable
+ * trampoline gives and swings, a RAID platform loses a disk (`landOnRaid`).
+ */
+function landOn(state: GameState, platform: Platform, x: number) {
+  if (platform.cable) {
+    platform.cable.twang = state.time;
+  }
+  if (platform.raid) {
+    landOnRaid(state, platform, x + PLAYER_WIDTH / 2);
+  }
+}
+
+/**
+ * A figure jumped off a platform: a vanishing one is gone, the critical last disk of a RAID platform
+ * drops, a cable trampoline swings back.
+ */
+function leave(state: GameState, platform: Platform) {
+  if (platform.kind === 'vanishing') {
+    vanish(state, platform);
+  } else if (platform.raid?.critical) {
+    platform.broken = true; // falls (`movePlatforms`)
+    state.events.push({ type: 'diskFail' });
+  } else if (platform.cable) {
+    platform.cable.twang = state.time;
+  }
+}
+
+/**
+ * Someone landed on a RAID platform, the middle of their feet at x. With the toolbox it is rebuilt if a
+ * disk is missing (hot swap: all disks back, REPAIR_BONUS), and nothing fails. Otherwise the disk
+ * farthest from x fails and falls out; with only one left, that one becomes critical: it carries, but
+ * drops when jumped off (`leave`).
+ */
+function landOnRaid(state: GameState, platform: Platform, x: number) {
+  const raid = platform.raid!;
+  if (state.toolbox > 0) {
+    if (raid.to - raid.from < RAID_DISKS || raid.critical) {
+      Object.assign(raid, { from: 0, to: RAID_DISKS, critical: false });
+      fitRaid(platform);
+      state.bonus += REPAIR_BONUS;
+      state.events.push({ type: 'rebuild', x: platform.x + platform.width / 2, y: platform.y, points: REPAIR_BONUS });
+    }
+    return;
+  }
+  if (raid.to - raid.from === 1) {
+    raid.critical = true;
+    return;
+  }
+  const disk = x < platform.x + platform.width / 2 ? raid.to - 1 : raid.from; // the far end
+  if (disk === raid.from) {
+    raid.from++;
+  } else {
+    raid.to--;
+  }
+  raid.failed.push({ disk, time: state.time });
+  fitRaid(platform);
+  state.events.push({ type: 'diskFail' });
+}
+
+/** A RAID platform is as wide as the disks it has left, from the first of them. */
+function fitRaid(platform: Platform) {
+  const raid = platform.raid!;
+  platform.x = raid.left + raid.from * RAID_DISK;
+  platform.width = (raid.to - raid.from) * RAID_DISK;
 }
 
 /**
@@ -1947,6 +2191,9 @@ export function jumpToZone(state: GameState, zone: number): void {
   if (zone >= 4) {
     finishDevelopment(state);
   }
+  if (zone >= 5) {
+    finishOperations(state);
+  }
   state.zone = zone;
   placeAtZoneStart(state, zone);
   state.maxHeight = heightOf(state);
@@ -2107,9 +2354,19 @@ function vulnerable(state: GameState): boolean {
   return state.invulnerable === 0 && !agentPlays(state);
 }
 
-/** One heart less and 2 s of blinking invulnerability; with the last heart the player dies. */
+/**
+ * One heart less and 2 s of blinking invulnerability; with the last heart the player dies. With a UPS
+ * the battery bridges it: no heart lost, the UPS is used up, the blinking all the same.
+ */
 function loseHeart(state: GameState, cause: 'monster' | 'spikes' | 'exception') {
   const player = state.player;
+  if (state.ups > 0) {
+    state.ups--;
+    player.standingOn = null;
+    state.invulnerable = HURT_INVULNERABILITY;
+    state.events.push({ type: 'upsSave', x: player.x + PLAYER_WIDTH / 2, y: player.y, cause });
+    return;
+  }
   state.lives--;
   state.events.push({ type: 'hurt', cause });
   player.standingOn = null;
@@ -2365,9 +2622,7 @@ function buddyStand(state: GameState, buddy: Buddy, goal: BuddyGoal, dt: number)
     buddy.aim = jump.platform.id;
     buddy.vy = -jump.velocity;
     buddy.stood = 0;
-    if (platform.kind === 'vanishing') {
-      vanish(state, platform);
-    }
+    leave(state, platform);
     return;
   }
   const drop = goal.y >= buddy.y + BUDDY_DROP && (goal.x < min || goal.x > max);
@@ -2389,7 +2644,7 @@ function buddyStand(state: GameState, buddy: Buddy, goal: BuddyGoal, dt: number)
  */
 function buddyJump(state: GameState, buddy: Buddy, from: Platform, goal: BuddyGoal): { platform: Platform; velocity: number } | null {
   const ceiling = buddyCeiling(state);
-  const velocity = Math.min(JUMP_VELOCITY, Math.sqrt(2 * GRAVITY * Math.max(0, buddy.y - ceiling)));
+  const velocity = Math.min(takeOff(from), Math.sqrt(2 * GRAVITY * Math.max(0, buddy.y - ceiling)));
   if ((velocity * velocity) / (2 * GRAVITY) < PLATFORM_HEIGHT) {
     return null;
   }
@@ -2472,13 +2727,13 @@ function landingOn(state: GameState, figure: { y: number; vy: number }, platform
 /**
  * A power-up above the buddy, at its spot on the platform: a jump straight up reaches it (just as high
  * as needed, below the score overlay) and comes back down onto the platform. Not from a vanishing
- * platform: it would be gone when the buddy comes back down.
+ * platform or a RAID platform (`wornByHops`).
  */
 function hopFor(state: GameState, buddy: Buddy, platform: Platform, goal: BuddyGoal, spot: number): { platform: Platform; velocity: number } | null {
   const rise = buddy.y - goal.y + PLAYER_HEIGHT / 4; // its body well over the power-up
   const room = buddy.y - buddyCeiling(state);
   const below = Math.abs(spot - buddy.x) <= 4 && Math.abs(wrapDistance(buddy.x, goal.x)) <= POWER_UP_SIZE / 2;
-  if (goal.kind !== 'powerUp' || platform.kind === 'vanishing' || !below || goal.y >= buddy.y || rise > Math.min(room, JUMP_APEX)) {
+  if (goal.kind !== 'powerUp' || wornByHops(platform) || !below || goal.y >= buddy.y || rise > Math.min(room, JUMP_APEX)) {
     return null;
   }
   return { platform, velocity: Math.sqrt(2 * GRAVITY * rise) };
@@ -2531,7 +2786,7 @@ function buddyFly(state: GameState, buddy: Buddy, goal: BuddyGoal, dt: number) {
  * The buddy's feet reached a platform from above; it sets it off as the player would. A brown one
  * breaks and it falls through (with the toolbox it is repaired and carries). Spikes and a spring throw
  * it up again (spikes do not hurt it). A calendar holds it in a meeting; a crumbling platform starts
- * to crumble. Then it stands.
+ * to crumble, a RAID platform loses a disk, a cable trampoline gives. Then it stands.
  */
 function buddyLand(state: GameState, buddy: Buddy, landing: Platform) {
   if (landing.kind === 'breaking') {
@@ -2555,6 +2810,7 @@ function buddyLand(state: GameState, buddy: Buddy, landing: Platform) {
   if (landing.kind === 'crumbling' && landing.crumble < 0) {
     landing.crumble = CRUMBLE_DELAY;
   }
+  landOn(state, landing, buddy.x);
   if (landing.kind === 'calendar') {
     buddy.meeting = MEETING_DURATION;
     state.events.push({ type: 'buddyMeeting' });
@@ -2750,7 +3006,7 @@ function pilot(state: GameState, dt: number): Control {
     const spot = closestOn([min, max], goal.x);
     if (agent.stood >= BUDDY_REACTION) {
       const stay = goalCost(goal)(spot, player.y);
-      const jump = { x: player.x, y: player.y, vy: -JUMP_VELOCITY };
+      const jump = { x: player.x, y: player.y, vy: -takeOff(platform) };
       const target = bestLanding(state, jump, goal, stay, -Infinity, (p) => p !== platform && lands(p), platform) ?? (hopsFor(goal, player, platform, spot) ? platform : null);
       if (target) {
         agent.aim = target.id;
@@ -2784,12 +3040,20 @@ function towards(dx: number): number {
 }
 
 /**
+ * A hop straight up and back down would wear the platform: a vanishing one is gone by then, a RAID
+ * platform loses a disk with every landing.
+ */
+function wornByHops(platform: Platform): boolean {
+  return platform.kind === 'vanishing' || platform.kind === 'raid';
+}
+
+/**
  * Right below a power-up it is after, at its spot on the platform: a jump straight up reaches it and
- * comes back down onto the platform. Not from a vanishing platform: it would be gone by then.
+ * comes back down onto the platform. Not from a vanishing platform or a RAID platform (`wornByHops`).
  */
 function hopsFor(goal: BuddyGoal, player: Player, platform: Platform, spot: number): boolean {
   const below = Math.abs(spot - player.x) <= 4 && Math.abs(wrapDistance(player.x, goal.x)) <= POWER_UP_SIZE / 2;
-  return goal.kind === 'powerUp' && platform.kind !== 'vanishing' && !moves(platform) && below && goal.y < player.y && player.y - goal.y + PLAYER_HEIGHT / 4 <= JUMP_APEX;
+  return goal.kind === 'powerUp' && !wornByHops(platform) && !moves(platform) && below && goal.y < player.y && player.y - goal.y + PLAYER_HEIGHT / 4 <= JUMP_APEX;
 }
 
 /** What Claude Code comes down on: what the team mate stands on, and on its way up a spring too. */
@@ -2799,7 +3063,7 @@ function agentLands(state: GameState, platform: Platform, goal: BuddyGoal): bool
 
 /**
  * What Claude Code is after, as the place for the player's figure (top left): the power-up on screen
- * nearest to the player, release tags first (they need a hotfix when missed); only those out from
+ * nearest to the player, release tags and fibre uplinks first (missed they cost points); only those out from
  * under the score overlay, and not those the jetpack pulls in or a VPN tunnel fixes, nor those it
  * gave up on (`ignored`). Else up: the highest platform a jump reaches, wherever it is to the side;
  * with none in reach, straight up.
@@ -2811,7 +3075,7 @@ function agentGoal(state: GameState, ignored: readonly number[] = []): BuddyGoal
   const powerUps = state.powerUps.filter(
     (p) => !p.pulled && p.tunnel === undefined && !ignored.includes(p.id) && p.y >= state.cameraY + HUD_COVER && p.y + POWER_UP_SIZE <= bottom,
   );
-  const tags = powerUps.filter((p) => p.kind === 'tag');
+  const tags = powerUps.filter((p) => p.kind === 'tag' || p.kind === 'uplink');
   const powerUp = nearestBy(tags.length > 0 ? tags : powerUps, (p) => Math.hypot(wrapDistance(centre.x, p.x + POWER_UP_SIZE / 2), p.y + POWER_UP_SIZE / 2 - centre.y));
   if (powerUp) {
     return { kind: 'powerUp', id: powerUp.id, x: powerUp.x + (POWER_UP_SIZE - PLAYER_WIDTH) / 2, y: powerUp.y + (POWER_UP_SIZE - PLAYER_HEIGHT) / 2 };
@@ -2901,6 +3165,14 @@ export function fillRange(state: GameState, fromY: number, toY: number, below: P
 const CHAIN_STREAM = 1;
 const FILL_STREAM = 2;
 
+/** Special platforms wider or narrower than a normal one. */
+const SPECIAL_WIDTHS: Partial<Record<string, number>> = {
+  short: SHORT_PLATFORM_WIDTH,
+  conveyor: CONVEYOR_WIDTH,
+  trampoline: TRAMPOLINE_WIDTH,
+  raid: RAID_DISKS * RAID_DISK,
+};
+
 
 /**
  * The random numbers of one step of the chain: derived from the seed and the step's number, one
@@ -2948,10 +3220,11 @@ function gapRange(height: number): { min: number; max: number } {
 /**
  * Adds the next step of the climbable chain above `below`; with a decoy in between and, if
  * `withMonsters`, now and then a monster. `limitY` keeps the step below it.
- * Vanishing and crumbling platforms may be part of the chain, but never alone: they carry only once,
- * so a permanent platform at the same height stays as the second way up. A cloud may be alone: it
- * carries again after a short wait on the platform below. A branch curve and a merge platform may be
- * alone: they always carry. Above a branch curve the next step keeps the gap from its upper node.
+ * Vanishing, crumbling and RAID platforms may be part of the chain, but never alone: they carry only once
+ * (a RAID platform three times), so a permanent platform at the same height stays as the second way up. A
+ * cloud may be alone: it carries again after a short wait on the platform below. A branch curve, a merge
+ * platform and a cable trampoline may be alone: they always carry. Above a branch curve the next step
+ * keeps the gap from its upper node.
  */
 function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRandom, withMonsters: boolean, limitY = -Infinity): ChainLink {
   const random = randoms.layout;
@@ -2972,7 +3245,7 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   const gap = Math.min(min + random() * (max - min), belowY - limitY - min);
   const y = belowY - Math.max(min, gap);
 
-  const width = special === 'short' ? SHORT_PLATFORM_WIDTH : special === 'conveyor' ? CONVEYOR_WIDTH : PLATFORM_WIDTH;
+  const width = SPECIAL_WIDTHS[special ?? 'normal'] ?? PLATFORM_WIDTH;
   const x = random() * (WORLD_WIDTH - width);
   let platform: Platform;
   const step: Platform[] = [];
@@ -2992,6 +3265,12 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
     platform.belt = (random() < 0.5 ? -1 : 1) * CONVEYOR_SPEED;
   } else if (special === 'calendar') {
     platform = newPlatform(state, x, y, 'calendar'); // always carries, after the meeting: may stand alone
+  } else if (special === 'trampoline') {
+    platform = newPlatform(state, x, y, 'trampoline', width); // always carries: may stand alone
+    platform.cable = { color: CABLE_COLORS[Math.floor(random() * CABLE_COLORS.length)], twang: -Infinity };
+  } else if (special === 'raid') {
+    platform = newPlatform(state, x, y, 'raid', width); // carries three landings: not alone
+    platform.raid = { left: x, from: 0, to: RAID_DISKS, critical: false, failed: [] };
   } else if (special === 'vertical') {
     platform = newPlatform(state, x, y, 'vertical');
     platform.phase = random() * Math.PI * 2;
@@ -3009,18 +3288,20 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   }
   state.platforms.push(platform, ...step);
   step.unshift(platform);
-  if (special === 'vanishing' || special === 'crumbling') {
+  if (special === 'vanishing' || special === 'crumbling' || special === 'raid') {
     const alternative = addAlternative(state, platform, random);
     maybeAddPowerUp(state, alternative, randoms.powerUp); // a normal platform of the chain: it may carry one too
     step.push(alternative);
   }
 
   // Decoys between chain platforms, never needed to climb on: breaking, from zone 5 on also spiked.
+  // Operations has more of them, but only more brown ones: the spikes stay as frequent per chain step.
   const decoy = randoms.decoy;
+  const decoyChance = zone.decoyChance ?? DECOY_CHANCE;
   // None in the way of a branch curve.
-  if (belowY - y > 60 && !afterBranch && special !== 'branch' && decoy() < DECOY_CHANCE) {
+  if (belowY - y > 60 && !afterBranch && special !== 'branch' && decoy() < decoyChance) {
     const decoyY = y + (belowY - y) / 2;
-    const spiked = zone.params.spikeShare > 0 && withSpikes(state, below.platforms) && decoy() < params.spikeShare;
+    const spiked = zone.params.spikeShare > 0 && withSpikes(state, below.platforms) && decoy() < (params.spikeShare * DECOY_CHANCE) / decoyChance;
     const decoyX = spiked ? spikeX(below.platforms, step, decoy) : null;
     state.platforms.push(newPlatform(state, decoyX ?? decoy() * (WORLD_WIDTH - PLATFORM_WIDTH), decoyY, decoyX !== null ? 'spiked' : 'breaking'));
   }
@@ -3121,6 +3402,9 @@ function maybeAddPowerUp(state: GameState, platform: Platform, random: Random) {
       if (kind === 'commit' || kind === 'tag') {
         placeCommit(state, powerUp);
       }
+      if (kind === 'cable' || kind === 'uplink') {
+        placeCable(state, powerUp);
+      }
       state.powerUps.push(powerUp);
       state.lastPowerUpY[kind] = platform.y;
       return; // at most one per platform
@@ -3183,6 +3467,23 @@ function placeCommit(state: GameState, powerUp: PowerUp) {
   state.commits.items.splice(at < 0 ? state.commits.items.length : at, 0, item);
 }
 
+/**
+ * A patch cable or fibre uplink placed: a copper cable gets its port and colour, an uplink is orange
+ * like fibre. It goes onto the patch panel of the report, open until it is patched or missed.
+ */
+function placeCable(state: GameState, powerUp: PowerUp) {
+  const uplink = powerUp.kind === 'uplink';
+  if (!uplink) {
+    const { port, color } = cablePort(state.seed, state.powerUpsPlaced.cable);
+    powerUp.port = port;
+    powerUp.skin = color;
+  }
+  const item = { id: powerUp.id, y: powerUp.y, uplink, color: uplink ? 'orange' : powerUp.skin!, status: 'open' as const };
+  // In the order they lie, bottom up: an uplink and a cable of the same step can come in either order.
+  const at = state.cables.items.findIndex((i) => i.y < item.y);
+  state.cables.items.splice(at < 0 ? state.cables.items.length : at, 0, item);
+}
+
 export function newMonster(state: GameState, kind: MonsterKind, x: number, y: number, skin = impSkin(0, kind)): Monster {
   return { id: state.nextId++, kind, skin, x, y, baseX: x, baseY: y, phase: 0, hp: MONSTER_TYPES[kind].hp, flash: 0, vx: 0, reload: SHOOT_INTERVAL };
 }
@@ -3222,6 +3523,7 @@ function removeBelowScreen(state: GameState) {
   }
   leaveTickets(state, gonePowerUps);
   leaveCommits(state, gonePowerUps);
+  leaveCables(state, gonePowerUps);
   state.enemyBullets = state.enemyBullets.filter(onScreen);
 }
 
@@ -3267,6 +3569,44 @@ function leaveCommits(state: GameState, powerUps: PowerUp[]) {
       state.events.push({ type: 'hotfix', points: -TAG_PENALTY });
     }
   }
+}
+
+/**
+ * Patch cables and fibre uplinks left behind uncollected (off the screen at the bottom, or when
+ * Operations is done) leave their port open; an uplink stays down, which costs UPLINK_PENALTY points.
+ */
+function leaveCables(state: GameState, powerUps: PowerUp[]) {
+  if (state.cables.final) {
+    return;
+  }
+  for (const powerUp of powerUps) {
+    const item = state.cables.items.find((i) => i.id === powerUp.id);
+    if (!item || item.status !== 'open') {
+      continue;
+    }
+    item.status = 'missed';
+    if (item.uplink) {
+      state.bonus -= UPLINK_PENALTY;
+      state.events.push({ type: 'uplinkDown', points: -UPLINK_PENALTY });
+    }
+  }
+}
+
+/**
+ * Operations is done (at the zone change after it): patch cables and uplinks still left uncollected
+ * are missed, and the report is final. Returns it, or null if none was passed or it was final already.
+ */
+function finishOperations(state: GameState): CableReport | null {
+  if (state.cables.final) {
+    return null;
+  }
+  leaveCables(state, state.powerUps);
+  state.cables.final = true;
+  const report = cableReport(state.cables);
+  if (report !== null) {
+    state.events.push({ type: 'cableReport', report });
+  }
+  return report;
 }
 
 /**
@@ -3371,6 +3711,15 @@ function bringBack(state: GameState) {
       if (item.status === 'missed' && returning.some((p) => p.id === item.id)) {
         item.status = 'open';
         state.bonus += item.tag ? TAG_PENALTY : 0;
+      }
+    }
+  }
+  // Patch cables too; a downed uplink's penalty is refunded.
+  if (!state.cables.final) {
+    for (const item of state.cables.items) {
+      if (item.status === 'missed' && returning.some((p) => p.id === item.id)) {
+        item.status = 'open';
+        state.bonus += item.uplink ? UPLINK_PENALTY : 0;
       }
     }
   }

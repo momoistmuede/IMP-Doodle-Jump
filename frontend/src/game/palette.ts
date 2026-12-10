@@ -45,6 +45,10 @@ export const PALETTE = {
   servicePanel: '#454951',
   /** Paper of the Gantt chart in Projektmanagement's background picture (public/backgrounds/projektmanagement.png). */
   ganttPaper: '#f4f6f8',
+  /** The dark of the server rack in Operations' background picture (public/backgrounds/operations.png). */
+  rack: '#111317',
+  /** Its patch panels, a little lighter (also the panel of its report). */
+  rackPanel: '#24282e',
   /** Claude's orange: Claude Code's mascot and everything around it in Development (agent.svg). */
   claude: '#d97757',
   apricot: '#ffd6a5',
@@ -66,6 +70,21 @@ export const GIT_COLORS: Readonly<Record<string, string>> = {
   violet: PALETTE.violet,
   green: PALETTE.green,
   yellow: PALETTE.yellow,
+};
+
+/**
+ * The patch cables of Operations (collectibles, cable trampolines, the report's patch panel): the
+ * colours of the copper cables in its background picture, and orange for the fibre uplinks, as fibre
+ * patch cables are.
+ */
+export const PATCH_COLORS: Readonly<Record<string, string>> = {
+  blue: PALETTE.blue,
+  red: PALETTE.red,
+  green: PALETTE.green,
+  yellow: PALETTE.yellow,
+  violet: PALETTE.violet,
+  white: PALETTE.white,
+  orange: PALETTE.orange,
 };
 
 /** Mixes two hex colours: t = 0 gives a, t = 1 gives b. */

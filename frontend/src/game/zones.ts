@@ -20,7 +20,7 @@ export interface ZoneParams {
   movingShare: number;
   movingSpeed: number;
   springChance: number;
-  /** Share of special chain platforms (cloud, vanishing, conveyor, crumbling, vertical, calendar, short, branch, merge). */
+  /** Share of special chain platforms (cloud, vanishing, conveyor, crumbling, vertical, calendar, short, branch, merge, trampoline, raid). */
   specialShare: number;
   monsterChance: number;
   /** Share of spiked platforms among the decoys between chain platforms. */
@@ -31,10 +31,12 @@ export interface ZoneParams {
  * Special chain platforms; from zone 2 on each zone adds new ones and keeps the earlier ones. The
  * "Bitte warten" cloud belongs to the hotline only, the conveyor belt to Professional Service only,
  * the calendar (a meeting) to Projektmanagement only, the branch curve and the merge platform to
- * Development only. A zone's list may name one twice: it comes twice as often (the calendar, so every
- * round through Projektmanagement has a few meetings; branch and merge, so Development has its git graph).
+ * Development only, the cable trampoline and the RAID platform to Operations only. A zone's list may name
+ * one twice: it comes twice as often (the calendar, so every round through Projektmanagement has a few
+ * meetings; branch and merge, so Development has its git graph; trampoline and RAID, so Operations has
+ * its server room).
  */
-export type SpecialPlatform = 'cloud' | 'vanishing' | 'conveyor' | 'crumbling' | 'vertical' | 'calendar' | 'short' | 'branch' | 'merge';
+export type SpecialPlatform = 'cloud' | 'vanishing' | 'conveyor' | 'crumbling' | 'vertical' | 'calendar' | 'short' | 'branch' | 'merge' | 'trampoline' | 'raid';
 
 /** Monster behaviour (see concept 4.3); the look depends on the zone. */
 export type MonsterKind = 'wobbler' | 'flyer' | 'chaser' | 'shooter';
@@ -60,13 +62,19 @@ export interface Zone {
   picture?: string;
   track: TrackName;
   /**
-   * Motif of the points power-up in this zone, and its placeholder colour. The first four zones have
-   * none: there the "Rückruf" phone, the tickets, the milestones and the commits take its place (engine.ts,
-   * POWER_UPS).
+   * Motif of the points power-up in this zone, and its placeholder colour. The first five zones have
+   * none: there the "Rückruf" phone, the tickets, the milestones, the commits and the patch cables take
+   * its place (engine.ts, POWER_UPS).
    */
   pointsSkin?: string;
   pointsColor?: string;
   specials: readonly SpecialPlatform[];
+  /**
+   * Chance of a decoy between two chain platforms that have room for one (engine.ts, DECOY_CHANCE by
+   * default). Operations has more: brown platforms to repair with its toolbox. Spikes stay as frequent
+   * per chain step as with the default, so only the brown ones become more.
+   */
+  decoyChance?: number;
   /** Monster behaviours that appear in this zone, and the imp look per behaviour. */
   monsters: readonly MonsterKind[];
   imps: Readonly<Record<MonsterKind, ImpLook>>;
@@ -87,6 +95,8 @@ const p = (
 const ALL_SPECIALS: readonly SpecialPlatform[] = ['vanishing', 'crumbling', 'vertical', 'short'];
 /** Development: the common ones, and its branch curves and merge platforms twice each (concept 4.9, 4.10). */
 const DEVELOPMENT_SPECIALS: readonly SpecialPlatform[] = [...ALL_SPECIALS, 'branch', 'branch', 'merge', 'merge'];
+/** Operations: the common ones, and its cable trampolines and RAID platforms twice each (concept 4.11, 4.12). */
+const OPERATIONS_SPECIALS: readonly SpecialPlatform[] = [...ALL_SPECIALS, 'trampoline', 'trampoline', 'raid', 'raid'];
 const ALL_MONSTERS: readonly MonsterKind[] = ['wobbler', 'flyer', 'chaser', 'shooter'];
 
 const RED = [PALETTE.red, PALETTE.redDark] as const;
@@ -106,7 +116,7 @@ export const ZONES: readonly Zone[] = [
   { name: 'PROFESSIONAL SERVICE', background: PALETTE.servicePanel, picture: 'professional-service.png', track: 'service', specials: ['vanishing', 'conveyor'], monsters: ['wobbler', 'flyer'], imps: imps(RED), params: p(55, 110, 0.15, 110, 0.05, 0.2, 0.06) },
   { name: 'PROJEKTMANAGEMENT', background: PALETTE.ganttPaper, picture: 'projektmanagement.png', track: 'projekt', specials: ['vanishing', 'crumbling', 'vertical', 'calendar', 'calendar'], monsters: ['flyer', 'chaser'], imps: imps(RED), params: p(70, 125, 0.2, 130, 0.05, 0.2, 0.08) },
   { name: 'DEVELOPMENT', background: PALETTE.night, picture: 'development.png', track: 'development', specials: DEVELOPMENT_SPECIALS, monsters: ['chaser', 'shooter'], imps: imps(RED), params: p(80, 135, 0.3, 150, 0.04, 0.25, 0.11) },
-  { name: 'OPERATIONS', background: PALETTE.slate, track: 'operations', pointsSkin: 'uptime', pointsColor: PALETTE.yellow, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.blue, PALETTE.blueDark], { wobbler: 'pager' }), params: p(90, 145, 0.35, 170, 0.04, 0.25, 0.13, 0.3) },
+  { name: 'OPERATIONS', background: PALETTE.rack, picture: 'operations.png', track: 'operations', specials: OPERATIONS_SPECIALS, decoyChance: 0.6, monsters: ALL_MONSTERS, imps: imps([PALETTE.blue, PALETTE.blueDark], { wobbler: 'pager' }), params: p(90, 145, 0.35, 170, 0.04, 0.25, 0.13, 0.3) },
   { name: 'VERTRIEB', background: PALETTE.ochre, track: 'vertrieb', pointsSkin: 'contract', pointsColor: PALETTE.navyDark, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.green, PALETTE.greenDark], { chaser: 'quartalsziel' }), params: p(95, 155, 0.4, 180, 0.03, 0.3, 0.15, 0.4) },
   { name: 'PRODUKTMANAGEMENT', background: PALETTE.violet, track: 'produkt', pointsSkin: 'idea', pointsColor: PALETTE.cream, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.pink, PALETTE.pinkDark], { flyer: 'feature' }), params: p(100, 160, 0.45, 190, 0.03, 0.3, 0.17, 0.5) },
   { name: 'CHEFSESSEL', background: PALETTE.wood, track: 'chefsessel', pointsSkin: 'bonus-check', pointsColor: PALETTE.gold, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps(RED, { chaser: 'quartalsziel' }, PALETTE.gold), params: p(105, 165, 0.5, 200, 0.03, 0.3, 0.19, 0.55) },
@@ -158,20 +168,26 @@ export function zoneIndexAtPx(heightPx: number): number {
 
 /**
  * Whether the game gets harder with the height. Off for now: every zone keeps the difficulty of the
- * start of the hotline (gaps, moving platforms and their speed, springs, imps, spikes); only its own
- * special platforms, how often they come, and its imp types stay the zone's. On: the values of ZONES.
+ * start of the hotline (gaps, moving platforms and their speed, springs, imps); only its own special
+ * platforms, how often they come, its imp types and, from Operations on, its spikes stay the zone's.
+ * On: the values of ZONES.
  */
 export const DIFFICULTY_RISES = false;
+
+/** Index of Operations, the first zone with spikes. */
+const OPERATIONS = 4;
 
 /**
  * Parameters at a height in px. Within a zone they rise towards the next zone; the endless last
  * zone rises linearly to the cap up to 8000 m and stays there. Without DIFFICULTY_RISES they stay at
- * the start of the hotline, but for the share of special platforms.
+ * the start of the hotline, but for the share of special platforms and the spikes: from Operations on
+ * there are spikes, but never more than at the start of Operations, so they do not get harder either.
  */
 export function zoneParams(heightPx: number): ZoneParams {
   const index = zoneIndexAtPx(heightPx);
   if (!DIFFICULTY_RISES) {
-    return { ...ZONES[0].params, specialShare: ZONES[index].params.specialShare };
+    const spikeShare = Math.min(ZONES[index].params.spikeShare, ZONES[OPERATIONS].params.spikeShare);
+    return { ...ZONES[0].params, specialShare: ZONES[index].params.specialShare, spikeShare };
   }
   const last = index === ZONES.length - 1;
   const within = Math.min(1, Math.max(0, heightPx - index * ZONE_HEIGHT_PX) / ZONE_HEIGHT_PX);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, HUD_COVER } from './engine';
-import { createHud, OVERLAY_BOTTOM, scoreShake, updateHud } from './hud';
+import { createHud, OUTAGE_SECONDS, outageDarkness, OVERLAY_BOTTOM, scoreShake, updateHud } from './hud';
 
 describe('hud', () => {
   it('the engine knows how far down the score overlay reaches (remote maintenance waits below it)', () => {
@@ -20,12 +20,31 @@ describe('hud', () => {
     expect(updateHud(hud, state, 0.01)).toBe(true); // NEW #1
   });
 
-  it('an escalated priority ticket drops its points out of the score tab, which shakes for a moment', () => {
+  it('a UPS bridging a hit cuts the power: dark at once, flickering back, dark again, then the lights come back; fewer than three flashes', () => {
+    const state = createGame(1);
+    const hud = createHud([], 'SEED', 'Mo');
+    state.events.push({ type: 'upsSave', x: 100, y: 100, cause: 'monster' });
+    updateHud(hud, state, 0.01);
+    expect(hud.outage).toBe(OUTAGE_SECONDS);
+    expect(hud.popups.map((p) => p.text)).toEqual(['STROMAUSFALL ÜBERBRÜCKT']);
+    const samples = Array.from({ length: 100 }, (_, i) => outageDarkness((i / 100) * OUTAGE_SECONDS));
+    expect(samples[0]).toBeGreaterThan(0.7);
+    const flashes = samples.filter((dark, i) => i > 0 && dark > 0.5 && samples[i - 1] <= 0.5).length + 1;
+    expect(flashes).toBe(2);
+    expect(outageDarkness(OUTAGE_SECONDS)).toBe(0);
+    state.events = [];
+    for (let i = 0; i < 100; i++) {
+      updateHud(hud, state, 0.01);
+    }
+    expect(hud.outage).toBe(0);
+  });
+
+  it('an escalated priority ticket drops "ESKALIERT -100" out of the score tab, which shakes for a moment', () => {
     const state = createGame(1);
     const hud = createHud([], 'SEED', 'Mo');
     state.events.push({ type: 'escalation', points: -100 }, { type: 'escalation', points: -100 });
     updateHud(hud, state, 0.01);
-    expect(hud.penalties.map((p) => p.points)).toEqual([-200]); // at once: shown as one
+    expect(hud.penalties.map((p) => [p.label, p.points])).toEqual([['ESKALIERT', -200]]); // at once: shown as one
     expect(hud.alarm).toBeGreaterThan(0);
     state.events = [];
     for (let i = 0; i < 200; i++) {
@@ -35,15 +54,22 @@ describe('hud', () => {
     expect(scoreShake(hud)).toBe(0);
   });
 
-  it('a missed release tag drops "HOTFIX -100" out of the score tab, apart from escalations', () => {
+  it('a missed release tag drops "HOTFIX -100", a missed uplink "UPLINK DOWN -100", each apart from the others', () => {
     const state = createGame(1);
     const hud = createHud([], 'SEED', 'Mo');
-    state.events.push({ type: 'hotfix', points: -100 }, { type: 'escalation', points: -100 }, { type: 'hotfix', points: -100 });
+    state.events.push(
+      { type: 'hotfix', points: -100 },
+      { type: 'escalation', points: -100 },
+      { type: 'hotfix', points: -100 },
+      { type: 'uplinkDown', points: -100 },
+      { type: 'uplinkDown', points: -100 },
+    );
     updateHud(hud, state, 0.01);
     expect(hud.penalties.map((p) => [p.label, p.points])).toEqual([
       ['HOTFIX', -100],
-      [undefined, -100],
+      ['ESKALIERT', -100],
       ['HOTFIX', -100],
+      ['UPLINK DOWN', -200],
     ]);
     expect(hud.alarm).toBeGreaterThan(0);
   });
