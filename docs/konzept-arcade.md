@@ -835,7 +835,7 @@ Die zweite Plattform nur für Development: zwei Hälften in zwei Branch-Farben, 
 zusammenfinden, ein Merge.
 
 - **Typ:** `PlatformKind` bekommt `'merge'`. Eine Merge-Plattform sind zwei Plattformen, die linke und die
-  rechte Hälfte, je `MERGE_HALF = 40 px` breit, mit dem Feld `merge = { centre, side, partner, color,
+  rechte Hälfte, je `MERGE_HALF = 60 px` breit, mit dem Feld `merge = { centre, side, partner, color,
   paid }`: die gemeinsame Mitte, die Seite (−1 links, +1 rechts), die andere Hälfte, die Branch-Farbe der
   linken und ob der Bonus schon gezahlt ist. Für die Kollision ist jede Hälfte eine eigene Plattform.
 - **Takt:** Zusammen bleiben sie `MERGE_HOLD = 1 s` stehen. Dann laufen sie in `MERGE_MOVE = 1,2 s` sanft
@@ -843,18 +843,19 @@ zusammenfinden, ein Merge.
   laufen in 1,2 s wieder zusammen; ein Takt dauert 4 s, der Versatz kommt aus dem Seed. Jede Hälfte fährt
   dabei 55 px, am schnellsten mit etwa 70 px/s.
 - **Trägt immer:** Beide Hälften tragen in jeder Lage und nehmen den Stehenden mit (`dx`). Zusammen sind sie
-  80 px breit, breiter als eine normale Plattform (68 px); auseinander sind es zwei schmale Ziele, schmaler
-  als die kurzen Plattformen (40 statt 48 px). Wer den richtigen Moment abpasst, landet leichter.
+  120 px breit, fast doppelt so breit wie eine normale Plattform (68 px); auseinander sind es zwei Ziele,
+  jedes fast so breit wie eine normale Plattform. Wer den richtigen Moment abpasst, landet leichter. (Erst
+  waren es 40 px je Hälfte; das war im Spiel zu kurz.)
 - **Merge-Bonus:** Steht der Spieler auf einer Hälfte, wenn beide zusammenstoßen, gibt es
   `MERGE_BONUS = +25` mit Popup `MERGED +25`, einmal pro Merge-Plattform. Warten kostet Zeit, bringt aber
   Punkte; ob es sich lohnt, entscheidet der Spieler.
 - **Erzeugung:** eine Sonderplattform der Kette (Liste und Anteil in 4.9). Beide Hälften liegen auf
   derselben Höhe und bilden zusammen eine Stufe, wie eine einmalige Plattform mit ihrem zweiten Weg; weil
   beide immer tragen, braucht sie keinen. Die Mitte liegt so, dass auch auseinander beide ganz im Bild sind
-  (zusammen 190 px, Mitte also zwischen 95 und 305 px). Keine Feder, kein Power-up.
+  (zusammen 230 px, Mitte also zwischen 115 und 285 px). Keine Feder, kein Power-up.
 - **Darstellung:** links eine Branch-Farbe (rot, lila oder grün aus dem Seed), rechts Blau wie `main`.
   Jede Hälfte hat an ihrem inneren Ende einen halben Commit-Kreis; zusammen ergeben sie einen ganzen, den
-  Merge-Commit (`platform-merge-left-red.svg`, `-violet`, `-green`, `platform-merge-right.svg`, je 40 × 14).
+  Merge-Commit (`platform-merge-left-red.svg`, `-violet`, `-green`, `platform-merge-right.svg`, je 60 × 14).
   Stoßen sie zusammen, blitzt der Kreis weiß auf, und klein steigt `MERGED` auf. Auseinander zeigt eine
   dünne gestrichelte Linie zwischen den Hälften, wo sie wieder zusammenkommen.
 - **Ereignisse und Sound:** `{ type: 'merged', x, y, points }` nur beim Bonus: „Klick-Klack“ zweier
@@ -1376,10 +1377,13 @@ Versionsschild wie die Tags im Hintergrund.
 - **Spawn:** fest `TAG_COUNT = 5`, eins in jedem Fünftel von 3050 m bis 3850 m, wo genau aus dem Seed
   (feste Plätze, 5.1), mindestens 30 m auseinander. Sind ein Commit und ein Tag zugleich fällig, bekommt das
   Tag die Plattform.
-- **Darstellung:** gelbes Schild mit abgerundeten Ecken und dunkler Schrift (`v4.3.1`), 60 × 18 (breit
-  genug für die Version in der Arcade-Schrift), wie die Tags im Bild, aber mit einem Glanz, der alle 1,5 s
-  darüberläuft, und wippend wie jedes Power-up (`tag.svg`, die Version zeichnet `render.ts` darauf). Die
-  Trefferbox ist so groß wie das Schild (`TAG_BOX`), für Spieler, Teamkollege und Agent.
+- **Darstellung:** gelbes Schild mit abgerundeten Ecken, heller Glanzkante und dunkler Schrift (`v4.3.1`),
+  64 × 20 (breit genug für die Version in der Arcade-Schrift), wippend wie jedes Power-up (`tag.svg`, die
+  Version zeichnet `render.ts` darauf). Die Tags im Hintergrundbild sehen fast genauso aus, deshalb ist es
+  auffälliger als jedes andere Sammelstück: Dahinter drehen sich langsam zehn goldene Lichtstrahlen (46 px
+  lang) in einem gelben Schein, der pulsiert; um das Schild funkeln drei weiße Sterne, und alle 1,2 s läuft
+  ein Glanz darüber. Die Trefferbox ist so groß wie das Schild (`TAG_BOX`), für Spieler, Teamkollege und
+  Agent.
 - **Sound:** Einsammeln: Sektkorken-„Plopp“ und ein kurzer heller Akkord. Hotfix: zwei tiefe, kratzige Töne
   wie ein gescheiterter Build.
 - **Tests:** +150 beim Einsammeln; nummeriert 1 bis 5 von unten nach oben; unten aus dem Bild −100 und genau
@@ -1390,9 +1394,19 @@ Versionsschild wie die Tags im Hintergrund.
 
 Das Power-up mit Dauer von Development: Wer **Claude Code** einsammelt, lässt eine Weile den Agenten spielen.
 
-- **Wirkung:** `AGENT_DURATION = 12 s` lang steuert das Spiel die Figur (`state.agent`, Restsekunden).
+- **Erst fragen:** Beim Einsammeln fragt Claude Code wie im Terminal um Erlaubnis: unten im Bild steht ein
+  Feld mit dem Maskottchen, `Darf Claude springen?`, darunter die Antwort `> Ja, nicht mehr fragen` (das
+  `>` blinkt) und klein `(springen zum Bestätigen)`. Bis dahin spielt der Spieler ganz normal weiter, mit
+  allen Gefahren (`Agent.asking`); die Zeit läuft noch nicht. Ein **neuer Druck auf Springen** bestätigt:
+  Das Feld verschwindet, und erst jetzt beginnen Agent-Modus und Zeit. Eine Sprungtaste, die beim
+  Einsammeln schon gehalten war, zählt erst, wenn sie losgelassen und wieder gedrückt wird
+  (`Agent.jumpHeld`); sonst stimmte man aus Versehen zu.
+- **„Nicht mehr fragen“:** Wie die Antwort sagt, fragt ein zweites Claude Code in derselben Runde nicht noch
+  einmal (`state.agentAllowed`), es spielt sofort.
+- **Wirkung:** `AGENT_DURATION = 15 s` lang steuert das Spiel die Figur (`state.agent`, Restsekunden).
   Laufen, Springen und Schießen übernimmt der Agent, der Spieler sieht zu. Was der Agent einsammelt und
-  abschießt, zählt wie immer. Ein zweites Claude Code füllt die Zeit wieder auf 12 s.
+  abschießt, zählt wie immer. Ein zweites Claude Code füllt die Zeit wieder auf 15 s. (Erst waren es 12 s
+  ohne Frage.)
 - **Abbrechen:** Ein neuer Druck auf eine Taste der Steuerung (Laufen, Springen, Schießen) oder auf **Esc**
   beendet den Agent-Modus sofort und gibt die Steuerung zurück; die Restzeit verfällt. Eine Taste, die beim
   Einsammeln schon gehalten war, zählt nicht, sonst bräche er sofort wieder ab.
@@ -1417,7 +1431,8 @@ Das Power-up mit Dauer von Development: Wer **Claude Code** einsammelt, lässt e
   - **Nach unten** springt er nicht auf eine Plattform direkt unter seiner eigenen, sondern läuft zur
     näheren Kante und lässt sich fallen.
 
-  Gemessen über 40 Seeds: In 12 s steigt er mindestens 206 m, im Mittel etwa 240 m.
+  Gemessen über 40 Seeds: In 12 s steigt er mindestens 206 m, im Mittel etwa 240 m (in 15 s entsprechend
+  mehr).
 - **Unverwundbar:** Wie beim Raketenrucksack wirken Imps, Exceptions und Stacheln nicht. Danach ist die
   Figur 1 s unverwundbar (`LANDING_INVULNERABILITY`), damit die Übergabe fair ist.
 - **Sturz:** Fällt die Figur trotzdem unten aus dem Bild, kostet das nichts: Sie springt wie der
@@ -1428,29 +1443,32 @@ Das Power-up mit Dauer von Development: Wer **Claude Code** einsammelt, lässt e
   Agent-Modus weiter, in der Pause steht seine Zeit still. Im Cheat-Modus (Fliegen) steuert der Spieler
   selbst; die Zeit läuft trotzdem ab.
 - **Darstellung:**
-  - Power-up: ein kleines Terminalfenster mit `>_` und einem orangen Funken (`agent.svg`). Ein eigenes
-    Motiv, nicht das Logo von Anthropic.
-  - Beim Einsammeln steigt `CLAUDE CODE` als Popup auf, darüber steht 1 s lang ein kleines Terminalfeld:
-    `Darf Claude springen?`, nach 0,5 s kommt die Antwort `> Ja, nicht mehr fragen` dazu. Das Spiel läuft
-    dabei weiter.
+  - Power-up: das Maskottchen von Claude Code, die kleine Pixelfigur in Claudes Orange mit zwei
+    Augenschlitzen, Ärmchen und vier Beinchen (`agent.svg`). Für sie und alles um den Agenten kommt die
+    Farbe `PALETTE.claude` (`#d97757`) in die Palette.
+  - Beim Einsammeln steigt `CLAUDE CODE` als Popup auf, und unten erscheint die Frage (siehe oben).
   - Solange er läuft, steht über der Figur eine Statuszeile im Terminal-Stil, im Bild gehalten wie die
     Meeting-Blase (4.8): ein oranger Stern, der sich dreht (`✻`), ein Verb mit `…`, das alle 2 s wechselt
     (`Committing…`, `Refactoring…`, `Debugging…`, `Pondering…`, `Shipping…`), und klein
-    `(esc zum Abbrechen)`. Die Figur hat einen dünnen orangen Schein. Die Arcade-Schrift hat weder `✻`
+    `(esc zum Abbrechen)`. Die Figur hat einen dünnen Schein in Claudes Orange. Die Arcade-Schrift hat weder `✻`
     noch `…`: `render.ts` zeichnet den Stern selbst (sechs Strahlen) und schreibt `...`.
-  - Unter den Herzen läuft ein oranger Balken mit dem Terminal-Symbol ab; in den letzten
+  - Unter den Herzen läuft ein Balken in Claudes Orange mit dem Maskottchen ab; in den letzten
     `AGENT_WARNING = 3 s` blinken Balken und Statuszeile.
   - Am Ende steigt `FERTIG!` auf, nach einem Abbruch `ABGEBROCHEN`.
 - **Spawn:** nur in Development, **garantiert zweimal**, einmal in jeder Hälfte der Zone, ab einer Höhe aus
   dem Seed (feste Plätze, 5.1). Auch Raketenrucksack und Teamkollege sammeln es ein.
-- **Ereignisse und Sound:** `{ type: 'agent', x, y }`: schnelles Tippen und ein weiches „Pling“. Solange er
-  läuft, leises, unregelmäßiges Tippen unter der Musik (`agentLoop`, etwa 12,5 s; es endet mit ihm, beim
-  Zonenwechsel und beim Tod und beginnt nach der Pause neu). `{ type: 'agentEnd', interrupted }`: nach
+- **Ereignisse und Sound:** `{ type: 'agent', x, y }` beim Einsammeln: schnelles Tippen und ein weiches
+  „Pling“, die Frage. `{ type: 'agentStart' }` beim Ja (oder sofort, wenn er nicht mehr fragt): ein
+  Enter-Klick. Solange er läuft, leises, unregelmäßiges Tippen unter der Musik (`agentLoop`, etwa 15,7 s;
+  es endet mit ihm, beim Zonenwechsel und beim Tod und beginnt nach der Pause neu). `{ type: 'agentEnd', interrupted }`: nach
   Ablauf ein kurzer Dreiklang („Done“), nach Abbruch ein kurzer Klick. `{ type: 'agentReturn', x }`: der
   Sprung von unten zurück, mit dem „Boing“ der Feder. Den Abbruch meldet `GameScreen.tsx` als
   `Input.interrupt`: ein neuer Tastendruck der Steuerung oder Esc, keine Wiederholung einer gehaltenen
   Taste und nicht, solange das Lautstärke-Menü offen ist.
-- **Tests:** 12 s ab dem Einsammeln, ein zweites füllt auf; ohne Eingabe steigt die Höhe; der Agent holt ein
+- **Tests:** Erst fragt er: Der Spieler steuert selbst, Imps schaden, die Zeit steht; eine gehaltene
+  Sprungtaste bestätigt nicht, ein neuer Sprung schon (`agentStart`), und dieser Druck bricht nicht gleich
+  wieder ab; nach dem Ja fragt ein zweites nicht mehr. 15 s ab dem Ja, ein zweites füllt auf; ohne Eingabe
+  steigt die Höhe; der Agent holt ein
   Power-up im Bild, ein Release-Tag vor einem Commit, und schießt einen Imp über sich ab; Imps, Exceptions
   und Stacheln schaden nicht; ein Sturz kostet weder Herz noch Rückruf-Telefon; ein neuer Tastendruck oder
   Esc bricht ab (`interrupted: true`), eine beim Einsammeln gehaltene Taste nicht; nach Ablauf `agentEnd`

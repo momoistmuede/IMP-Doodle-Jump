@@ -2,6 +2,7 @@ import { CORD_TOP, drawHandsetOnCord, HANDSET_ON_HEAD, HANDSET_SIZE, ringAngle }
 import {
   AGENT_DURATION,
   AGENT_WARNING,
+  agentPlays,
   BUDDY_DURATION,
   BUDDY_WARNING,
   COMMIT_TOTAL,
@@ -655,7 +656,7 @@ function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
     { left: state.toolbox / TOOLBOX_DURATION, color: PALETTE.blue, icon: 'toolbox' as const, blink: state.toolbox < TOOLBOX_WARNING },
     { left: state.remote / REMOTE_DURATION, color: PALETTE.teal, icon: 'laptop' as const, blink: state.remote < REMOTE_WARNING },
     { left: (state.buddy?.time ?? 0) / BUDDY_DURATION, color: PALETTE.violet, icon: 'buddy' as const, blink: (state.buddy?.time ?? 0) < BUDDY_WARNING },
-    { left: (state.agent?.time ?? 0) / AGENT_DURATION, color: PALETTE.orange, icon: 'agent' as const, blink: (state.agent?.time ?? 0) < AGENT_WARNING },
+    { left: agentPlays(state) ? state.agent!.time / AGENT_DURATION : 0, color: PALETTE.claude, icon: 'agent' as const, blink: (state.agent?.time ?? 0) < AGENT_WARNING },
   ].filter((timer) => timer.left > 0);
   const { x } = heartPosition(0);
   const width = MAX_LIVES * HEART_SPACING - (HEART_SPACING - HEART_SIZE);

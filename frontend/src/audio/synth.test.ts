@@ -44,7 +44,7 @@ describe('synth', () => {
       const samples = renderTones(tones, RATE);
       // Effects are short; only the intro wind, the jetpack engine and Claude Code's typing last as long
       // as what they accompany.
-      const limit = { wind: 11, jetpackLoop: 4, agentLoop: 13 }[name] ?? 3;
+      const limit = { wind: 11, jetpackLoop: 4, agentLoop: 17 }[name] ?? 3;
       expect(samples.length / RATE, name).toBeLessThan(limit);
       expectValidSamples(samples);
     }

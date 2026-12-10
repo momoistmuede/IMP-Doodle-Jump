@@ -1,4 +1,4 @@
-import type { GameEvent, GameState, MonsterKind } from '../game/engine';
+import { agentPlays, type GameEvent, type GameState, type MonsterKind } from '../game/engine';
 import { projectDone, releaseShipped } from '../game/scoreboard';
 import { ZONES } from '../game/zones';
 import type { SoundName } from './effects';
@@ -57,9 +57,12 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
         sound.play(event.type);
         break;
       case 'agent':
-        sound.play('agent');
+        sound.play('agent'); // it asks
+        break;
+      case 'agentStart':
+        sound.play('agentStart');
         stopTyping();
-        stopTyping = sound.play('agentLoop', { delay: 0.6 });
+        stopTyping = sound.play('agentLoop', { delay: 0.25 });
         break;
       case 'agentEnd':
         stopTyping();
@@ -129,7 +132,7 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
           stopJetpack = sound.play('jetpackLoop'); // the flight goes on after the pause
         }
         stopTyping();
-        if (state.agent) {
+        if (agentPlays(state)) {
           stopTyping = sound.play('agentLoop'); // Claude Code goes on after the pause
         }
         break;

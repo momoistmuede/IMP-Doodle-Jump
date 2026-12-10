@@ -97,22 +97,25 @@ springt sofort ab). Ein Treffer durch einen Imp beendet das Meeting.
 **Development:** Der Hintergrund ist ein Git-Graph auf dunklem Grund, mit farbigen Branches, Commit-Kreisen,
 Release-Tags und Commit-Messages. Über Plattformen schweben **30 Commits**, an festen Plätzen je Seed
 zwischen 50 m und 850 m der Zone: 25 Commits (Ringe in Blau, Rot, Lila oder Grün) und 5 **Release-Tags**
-(gelbe Schilder `v4.3.0` … `v4.3.4`). Ein Commit bringt +50 und zeigt seinen Hash, ein Release-Tag +150;
+(gelbe Schilder `v4.3.0` … `v4.3.4` mit drehenden Lichtstrahlen, damit man sie nicht mit den Tags im
+Hintergrund verwechselt). Ein Commit bringt +50 und zeigt seinen Hash, ein Release-Tag +150;
 oben rechts zählt der Ring mit (`5/30`). Ein verpasster Commit (unten aus dem Bild) ist nicht gepusht und
 kostet nichts, ein verpasstes Release-Tag braucht einen **Hotfix**: −100, der Score wird rot, wackelt und
 lässt `HOTFIX -100` fallen. Bei 4000 m zeigt die Pause `23 / 30 COMMITS GEMERGT` und den **Git-Graph** der
 Zone: gemergte Commits in ihrer Farbe auf Branches, die zurück in `main` laufen, nicht gepushte grau auf
 Branches, die abbrechen; mit allen fünf Release-Tags danach `RELEASE AUSGELIEFERT!` als Stempel, mit Fanfare.
-Nur hier liegt fest zweimal **Claude Code** (ein Terminal mit `>_`), einmal in jeder Hälfte der Zone: 12 s
-lang spielt der Agent. Er springt von Plattform zu Plattform nach oben, holt die Fundstücke im Bild
+Nur hier liegt fest zweimal **Claude Code** (das Maskottchen von Claude Code), einmal in jeder Hälfte der
+Zone. Erst fragt es unten im Bild „Darf Claude springen?“; man spielt normal weiter, bis man mit einem
+neuen Druck auf **Springen** bestätigt („Ja, nicht mehr fragen“: das zweite Claude Code der Runde fragt
+nicht mehr). Dann spielt 15 s lang der Agent. Er springt von Plattform zu Plattform nach oben, holt die Fundstücke im Bild
 (Release-Tags zuerst) und schießt Imps über sich ab; alles zählt für einen selbst. Solange er spielt, tut
 nichts weh, und fällt die Figur unten aus dem Bild, springt sie ohne Herzverlust von unten zurück. Über
 dem Kopf steht seine Statuszeile (`Committing...`, `Refactoring...`, …), die Restzeit läuft als oranger
-Balken unter den Herzen ab. Ein neuer Druck auf eine Taste der Steuerung oder **Esc** gibt die Steuerung
+Balken mit dem Maskottchen unter den Herzen ab. Ein neuer Druck auf eine Taste der Steuerung oder **Esc** gibt die Steuerung
 sofort zurück. Danach ist die Figur 1 s unverwundbar. Ebenfalls nur hier liegen zwei eigene Plattformen in
 der Kette: Die **Branch-Kurve** fährt auf ihrer Linie von einem Commit-Knoten zum anderen und zurück (der
 Zielknoten leuchtet kurz vorher auf) und nimmt mit, wer auf ihr steht. Die **Merge-Plattform** sind zwei
-Hälften, die auseinander- und wieder zusammenlaufen; wer beim Zusammenstoßen darauf steht, bekommt
+Hälften, fast so lang wie eine normale Plattform, die auseinander- und wieder zusammenlaufen; wer beim Zusammenstoßen darauf steht, bekommt
 `MERGED +25`.
 
 **Operations:** Hier liegt zweimal der **Werkzeugkoffer** (blau), einmal in jeder Hälfte der Zone: 20 s lang

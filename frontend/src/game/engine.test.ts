@@ -105,6 +105,7 @@ import {
   TAG_BONUS,
   TAG_COUNT,
   TAG_PENALTY,
+  type Agent,
 } from './engine';
 import { TERMINAL_CLOSE, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, zoneCommand } from './zoneChange';
 import { DIFFICULTY_RISES } from './zones';
@@ -2351,7 +2352,7 @@ describe('engine', () => {
         const [left, right] = addMerge(state, 200, state.platforms[0].y - 100);
         const gap = () => right.x - (left.x + left.width);
         runUntil(state, createInput(), MERGE_HOLD - 0.1);
-        expect([left.x, right.x]).toEqual([160, 200]);
+        expect([left.x, right.x]).toEqual([200 - MERGE_HALF, 200]);
         runUntil(state, createInput(), MERGE_HOLD + MERGE_MOVE + 0.1);
         expect(gap()).toBeCloseTo(MERGE_SPREAD);
         expect(left.x + left.width / 2 + (right.x + right.width / 2)).toBeCloseTo(400); // around the middle
@@ -2490,7 +2491,50 @@ describe('engine', () => {
     });
 
     describe('Claude Code', () => {
-      it('plays for 12 s: it climbs unhurt, then gives the controls back', () => {
+      /** Claude Code said yes to, playing from now on. */
+      const playing = (): Agent => ({ asking: false, jumpHeld: false, time: AGENT_DURATION, elapsed: 0, stood: 0, aim: null, ignored: [] });
+      const jump = (): Input => ({ ...createInput(), jump: true });
+
+      it('asks first: the player plays on, unprotected, until a new jump says yes; a jump key held since before does not', () => {
+        const state = inDevelopment();
+        const p = state.player;
+        state.powerUps.push({ id: 900, kind: 'agent', x: p.x, y: p.y });
+        const held = jump();
+        update(state, held, DT); // collected while the jump key is held
+        expect(state.agent?.asking).toBe(true);
+        run(state, held, 0.5);
+        expect(state.agent?.asking).toBe(true);
+        expect(state.agent?.time).toBe(AGENT_DURATION); // its time does not run yet
+        // The keys steer, and imps hurt.
+        const left = { ...createInput(), left: true };
+        const x = p.x;
+        run(state, left, 0.3);
+        expect(p.x).toBeLessThan(x - 20);
+        state.monsters.push(newMonster(state, 'chaser', p.x, p.y));
+        run(state, createInput(), 0.1);
+        expect(state.lives).toBe(MAX_LIVES - 1);
+        expect(state.agent?.asking).toBe(true);
+        // A new jump: yes. That press does not take the controls back again.
+        state.monsters = [];
+        const events = collect(state, jump(), DT);
+        expect(events).toContainEqual({ type: 'agentStart' });
+        expect(state.agent?.asking).toBe(false);
+        expect(state.agentAllowed).toBe(true);
+        run(state, createInput(), 1);
+        expect(state.agent?.time).toBeCloseTo(AGENT_DURATION - 1, 1);
+      });
+
+      it('after "Ja, nicht mehr fragen" the next Claude Code plays at once', () => {
+        const state = inDevelopment();
+        state.agentAllowed = true;
+        const p = state.player;
+        state.powerUps.push({ id: 900, kind: 'agent', x: p.x, y: p.y });
+        update(state, createInput(), DT);
+        expect(state.agent?.asking).toBe(false);
+        expect(state.events.filter((e) => e.type === 'agent' || e.type === 'agentStart').map((e) => e.type)).toEqual(['agent', 'agentStart']);
+      });
+
+      it('plays for 15 s once the player says yes: it climbs unhurt, then gives the controls back', () => {
         for (const seed of [1, 2, 3, 4]) {
           const state = atDevelopmentStart(seed);
           const start = state.maxHeight;
@@ -2498,7 +2542,8 @@ describe('engine', () => {
           state.powerUps = state.powerUps.filter((p) => p.kind !== 'agent');
           state.powerUpsPlaced.agent = 2;
           state.powerUps.push({ id: 900, kind: 'agent', x: state.player.x, y: state.player.y });
-          const events = collect(state, createInput(), AGENT_DURATION + 0.2);
+          // Collected, a moment later a jump says yes.
+          const events = [...collect(state, createInput(), 0.1), ...collect(state, jump(), DT), ...collect(state, createInput(), AGENT_DURATION + 0.2)];
           expect(events.filter((e) => e.type === 'agent')).toHaveLength(1);
           expect(state.maxHeight - start, `seed ${seed}`).toBeGreaterThan(600);
           expect(state.lives).toBe(MAX_LIVES);
@@ -2510,7 +2555,7 @@ describe('engine', () => {
 
       it('a second Claude Code fills its time up again', () => {
         const state = inDevelopment();
-        state.agent = { time: 3, elapsed: 9, stood: 0, aim: null, ignored: [] };
+        state.agent = { ...playing(), time: 3, elapsed: 9 };
         const p = state.player;
         state.powerUps.push({ id: 900, kind: 'agent', x: p.x, y: p.y });
         update(state, createInput(), DT);
@@ -2524,7 +2569,7 @@ describe('engine', () => {
         const p = state.player;
         state.monsters.push({ ...newMonster(state, 'wobbler', p.x - 5, p.y - 200), phase: -Math.PI / 2 });
         state.time = Math.PI / 4; // the imp's side-to-side motion at its middle, as in 'shoots monsters with F'
-        state.agent = { time: AGENT_DURATION, elapsed: 0, stood: 0, aim: null, ignored: [] };
+        state.agent = playing();
         const events = collect(state, createInput(), 1);
         expect(events.some((e) => e.type === 'shoot')).toBe(true);
         expect(events).toContainEqual(expect.objectContaining({ type: 'kill', by: 'shot' }));
@@ -2541,14 +2586,14 @@ describe('engine', () => {
         const left = addPlatform(state, 60, y);
         const right = addPlatform(state, 290, y);
         state.powerUps.push({ id: 900, kind: 'commit', x: left.x + 22, y: y - 48, hash: 'a1b2c3d' }, { id: 901, kind: 'tag', x: right.x + 22, y: y - 48, tag: 1 });
-        state.agent = { time: AGENT_DURATION, elapsed: 0, stood: 0, aim: null, ignored: [] };
+        state.agent = playing();
         const events = collect(state, createInput(), 6);
         expect(events.filter((e) => e.type === 'commit' || e.type === 'tag').map((e) => e.type)).toEqual(['tag', 'commit']);
       });
 
       it('a new key press takes the controls back; a key held since before does not', () => {
         const state = inDevelopment();
-        state.agent = { time: AGENT_DURATION, elapsed: 0, stood: 0, aim: null, ignored: [] };
+        state.agent = playing();
         const input = createInput();
         input.left = true;
         expect(collect(state, input, 1).some((e) => e.type === 'agentEnd')).toBe(false);
@@ -2561,7 +2606,7 @@ describe('engine', () => {
 
       it('nothing hurts it, and a fall costs nothing: it jumps back up from below', () => {
         const state = inDevelopment();
-        state.agent = { time: AGENT_DURATION, elapsed: 0, stood: 0, aim: null, ignored: [] };
+        state.agent = playing();
         const p = state.player;
         state.monsters.push(newMonster(state, 'chaser', p.x, p.y));
         state.enemyBullets.push({ id: 901, x: p.x + 10, y: p.y + 10 });
@@ -2581,7 +2626,7 @@ describe('engine', () => {
 
       it('in cheat mode the keys fly, and a key press does not end it', () => {
         const state = inDevelopment();
-        state.agent = { time: AGENT_DURATION, elapsed: 0, stood: 0, aim: null, ignored: [] };
+        state.agent = playing();
         toggleCheat(state);
         const input = createInput();
         input.up = true;

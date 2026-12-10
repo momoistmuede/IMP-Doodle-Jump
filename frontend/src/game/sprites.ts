@@ -88,7 +88,7 @@ export const SPRITES = {
   'commit-green': { file: 'commit-green.svg', x: 0, y: 0, width: 24, height: 24 },
   /** Release tag of Development: a label wider than the power-up box, centred on it (TAG_BOX); render.ts writes the version on it. */
   tag: { file: 'tag.svg', ...TAG_BOX },
-  /** Claude Code of Development: a terminal with a prompt; as a power-up and in front of its bar in the HUD. */
+  /** Claude Code of Development: its mascot, a little pixel creature; as a power-up, in its prompt and in front of its bar in the HUD. */
   agent: { file: 'agent.svg', x: 0, y: 0, width: 24, height: 24 },
   /** The IMP logo on every imp's shirt, centred on the anchor point. */
   'imp-logo': { file: 'imp-logo-shirt.svg', x: -7, y: -3.5, width: 14, height: 7 },

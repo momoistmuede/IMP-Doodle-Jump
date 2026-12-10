@@ -209,14 +209,19 @@ export const EFFECTS = {
     { wave: 'square', freq: n('G5'), duration: 0.05, volume: 0.2, envelope: 'hold', at: 0.15 },
     { wave: 'square', freq: n('D6'), duration: 0.18, volume: 0.2, at: 0.2 },
   ],
-  /** Claude Code collected: a few keystrokes, then the "pling" of a prompt. */
+  /** Claude Code collected: a few keystrokes, then the "pling" of its question. */
   agent: [
     ...[0, 0.07, 0.12, 0.2, 0.26].map((at): Tone => ({ wave: 'noise', freq: 6000, duration: 0.014, volume: 0.3, at })),
     { wave: 'triangle', freq: n('E6'), duration: 0.08, volume: 0.45, envelope: 'hold', at: 0.36 },
     { wave: 'triangle', freq: n('B6'), duration: 0.3, volume: 0.45, at: 0.44 },
   ],
-  /** While Claude Code plays: quiet typing, a little uneven; stopped when it is done. */
-  agentLoop: Array.from({ length: 70 }, (_, i): Tone => ({ wave: 'noise', freq: 4500 + ((i * 1300) % 2400), duration: 0.014, volume: 0.08, at: i * 0.18 + ((i * 37) % 7) * 0.015 })),
+  /** The player said yes to Claude Code: Enter, and it starts. */
+  agentStart: [
+    { wave: 'noise', freq: 3500, duration: 0.025, volume: 0.4 },
+    { wave: 'square', freq: n('G5'), to: n('D6'), duration: 0.1, volume: 0.18, duty: 0.25, at: 0.04 },
+  ],
+  /** While Claude Code plays (AGENT_DURATION): quiet typing, a little uneven; stopped when it is done. */
+  agentLoop: Array.from({ length: 88 }, (_, i): Tone => ({ wave: 'noise', freq: 4500 + ((i * 1300) % 2400), duration: 0.014, volume: 0.08, at: i * 0.18 + ((i * 37) % 7) * 0.015 })),
   /** Claude Code is done: a friendly "done" chime. */
   agentDone: [
     ...arpeggio(['C6', 'E6', 'G6'], 0.06, 'triangle', 0.45, 'hold'),

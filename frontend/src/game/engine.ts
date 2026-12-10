@@ -286,7 +286,7 @@ export type BranchColor = (typeof BRANCH_COLORS)[number];
  * run together again. Both always carry. Whoever stands on one when they meet gets MERGE_BONUS, once per
  * merge platform.
  */
-export const MERGE_HALF = 40;
+export const MERGE_HALF = 60;
 export const MERGE_HOLD = 1;
 export const MERGE_MOVE = 1.2;
 export const MERGE_APART = 0.6;
@@ -307,17 +307,18 @@ export const TAG_PENALTY = 100;
  * A release tag is a label, wider and flatter than the box of the other power-ups, with its version on
  * it: where it lies relative to the power-up's x and y (the top left of that box). It is touched there.
  */
-export const TAG_BOX = { x: -18, y: 3, width: 60, height: 18 };
+export const TAG_BOX = { x: -20, y: 2, width: 64, height: 20 };
 /** Colours of the commits, as the branches of the background picture. */
 export const COMMIT_COLORS = ['blue', 'red', 'violet', 'green'] as const;
 /** Random numbers for the commits' short hashes (`commitHash`). */
 const HASH_STREAM = 4;
 /**
- * Claude Code, the power-up of Development: for AGENT_DURATION seconds the game plays for the player
- * (`pilot`), with the team mate's way of finding its way up. A new key press takes the controls back.
- * The last AGENT_WARNING seconds the HUD warns that it runs out.
+ * Claude Code, the power-up of Development: first it asks ("Darf Claude springen?"); once the player
+ * says yes with a new jump, for AGENT_DURATION seconds the game plays for the player (`pilot`), with the
+ * team mate's way of finding its way up. A new key press takes the controls back. The last
+ * AGENT_WARNING seconds the HUD warns that it runs out.
  */
-export const AGENT_DURATION = 12;
+export const AGENT_DURATION = 15;
 export const AGENT_WARNING = 3;
 /** Standing this long without a jump that brings it closer, Claude Code gives up on a power-up for good. */
 const AGENT_PATIENCE = 1;
@@ -460,9 +461,16 @@ export type BuddyGoalKind = 'imp' | 'powerUp' | 'player' | 'up';
 
 /** Claude Code (Development) while it plays: the game steers the player (`pilot`). */
 export interface Agent {
+  /**
+   * It asks for permission: the player plays on as always until a new press of the jump key says yes.
+   * Only then it plays, and its time runs.
+   */
+  asking: boolean;
+  /** While it asks: the jump key is held (since before it asked): only a new press says yes. */
+  jumpHeld: boolean;
   /** Seconds left. */
   time: number;
-  /** Seconds since it was collected: the permission prompt shows first (render.ts). */
+  /** Seconds it has played: its status line changes with them (render.ts). */
   elapsed: number;
   /** Seconds the player has stood on the platform; it jumps on after BUDDY_REACTION, as the team mate. */
   stood: number;
@@ -582,6 +590,7 @@ export type GameEvent =
   | { type: 'merged'; x: number; y: number; points: number }
   /** Collected Claude Code (Development): the game plays for the player. */
   | { type: 'agent'; x: number; y: number }
+  | { type: 'agentStart' }
   /** Claude Code is done (`interrupted`: a key took the controls back); the player stands at (x, y), its top centre. */
   | { type: 'agentEnd'; interrupted: boolean; x: number; y: number }
   /** Under Claude Code the player fell off the screen and jumps back up from below, at x (its middle). */
@@ -658,8 +667,10 @@ export interface GameState {
   tunnelCooldown: number;
   /** The team mate while it helps (Projektmanagement), or null. */
   buddy: Buddy | null;
-  /** Claude Code while it plays for the player (Development), or null. */
+  /** Claude Code while it asks or plays for the player (Development), or null. */
   agent: Agent | null;
+  /** The player said "Ja, nicht mehr fragen" to Claude Code in this round: the next one plays at once. */
+  agentAllowed: boolean;
   /** Seconds left of the meeting the player sits in on a calendar (0 = none): no jumping, no walking. */
   meeting: number;
   /** "Rückruf" phones held, up to MAX_CALLBACKS: each makes one fall cost nothing (`recall`). */
@@ -895,12 +906,18 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
   agent: {
     ...fixedSpawn('agent'),
     collect: (state, powerUp) => {
-      if (state.agent) {
-        state.agent.time = AGENT_DURATION; // a second one fills it up again
-      } else {
-        state.agent = { time: AGENT_DURATION, elapsed: 0, stood: 0, aim: null, ignored: [] };
-      }
       state.events.push({ type: 'agent', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y });
+      if (state.agent) {
+        if (!state.agent.asking) {
+          state.agent.time = AGENT_DURATION; // a second one fills it up again (asking, it waits anyway)
+        }
+        return;
+      }
+      // It asks first, unless the player already said "Ja, nicht mehr fragen" in this round.
+      state.agent = newAgent(!state.agentAllowed);
+      if (state.agentAllowed) {
+        state.events.push({ type: 'agentStart' });
+      }
     },
   },
   // Only in Development, TAG_COUNT at fixed places (`FIXED_SPAWNS`): a release tag; missed, it needs a
@@ -1230,6 +1247,7 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     tunnelCooldown: 0,
     buddy: null,
     agent: null,
+    agentAllowed: false,
     meeting: 0,
     callbacks: 0,
     recall: null,
@@ -1319,7 +1337,7 @@ export function update(state: GameState, input: Input, dt: number): void {
   player.shootPose = Math.max(0, player.shootPose - dt);
   runAgent(state, input, dt);
   // Claude Code plays, unless the cheat mode flies: then the keys steer.
-  const control = state.agent && !state.cheat ? pilot(state, dt) : keys(input);
+  const control = agentPlays(state) && !state.cheat ? pilot(state, dt) : keys(input);
 
   if (control.fire && state.fireCooldown === 0 && !player.hit && !state.parachute && !state.recall && state.jetpack === 0) {
     state.bullets.push({ id: state.nextId++, x: player.x + PLAYER_WIDTH / 2, y: player.y });
@@ -1775,7 +1793,7 @@ function fellOff(state: GameState) {
     state.over = true; // already dead
     return;
   }
-  if (state.agent) {
+  if (agentPlays(state)) {
     agentReturn(state);
     return;
   }
@@ -2086,7 +2104,7 @@ function hurt(state: GameState, monster: Monster) {
 
 /** Whether imps, exceptions and spikes can hurt the player: not while blinking, nor under Claude Code. */
 function vulnerable(state: GameState): boolean {
-  return state.invulnerable === 0 && state.agent === null;
+  return state.invulnerable === 0 && !agentPlays(state);
 }
 
 /** One heart less and 2 s of blinking invulnerability; with the last heart the player dies. */
@@ -2653,13 +2671,36 @@ function buddyHome(state: GameState, buddy: Buddy): { x: number; y: number } {
   return { x: x < 0 || x > WORLD_WIDTH - PLAYER_WIDTH ? player.x - side * BUDDY_SIDE : x, y: player.y };
 }
 
+/** Claude Code plays for the player: collected and said yes to (not while it still asks). */
+export function agentPlays(state: GameState): boolean {
+  return state.agent !== null && !state.agent.asking;
+}
+
+/** Claude Code, just collected: asking for permission first, or playing at once. */
+function newAgent(asking: boolean): Agent {
+  // jumpHeld: a jump key held while it is collected does not say yes; it must be pressed anew.
+  return { asking, jumpHeld: true, time: AGENT_DURATION, elapsed: 0, stood: 0, aim: null, ignored: [] };
+}
+
 /**
- * Claude Code's clock (Development): it runs out after AGENT_DURATION, or a new key press (or Esc) takes
- * the controls back, but not in cheat mode, where the keys fly anyway.
+ * Claude Code (Development): while it asks, a new jump says yes. Then its clock runs: it runs out after
+ * AGENT_DURATION, or a new key press (or Esc) takes the controls back, but not in cheat mode, where the
+ * keys fly anyway.
  */
 function runAgent(state: GameState, input: Input, dt: number) {
   const agent = state.agent;
   if (!agent) {
+    return;
+  }
+  if (agent.asking) {
+    // A new press of the jump key says yes, and with it "don't ask again" for the rest of the round.
+    // The key press that said yes does not take the controls back.
+    if (input.jump && !agent.jumpHeld) {
+      agent.asking = false;
+      state.agentAllowed = true;
+      state.events.push({ type: 'agentStart' });
+    }
+    agent.jumpHeld = input.jump;
     return;
   }
   agent.elapsed += dt;

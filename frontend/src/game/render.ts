@@ -1,5 +1,6 @@
 import {
   AGENT_WARNING,
+  agentPlays,
   BRANCH_HOLD,
   BRANCH_TRAVEL,
   branchCycle,
@@ -92,13 +93,27 @@ const BRANCH_NODE = 7;
 const MERGE_FLASH = 0.25;
 const MERGE_LABEL = 0.7;
 /** A release tag shines every this many seconds, the shine running across it in a fifth of that. */
-const TAG_SHINE = 1.5;
+const TAG_SHINE = 1.2;
 /**
- * Claude Code: first it asks for permission (PROMPT_SECONDS), then its status line tells what it is
- * doing, a new verb every VERB_SECONDS, over the player's head.
+ * Behind a release tag, so it stands out from the tags in the background picture: light rays that turn
+ * (RAYS of them, RAY_LENGTH long), a pulsing glow; around it twinkles.
  */
-const AGENT_PROMPT_SECONDS = 1;
-const AGENT_PROMPT = ['Darf Claude springen?', '> Ja, nicht mehr fragen'];
+const TAG_RAYS = 10;
+const TAG_RAY_LENGTH = 46;
+const TAG_TWINKLES = [
+  { x: -30, y: -14, phase: 0 },
+  { x: 34, y: -12, phase: 2.1 },
+  { x: 26, y: 15, phase: 4.2 },
+];
+/** Claude's orange with some alpha, for glows (PALETTE.claude). */
+const CLAUDE_GLOW = (alpha: number) => `rgba(217, 119, 87, ${alpha})`;
+/**
+ * Claude Code first asks, as in its terminal: a panel at the bottom of the screen until a jump says yes.
+ * Then its status line over the player's head tells what it is doing, a new verb every VERB_SECONDS.
+ */
+const AGENT_QUESTION = 'Darf Claude springen?';
+const AGENT_ANSWER = 'Ja, nicht mehr fragen';
+const AGENT_CONFIRM = '(springen zum Bestätigen)';
 const AGENT_VERBS = ['Committing', 'Refactoring', 'Debugging', 'Pondering', 'Shipping'];
 const AGENT_VERB_SECONDS = 2;
 const BUBBLE = { padding: 6, line: 12, bar: 3, radius: 6, tail: 8, above: 22 };
@@ -171,7 +186,7 @@ export class Renderer {
       ctx.globalAlpha = 0.35;
     }
     drawTunnels(ctx, state); // under the player, so the laptop they start from stays visible
-    if (state.agent) {
+    if (agentPlays(state)) {
       drawAgentGlow(ctx, state);
     }
     this.drawPlayer(state.player, state, scale);
@@ -185,7 +200,7 @@ export class Renderer {
       drawMeetingBubble(ctx, state);
     }
     // In its last AGENT_WARNING seconds the status line blinks, with the bar in the HUD.
-    if (state.agent && !state.player.hit && (state.agent.time >= AGENT_WARNING || Math.floor(state.time * 8) % 2 === 1)) {
+    if (agentPlays(state) && !state.player.hit && (state.agent!.time >= AGENT_WARNING || Math.floor(state.time * 8) % 2 === 1)) {
       drawAgentStatus(ctx, state);
     }
     drawBuddyMeetingBubble(ctx, state);
@@ -193,7 +208,52 @@ export class Renderer {
     drawRetract(ctx, hud, state, this.sprites, scale);
 
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    if (state.agent?.asking && state.phase === 'playing' && !state.player.hit) {
+      this.drawAgentPrompt(state, scale);
+    }
     drawHud(ctx, hud, state, this.sprites, scale);
+  }
+
+  /**
+   * Claude Code asks for permission, as in its terminal: at the bottom of the screen a dark panel with its
+   * mascot, the question and the answer, whose ">" blinks; a jump says yes.
+   */
+  private drawAgentPrompt(state: GameState, scale: number) {
+    const ctx = this.ctx;
+    const pad = 8;
+    const icon = 24;
+    const lines = [AGENT_QUESTION, `> ${AGENT_ANSWER}`, AGENT_CONFIRM];
+    const width = pad + icon + pad + Math.max(...lines.map((line) => line.length)) * 8 + pad;
+    const height = pad + lines.length * 13 + pad - 5;
+    const left = (WORLD_WIDTH - width) / 2;
+    const top = VIEW_HEIGHT - height - 26;
+    const pulse = 0.5 + 0.5 * Math.sin(state.time * 6);
+    ctx.save();
+    ctx.shadowColor = CLAUDE_GLOW(0.4 + 0.4 * pulse);
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = PALETTE.night;
+    ctx.beginPath();
+    ctx.roundRect(left, top, width, height, 5);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = PALETTE.claude;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    this.sprites.draw(ctx, 'agent', left + pad, top + (height - icon) / 2, scale);
+    const x = left + pad + icon + pad;
+    ctx.font = `8px ${FONT_FAMILY}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = PALETTE.white;
+    ctx.fillText(AGENT_QUESTION, x, top + pad);
+    ctx.fillStyle = PALETTE.claude;
+    if (Math.floor(state.time * 3) % 2 === 0) {
+      ctx.fillText('>', x, top + pad + 13);
+    }
+    ctx.fillText(AGENT_ANSWER, x + 16, top + pad + 13);
+    ctx.fillStyle = PALETTE.grey;
+    ctx.fillText(AGENT_CONFIRM, x, top + pad + 26);
+    ctx.restore();
   }
 
   /**
@@ -516,6 +576,9 @@ export class Renderer {
       // Its number in the project plan, like the milestones of the Gantt chart behind it.
       text(ctx, `M${powerUp.milestone}`, powerUp.x + POWER_UP_SIZE - 2, powerUp.y + bob + 13, 8, PALETTE.white);
     }
+    if (powerUp.kind === 'tag') {
+      return; // it has its own, around its label (`drawTag`)
+    }
     ctx.fillStyle = PALETTE.white;
     for (let i = 0; i < 3; i++) {
       const t = time * 3 + i * 2.1 + powerUp.id;
@@ -546,14 +609,19 @@ export class Renderer {
   private drawTag(powerUp: PowerUp, time: number, bob: number, scale: number) {
     const ctx = this.ctx;
     const y = powerUp.y + bob;
-    this.sprites.draw(ctx, 'tag', powerUp.x, y, scale);
     const left = powerUp.x + TAG_BOX.x;
     const top = y + TAG_BOX.y;
+    const centre = { x: left + TAG_BOX.width / 2 + 4, y: top + TAG_BOX.height / 2 }; // of the label, without its point
+    drawReleaseRays(ctx, centre.x, centre.y, time + powerUp.id);
+    this.sprites.draw(ctx, 'tag', powerUp.x, y, scale);
     ctx.font = `8px ${FONT_FAMILY}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillStyle = PALETTE.night;
-    ctx.fillText(tagVersion(powerUp.tag ?? 1), left + 34, top + 5);
+    ctx.fillText(tagVersion(powerUp.tag ?? 1), centre.x + 1, top + 7);
+    for (const twinkle of TAG_TWINKLES) {
+      drawTwinkle(ctx, centre.x + twinkle.x, centre.y + twinkle.y, 5 * Math.max(0, Math.sin(time * 4 + twinkle.phase + powerUp.id)));
+    }
     const shine = ((time + powerUp.id * 0.13) % TAG_SHINE) / (TAG_SHINE / 5);
     if (shine < 1) {
       ctx.save();
@@ -1051,15 +1119,63 @@ function drawMergeFlash(ctx: CanvasRenderingContext2D, half: Platform, time: num
   }
 }
 
-/** Under Claude Code the player glows orange, pulsing gently. */
+/**
+ * Behind a release tag: light rays turning slowly and a pulsing yellow glow, like a prize in an arcade
+ * game, so it is not taken for one of the tags in the background picture.
+ */
+function drawReleaseRays(ctx: CanvasRenderingContext2D, x: number, y: number, time: number) {
+  const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+  const length = TAG_RAY_LENGTH + pulse * 6;
+  ctx.save();
+  ctx.translate(x, y);
+  const glow = ctx.createRadialGradient(0, 0, 6, 0, 0, length * 0.75);
+  glow.addColorStop(0, `rgba(241, 196, 15, ${0.5 + 0.25 * pulse})`); // PALETTE.yellow
+  glow.addColorStop(1, 'rgba(241, 196, 15, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, length * 0.75, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.rotate(time * 0.9);
+  const rays = ctx.createRadialGradient(0, 0, 8, 0, 0, length);
+  rays.addColorStop(0, 'rgba(255, 215, 0, 0.75)'); // PALETTE.gold
+  rays.addColorStop(1, 'rgba(255, 215, 0, 0)');
+  ctx.fillStyle = rays;
+  ctx.beginPath();
+  for (let i = 0; i < TAG_RAYS; i++) {
+    const angle = (i * Math.PI * 2) / TAG_RAYS;
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, length, angle, angle + Math.PI / TAG_RAYS / 1.4);
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.restore();
+}
+
+/** A white four-pointed twinkle of the given size (0: none). */
+function drawTwinkle(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  if (size < 0.5) {
+    return;
+  }
+  const waist = size * 0.25;
+  ctx.fillStyle = PALETTE.white;
+  ctx.beginPath();
+  ctx.moveTo(x, y - size);
+  ctx.quadraticCurveTo(x + waist, y - waist, x + size, y);
+  ctx.quadraticCurveTo(x + waist, y + waist, x, y + size);
+  ctx.quadraticCurveTo(x - waist, y + waist, x - size, y);
+  ctx.quadraticCurveTo(x - waist, y - waist, x, y - size);
+  ctx.fill();
+}
+
+/** Under Claude Code the player glows in Claude's orange, pulsing gently. */
 function drawAgentGlow(ctx: CanvasRenderingContext2D, state: GameState) {
   const player = state.player;
   const x = player.x + PLAYER_WIDTH / 2;
   const y = player.y + PLAYER_HEIGHT / 2;
   const radius = 34 + Math.sin(state.time * 5) * 3;
   const glow = ctx.createRadialGradient(x, y, 8, x, y, radius);
-  glow.addColorStop(0, 'rgba(243, 156, 18, 0.55)'); // PALETTE.orange
-  glow.addColorStop(1, 'rgba(243, 156, 18, 0)');
+  glow.addColorStop(0, CLAUDE_GLOW(0.55));
+  glow.addColorStop(1, CLAUDE_GLOW(0));
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -1067,8 +1183,8 @@ function drawAgentGlow(ctx: CanvasRenderingContext2D, state: GameState) {
 }
 
 /**
- * Over the player's head while Claude Code plays: first the permission prompt, answered after a moment;
- * then the status line, a turning spark and what it is doing, and how to take the controls back.
+ * Over the player's head while Claude Code plays: its status line, a turning spark and what it is doing,
+ * and how to take the controls back.
  */
 function drawAgentStatus(ctx: CanvasRenderingContext2D, state: GameState) {
   const agent = state.agent!;
@@ -1078,32 +1194,12 @@ function drawAgentStatus(ctx: CanvasRenderingContext2D, state: GameState) {
   ctx.save();
   ctx.font = `8px ${FONT_FAMILY}`;
   ctx.textBaseline = 'top';
-  if (agent.elapsed < AGENT_PROMPT_SECONDS) {
-    const lines = agent.elapsed < AGENT_PROMPT_SECONDS / 2 ? AGENT_PROMPT.slice(0, 1) : AGENT_PROMPT;
-    const width = Math.max(...AGENT_PROMPT.map((line) => line.length)) * 8 + 12;
-    const height = AGENT_PROMPT.length * 12 + 8;
-    const left = Math.min(WORLD_WIDTH - 4 - width, Math.max(4, x - width / 2));
-    ctx.fillStyle = PALETTE.night;
-    ctx.strokeStyle = PALETTE.orange;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(left, top - height, width, height, 4);
-    ctx.fill();
-    ctx.stroke();
-    ctx.textAlign = 'left';
-    lines.forEach((line, i) => {
-      ctx.fillStyle = i === 0 ? PALETTE.white : PALETTE.orange;
-      ctx.fillText(line, left + 6, top - height + 5 + i * 12);
-    });
-    ctx.restore();
-    return;
-  }
-  const verb = `${AGENT_VERBS[Math.floor((agent.elapsed - AGENT_PROMPT_SECONDS) / AGENT_VERB_SECONDS) % AGENT_VERBS.length]}...`;
+  const verb = `${AGENT_VERBS[Math.floor(agent.elapsed / AGENT_VERB_SECONDS) % AGENT_VERBS.length]}...`;
   const hint = '(esc zum Abbrechen)';
   const width = Math.max(verb.length * 8 + 14, hint.length * 8);
   const left = Math.min(WORLD_WIDTH - 4 - width, Math.max(4, x - width / 2));
   drawSpark(ctx, left + 4, top - 22, state.time);
-  text(ctx, verb, left + 14, top - 26, 8, PALETTE.orange);
+  text(ctx, verb, left + 14, top - 26, 8, PALETTE.claude);
   text(ctx, hint, left, top - 14, 8, PALETTE.grey);
   ctx.restore();
 }
@@ -1124,7 +1220,7 @@ function drawSpark(ctx: CanvasRenderingContext2D, x: number, y: number, time: nu
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3.5;
   ctx.stroke();
-  ctx.strokeStyle = PALETTE.orange;
+  ctx.strokeStyle = PALETTE.claude;
   ctx.lineWidth = 1.8;
   ctx.stroke();
   ctx.restore();

@@ -45,6 +45,8 @@ export const PALETTE = {
   servicePanel: '#454951',
   /** Paper of the Gantt chart in Projektmanagement's background picture (public/backgrounds/projektmanagement.png). */
   ganttPaper: '#f4f6f8',
+  /** Claude's orange: Claude Code's mascot and everything around it in Development (agent.svg). */
+  claude: '#d97757',
   apricot: '#ffd6a5',
   ochre: '#e8b04a',
   gold: '#ffd700',
