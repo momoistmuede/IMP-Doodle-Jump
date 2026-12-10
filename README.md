@@ -25,10 +25,23 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    unten aus dem Bild fällt, verliert ein Herz und schwebt am **Fallschirm** auf eine Rettungsplattform
    30 m tiefer; die Punkte bleiben. Unterwegs liegen **Herzen** zum Einsammeln (bei vollen Herzen +100)
    und ab 300 m selten ein **Raketenrucksack**: 3 s steil nach oben (etwa 270 m), lenkbar und unverwundbar.
+   Nur in der Hotline gibt es ab 100 m das **Rückruf-Telefon**, etwa eins pro Runde (roter Hörer, oben
+   links neben dem Lautsprecher, solange man es hat; es bleibt auch über die Hotline hinaus): Beim nächsten
+   Sturz kostet das kein Herz, ein Hörer kommt an seinem Spiralkabel herunter und die Schnur zieht die Figur
+   zurück auf eine Plattform am unteren Bildrand.
 6. Mit dem letzten Herz ist **Game Over**. Der Score wird automatisch unter dem Namen gespeichert (es zählt
    nur das beste Ergebnis pro Name). **Leertaste** = nochmal mit derselben Figur, außerdem **Spieler
    wechseln** oder zurück zur **Bestenliste**. Darunter steht der Seed der Runde; **Gleicher Seed** spielt
-   diese Map noch einmal (mit eingegebenem Seed macht das schon **Nochmal**).
+   diese Map noch einmal (mit eingegebenem Seed macht das schon **Nochmal**). Wer an Sternen der Hotline
+   vorbeigekommen ist, sieht dort auch die **Kundenzufriedenheit**.
+
+**Hotline:** Der Hintergrund ist ein Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife.
+Über manchen Plattformen schweben **Sterne**: Jeder eingesammelte Stern ist ein zufriedener Kunde und bringt
++50, jeder verpasste (unten aus dem Bild) ein unzufriedener. Oben rechts zählt `★` die eingesammelten. Bei
+1000 m pausiert das Spiel und zeigt die **Kundenzufriedenheit**, z. B. `4,3/5`: der Durchschnitt aus 5 Sternen
+je eingesammeltem und 1 Stern je verpasstem (was dann noch übrig ist, zählt als verpasst). Ab 50 m gehören
+**„Bitte warten“-Wolken** zum Weg nach oben: Sie tragen 3 s, wackeln kurz und frieren dann für 2 s ein (grau,
+mit Ladekreis). Wer dann auf ihnen landet oder steht, fällt durch; wer darunter wartet, kommt hinauf.
 
 **Seed:** Gleicher Seed, gleiche Map: dieselben Plattformen und Imps an denselben Stellen, auch nach einem
 Sturz. Nur die Fundstücke können abweichen, weil Herzen häufiger kommen, wenn welche fehlen. Runden mit
@@ -42,16 +55,20 @@ Noch einmal dreimal **Ü** schaltet ihn wieder aus. Eine Runde, in der der Cheat
 gespeichert**.
 
 Anzeige im Spiel: der Score groß in einem Reiter auf der oberen Rahmenkante, darunter `HI` (Platz 1) und `NEXT` (der nächste Platz der Top 10,
-den man noch überholen kann). Oben rechts, unter den Herzen, steht klein der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
+den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
 (10 px = 1 m).
 
 Alle 1000 m beginnt eine neue **Zone**, benannt nach den Abteilungen: Hotline, Professional Service,
-Projektmanagement, Development, Operations, Vertrieb, Produktmanagement und – endlos – der Chefsessel. Jede
-Zone hat eigene Musik und einen eigenen Hintergrund (vorerst eine Platzhalterfarbe) und wird schwerer:
-größere Abstände, mehr bewegte Plattformen, mehr Imps. **Punkte-Fundstücke** bringen +200 (vorerst ein
-farbiger Kreis mit der Zonennummer).
+Projektmanagement, Development, Operations, Vertrieb, Produktmanagement und – endlos – der Chefsessel. An
+jeder Zonengrenze pausiert das Spiel kurz: Ein **Terminal** öffnet sich und tippt mit Tastaturklicken
+`<name>@jump:~> jump professional-service` (bzw. die nächste Zone), danach geht es am Start der neuen Zone
+weiter, auf einer Plattform genau an der Grenze. **Leertaste**/**Enter** überspringt die Pause. Jede
+Zone hat eigene Musik und einen eigenen Hintergrund (bis auf die Hotline vorerst eine Platzhalterfarbe) und wird schwerer:
+größere Abstände, mehr bewegte Plattformen, mehr Imps. Ab Zone 2 bringen **Punkte-Fundstücke** +200
+(vorerst ein farbiger Kreis mit der Zonennummer); in der Hotline steht an ihrer Stelle das Rückruf-Telefon.
 
-Plattformen: grün = normal, blau = bewegt sich, braun = bricht weg (trägt nicht), Feder = Super-Sprung.
+Plattformen: grün = normal, blau = bewegt sich, braun = bricht weg (trägt nicht), Feder = Super-Sprung;
+in der Hotline weiße Wolke = „Bitte warten“ (friert immer wieder für 2 s ein, gehört aber zum Weg nach oben).
 Ab Professional Service: rosa gestrichelt = verschwindet nach einem Sprung; ab Projektmanagement: Stein =
 zerbröselt 1 s nach der Landung, gelb = fährt auf und ab; ab Development: kurze, schnellere Plattformen;
 ab Operations: **Stacheln** – wer darauf landet, verliert ein Herz.

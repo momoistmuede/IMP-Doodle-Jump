@@ -20,15 +20,18 @@ export interface ZoneParams {
   movingShare: number;
   movingSpeed: number;
   springChance: number;
-  /** Share of special chain platforms (vanishing, crumbling, vertical, short). */
+  /** Share of special chain platforms (cloud, vanishing, crumbling, vertical, short). */
   specialShare: number;
   monsterChance: number;
   /** Share of spiked platforms among the decoys between chain platforms. */
   spikeShare: number;
 }
 
-/** Special chain platforms; each zone adds new ones and keeps the earlier ones. */
-export type SpecialPlatform = 'vanishing' | 'crumbling' | 'vertical' | 'short';
+/**
+ * Special chain platforms; from zone 2 on each zone adds new ones and keeps the earlier ones. The
+ * "Bitte warten" cloud belongs to the hotline only.
+ */
+export type SpecialPlatform = 'cloud' | 'vanishing' | 'crumbling' | 'vertical' | 'short';
 
 /** Monster behaviour (see concept 4.3); the look depends on the zone. */
 export type MonsterKind = 'wobbler' | 'flyer' | 'chaser' | 'shooter';
@@ -47,10 +50,18 @@ export interface Zone {
   name: string;
   /** Placeholder background until the pixel-art picture exists; stays as base tone and for the transition. */
   background: string;
+  /**
+   * Background picture in public/backgrounds, drawn sharp over the colour and repeated upwards
+   * (render.ts). Not pixel art: the hotline's speech bubbles stay readable.
+   */
+  picture?: string;
   track: TrackName;
-  /** Motif of the points power-up in this zone, and its placeholder colour. */
-  pointsSkin: string;
-  pointsColor: string;
+  /**
+   * Motif of the points power-up in this zone, and its placeholder colour. The hotline has none: there
+   * the "Rückruf" phone takes its place (engine.ts, POWER_UPS).
+   */
+  pointsSkin?: string;
+  pointsColor?: string;
   specials: readonly SpecialPlatform[];
   /** Monster behaviours that appear in this zone, and the imp look per behaviour. */
   monsters: readonly MonsterKind[];
@@ -85,7 +96,7 @@ const imps = (body: readonly [string, string], overrides: Partial<Record<Monster
 };
 
 export const ZONES: readonly Zone[] = [
-  { name: 'HOTLINE', background: PALETTE.paper, track: 'hotline', pointsSkin: 'ticket', pointsColor: PALETTE.teal, specials: [], monsters: ['wobbler'], imps: imps(RED), params: p(40, 90, 0.1, 90, 0.06, 0, 0.04) },
+  { name: 'HOTLINE', background: PALETTE.hotlineSky, picture: 'hotline.png', track: 'hotline', specials: ['cloud'], monsters: ['wobbler'], imps: imps(RED), params: p(40, 90, 0.1, 90, 0.06, 0.15, 0.04) },
   { name: 'PROFESSIONAL SERVICE', background: PALETTE.sky, track: 'service', pointsSkin: 'acceptance', pointsColor: PALETTE.red, specials: ['vanishing'], monsters: ['wobbler', 'flyer'], imps: imps(RED), params: p(55, 110, 0.15, 110, 0.05, 0.15, 0.06) },
   { name: 'PROJEKTMANAGEMENT', background: PALETTE.apricot, track: 'projekt', pointsSkin: 'milestone', pointsColor: PALETTE.violetDark, specials: ['vanishing', 'crumbling', 'vertical'], monsters: ['flyer', 'chaser'], imps: imps(RED), params: p(70, 125, 0.2, 130, 0.05, 0.2, 0.08) },
   { name: 'DEVELOPMENT', background: PALETTE.night, track: 'development', pointsSkin: 'green-build', pointsColor: PALETTE.neon, specials: ALL_SPECIALS, monsters: ['chaser', 'shooter'], imps: imps(RED), params: p(80, 135, 0.3, 150, 0.04, 0.25, 0.11) },

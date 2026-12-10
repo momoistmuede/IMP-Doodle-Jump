@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   BULLET_SPEED,
+  CLOUD_CARRY,
+  CLOUD_FROZEN,
+  heightOf,
+  RECALL_DURATION,
+  RECALL_PLATFORM_OFFSET,
+  satisfaction,
+  STAR_BONUS,
   JETPACK_DURATION,
   JETPACK_SPEED,
   ENEMY_BULLET_SPEED,
@@ -45,6 +52,7 @@ import {
   type GameState,
   type Input,
 } from './engine';
+import { TERMINAL_CLOSE, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, zoneCommand } from './zoneChange';
 
 const DT = 1 / 60;
 
@@ -53,6 +61,19 @@ function run(state: GameState, input: Input, seconds: number) {
     update(state, input, DT);
     input.fire = false;
   }
+}
+
+/** Runs like `run` and returns all events of that time. */
+function collect(state: GameState, input: Input, seconds: number): GameState['events'] {
+  const events: GameState['events'] = [];
+  for (let t = 0; t < seconds; t += DT) {
+    update(state, input, DT);
+    input.fire = false;
+    input.skip = false;
+    events.push(...state.events);
+    state.events = [];
+  }
+  return events;
 }
 
 /** A game with only the start platform, so tests control what is in the world. */
@@ -247,13 +268,14 @@ describe('engine', () => {
 
     it('builds a climbable way back up from the rescue platform, without monsters', () => {
       const state = createGame(7);
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < 120; i++) { // about 900 m, below the first zone change
         state.player.standingOn = null;
         state.player.y = state.cameraY + VIEW_HEIGHT * 0.3;
         state.player.vy = -JUMP_VELOCITY;
         update(state, createInput(), DT);
       }
       state.monsters = [];
+      state.callback = false; // a "Rückruf" phone picked up on the way would pull the player up instead
       state.player.y = state.cameraY + VIEW_HEIGHT + 1; // just fell off
       state.player.vy = 500;
       update(state, createInput(), DT);
@@ -417,17 +439,16 @@ describe('engine', () => {
       }
     });
 
-    it('reports every new zone once', () => {
+    it('reports every new zone once, after the zone change', () => {
       const state = emptyGame();
+      state.stars.final = true; // no rating stage
       state.player.standingOn = null;
       state.player.y = state.startY - 10050; // 1005 m
       state.player.vy = -100;
-      update(state, createInput(), DT);
-      expect(state.events).toContainEqual({ type: 'zoneEnter', zone: 1 });
+      const events = collect(state, createInput(), 30);
+      expect(events.filter((e) => e.type === 'zoneChange')).toEqual([{ type: 'zoneChange', zone: 1 }]);
+      expect(events.filter((e) => e.type === 'zoneEnter')).toEqual([{ type: 'zoneEnter', zone: 1 }]);
       expect(state.zone).toBe(1);
-      state.events = [];
-      update(state, createInput(), DT);
-      expect(state.events.filter((e) => e.type === 'zoneEnter')).toHaveLength(0);
     });
 
     it('collects the points power-up: +200, whatever the zone', () => {
@@ -438,6 +459,18 @@ describe('engine', () => {
       expect(state.bonus).toBe(POINTS_BONUS);
       expect(state.score).toBe(POINTS_BONUS);
       expect(state.events.some((e) => e.type === 'points')).toBe(true);
+    });
+
+    it('has no points power-up in the hotline: the "Rückruf" phone takes its place', () => {
+      for (const seed of [1, 2, 3]) {
+        const state = createGame(seed);
+        state.platforms = [];
+        state.powerUps = [];
+        fillRange(state, state.startY, state.startY - 20000);
+        const points = state.powerUps.filter((p) => p.kind === 'points').map((p) => state.startY - p.y);
+        expect(points.length).toBeGreaterThan(0); // from zone 2 on
+        expect(points.every((height) => height > 10000)).toBe(true);
+      }
     });
 
     it('gives the points power-up the motif of its zone', () => {
@@ -621,7 +654,8 @@ describe('engine', () => {
         fillRange(state, fromY, fromY - 9000);
         return new Set<string>(state.platforms.map((p) => (p.width === SHORT_PLATFORM_WIDTH ? 'short' : p.kind)));
       };
-      expect(kinds(0)).toEqual(new Set(['normal', 'moving', 'breaking']));
+      expect(kinds(0)).toEqual(new Set(['normal', 'moving', 'breaking', 'cloud']));
+      expect(kinds(1).has('cloud')).toBe(false); // "Bitte warten" clouds only in the hotline
       expect(kinds(1).has('vanishing')).toBe(true);
       expect(kinds(1).has('crumbling')).toBe(false);
       expect(['crumbling', 'vertical'].every((k) => kinds(2).has(k))).toBe(true);
@@ -1090,6 +1124,417 @@ describe('engine', () => {
     });
   });
 
+  describe('hotline', () => {
+    /** The player stands on a "Bitte warten" cloud at the start of its carrying time. */
+    function onCloud() {
+      const state = emptyGame();
+      const cloud = state.platforms[0];
+      cloud.kind = 'cloud';
+      cloud.phase = -state.time;
+      cloud.y = cloud.baseY = 200; // high up: falling through it does not fall off the screen at once
+      state.player.y = cloud.y - PLAYER_HEIGHT;
+      return { state, cloud };
+    }
+
+    function dropOnto(state: GameState, cloud: Platform) {
+      state.player.standingOn = null;
+      state.player.x = cloud.x;
+      state.player.y = cloud.y - PLAYER_HEIGHT - 10;
+      state.player.vy = 200;
+    }
+
+    it('a "Bitte warten" cloud carries, freezes for 2 s and then carries again', () => {
+      const { state, cloud } = onCloud();
+      run(state, createInput(), CLOUD_CARRY - 0.1);
+      expect(state.player.standingOn).toBe(cloud.id);
+      run(state, createInput(), 0.2); // frozen: the player falls through
+      expect(state.player.standingOn).toBeNull();
+      expect(state.player.y).toBeGreaterThan(cloud.y - PLAYER_HEIGHT);
+
+      dropOnto(state, cloud); // still frozen: no support
+      run(state, createInput(), 0.2);
+      expect(state.player.standingOn).toBeNull();
+      expect(state.player.y).toBeGreaterThan(cloud.y);
+
+      state.time += CLOUD_FROZEN - 0.2; // 0.1 s after the frozen time: it carries again
+      dropOnto(state, cloud);
+      run(state, createInput(), 0.2);
+      expect(state.player.standingOn).toBe(cloud.id);
+    });
+
+    it('clouds are part of the chain: from 50 m on, never two in a row, the chain stays climbable', () => {
+      const { cloud } = onCloud();
+      expect(supports(cloud)).toBe(true);
+      let clouds = 0;
+      for (const seed of [1, 2, 3, 4, 5]) {
+        const state = createGame(seed);
+        state.platforms = [];
+        fillRange(state, state.startY, state.startY - 10000);
+        expectClimbable(state.platforms, state.startY, state.startY - 10000, `seed ${seed}`);
+        // Decoys do not carry: what carries in the hotline is its chain, one platform per step, lowest first.
+        const chain = state.platforms.filter(supports).sort((a, b) => b.y - a.y);
+        chain.forEach((platform, i) => {
+          if (platform.kind === 'cloud') {
+            clouds++;
+            expect(state.startY - platform.y).toBeGreaterThan(500);
+            expect(chain[i - 1].kind, `seed ${seed}`).not.toBe('cloud');
+          }
+        });
+      }
+      expect(clouds).toBeGreaterThan(50);
+    });
+
+    it('waiting below a frozen cloud gets the player up: it carries again', () => {
+      const { state, cloud } = onCloud();
+      state.time = CLOUD_CARRY + 0.1 - cloud.phase; // frozen
+      const below = { ...cloud, id: 901, kind: 'normal' as const, y: cloud.y + 100, baseY: cloud.y + 100, phase: 0 };
+      state.platforms.push(below);
+      state.player.y = below.y - PLAYER_HEIGHT;
+      state.player.standingOn = below.id;
+      const jump = createInput();
+      jump.jump = true;
+      run(state, jump, 0.4); // first jump: passes the frozen cloud and comes back down
+      run(state, createInput(), 2);
+      expect(state.player.standingOn).toBe(below.id);
+      run(state, jump, 0.45); // the cloud carries again: up and land on it
+      run(state, createInput(), 0.6);
+      expect(state.player.standingOn).toBe(cloud.id);
+    });
+
+    it('stars appear only in the hotline, at least 20 m apart', () => {
+      const state = createGame(31);
+      state.platforms = [];
+      state.powerUps = [];
+      fillRange(state, state.startY, state.startY - 30000);
+      const stars = state.powerUps.filter((p) => p.kind === 'star').map((p) => state.startY - p.y).sort((a, b) => a - b);
+      expect(stars.length).toBeGreaterThan(5);
+      expect(stars.every((height) => height < 10000 + 100)).toBe(true);
+      for (let i = 1; i < stars.length; i++) {
+        expect(stars[i] - stars[i - 1]).toBeGreaterThanOrEqual(200);
+      }
+    });
+
+    it('collecting a star: +50 and a satisfied customer', () => {
+      const state = emptyGame();
+      const p = state.player;
+      state.powerUps.push({ id: 900, kind: 'star', x: p.x, y: p.y });
+      update(state, createInput(), DT);
+      expect(state.bonus).toBe(STAR_BONUS);
+      expect(state.score).toBe(STAR_BONUS);
+      expect(state.stars).toEqual({ collected: 1, missed: 0, final: false });
+      expect(state.events.some((e) => e.type === 'star')).toBe(true);
+    });
+
+    it('a star that leaves the screen is missed; one that comes back in cheat mode is not (yet)', () => {
+      const state = emptyGame();
+      state.cameraY = -1000;
+      state.player.standingOn = null;
+      state.player.y = state.cameraY + 300;
+      state.powerUps.push({ id: 900, kind: 'star', x: 100, y: state.cameraY + VIEW_HEIGHT + 150 });
+      update(state, createInput(), DT);
+      expect(state.stars.missed).toBe(1);
+      expect(state.powerUps).toHaveLength(0);
+
+      toggleCheat(state);
+      const down = createInput();
+      down.down = true;
+      run(state, down, 0.5);
+      expect(state.powerUps.map((p) => p.id)).toEqual([900]);
+      expect(state.stars.missed).toBe(0);
+    });
+
+    it('rates when the hotline is done: 5 stars per collected, 1 per missed star, on average', () => {
+      expect(satisfaction({ collected: 0, missed: 0, final: false })).toBeNull();
+      expect(satisfaction({ collected: 0, missed: 2, final: false })).toBe(1);
+      expect(satisfaction({ collected: 3, missed: 1, final: false })).toBe(4);
+      expect(satisfaction({ collected: 24, missed: 1, final: false })).toBeCloseTo(4.84);
+
+      const state = emptyGame();
+      state.stars = { collected: 3, missed: 0, final: false };
+      state.player.standingOn = null;
+      state.player.y = state.startY - 9900; // 990 m: still in the hotline
+      state.cameraY = state.player.y - VIEW_HEIGHT * 0.4;
+      state.player.vy = -JUMP_VELOCITY;
+      // A star left behind just below: uncollected when the hotline is done, so missed.
+      state.powerUps.push({ id: 900, kind: 'star', x: 0, y: state.player.y + 200 });
+      update(state, createInput(), DT);
+      expect(state.stars.final).toBe(false);
+
+      const events = collect(state, createInput(), 0.2); // crosses 1000 m: the zone change starts
+      expect(state.stars).toEqual({ collected: 3, missed: 1, final: true });
+      expect(events).toContainEqual({ type: 'satisfaction', rating: 4 });
+      expect(state.zoneChange?.rating).toBe(4);
+      expect(collect(state, createInput(), 10).some((e) => e.type === 'satisfaction')).toBe(false);
+    });
+
+    it('after the rating no star counts any more and no new one appears', () => {
+      const state = emptyGame();
+      state.stars = { collected: 3, missed: 1, final: true };
+      const p = state.player;
+      state.powerUps.push({ id: 900, kind: 'star', x: p.x, y: p.y });
+      update(state, createInput(), DT);
+      expect(state.bonus).toBe(STAR_BONUS); // the points still count
+      expect(state.stars).toEqual({ collected: 3, missed: 1, final: true });
+
+      state.powerUps = [];
+      fillRange(state, state.startY, state.startY - 9000); // e.g. the way back up after a fall
+      expect(state.powerUps.some((power) => power.kind === 'star')).toBe(false);
+    });
+  });
+
+  describe('"Rückruf" phone', () => {
+    /** The player holds a phone and walks off the start platform. */
+    function fallingWithPhone() {
+      const state = emptyGame();
+      state.callback = true;
+      state.player.standingOn = null;
+      state.player.y = state.cameraY + VIEW_HEIGHT + 1; // just fell off
+      state.player.vy = 500;
+      return state;
+    }
+
+    it('collecting it: the player holds it; a second one gives points instead', () => {
+      const state = emptyGame();
+      const p = state.player;
+      state.powerUps.push({ id: 900, kind: 'callback', x: p.x, y: p.y });
+      update(state, createInput(), DT);
+      expect(state.callback).toBe(true);
+      expect(state.events).toContainEqual({ type: 'callback' });
+      state.powerUps.push({ id: 901, kind: 'callback', x: p.x, y: p.y });
+      update(state, createInput(), DT);
+      expect(state.callback).toBe(true);
+      expect(state.bonus).toBe(HEART_BONUS);
+    });
+
+    it('appears only in the hotline, from 100 m on, at least 200 m apart, and not while the player holds one', () => {
+      let total = 0;
+      for (let seed = 1; seed <= 20; seed++) {
+        const state = createGame(seed);
+        state.platforms = [];
+        state.powerUps = [];
+        fillRange(state, state.startY, state.startY - 30000);
+        const phones = state.powerUps.filter((p) => p.kind === 'callback').map((p) => state.startY - p.y).sort((a, b) => a - b);
+        total += phones.length;
+        // Hovering above hotline platforms: just above 1000 m at most.
+        expect(phones.every((height) => height > 1000 && height < 10000 + 100), `seed ${seed}`).toBe(true);
+        for (let i = 1; i < phones.length; i++) {
+          expect(phones[i] - phones[i - 1]).toBeGreaterThanOrEqual(2000);
+        }
+      }
+      expect(total).toBeGreaterThan(10); // about one per hotline
+
+      const holding = createGame(3);
+      holding.callback = true;
+      holding.platforms = [];
+      holding.powerUps = [];
+      fillRange(holding, holding.startY, holding.startY - 10000);
+      expect(holding.powerUps.some((p) => p.kind === 'callback')).toBe(false);
+    });
+
+    it('a fall with it costs no heart: the cord pulls the player up onto a platform near the bottom edge', () => {
+      const state = fallingWithPhone();
+      const camera = state.cameraY;
+      const events = collect(state, createInput(), DT);
+      expect(events).toContainEqual({ type: 'recall' });
+      expect(events.some((e) => e.type === 'hurt' || e.type === 'parachuteOpen')).toBe(false);
+      expect(state.callback).toBe(false);
+      expect(state.parachute).toBe(false);
+      expect(state.lives).toBe(MAX_LIVES);
+      const platform = state.platforms.find((p) => p.id === state.recall!.platformId)!;
+      expect(platform.y).toBe(camera + VIEW_HEIGHT - RECALL_PLATFORM_OFFSET);
+
+      const landing = collect(state, createInput(), RECALL_DURATION);
+      expect(landing.some((e) => e.type === 'recallLand')).toBe(true);
+      expect(state.recall).toBeNull();
+      expect(state.player.standingOn).toBe(platform.id);
+      expect(state.player.y).toBe(platform.y - PLAYER_HEIGHT);
+      expect(state.invulnerable).toBeGreaterThan(0);
+      expect(state.cameraY).toBe(camera);
+      run(state, createInput(), 1);
+      expect(state.player.standingOn).toBe(platform.id); // stays there
+
+      // The next fall opens the parachute again.
+      state.player.standingOn = null;
+      state.player.y = state.cameraY + VIEW_HEIGHT + 1;
+      update(state, createInput(), DT);
+      expect(state.parachute).toBe(true);
+      expect(state.lives).toBe(MAX_LIVES - 1);
+    });
+
+    it('saves the last heart from falling', () => {
+      const state = fallingWithPhone();
+      state.lives = 1;
+      run(state, createInput(), RECALL_DURATION + 0.1);
+      expect(state.over).toBe(false);
+      expect(state.lives).toBe(1);
+    });
+
+    it('nothing hurts while the cord pulls', () => {
+      const state = fallingWithPhone();
+      update(state, createInput(), DT);
+      const p = state.player;
+      state.monsters.push(newMonster(state, 'shooter', p.x, p.y - MONSTER_HEIGHT - 40));
+      state.enemyBullets.push({ id: 902, x: p.x + 10, y: p.y - 60 });
+      const input = createInput();
+      input.left = true; // no steering either
+      run(state, input, RECALL_DURATION);
+      expect(state.lives).toBe(MAX_LIVES);
+      expect(state.player.standingOn).not.toBeNull();
+    });
+
+    it('the platform keeps clear of spikes above it, and the chain goes on from it', () => {
+      const state = fallingWithPhone();
+      const y = state.cameraY + VIEW_HEIGHT - RECALL_PLATFORM_OFFSET;
+      // Spikes above the place below the player: the platform moves aside, the cord pulls the player there.
+      const spikes = { ...state.platforms[0], id: 903, kind: 'spiked' as const, x: state.player.x - 80, y: y - 120, baseY: y - 120 };
+      state.platforms.push(spikes);
+      run(state, createInput(), RECALL_DURATION + 0.1);
+      const platform = state.platforms.find((p) => p.id === state.player.standingOn)!;
+      expect(platform.kind).toBe('rescue');
+      expect(spikeOverlaps(spikes.x, platform)).toBe(false);
+
+      // In a real climb: the nearest platform that carries is in reach above the recall platform.
+      for (const seed of [7, 8, 9]) {
+        const climb = createGame(seed);
+        for (let i = 0; i < 120; i++) { // about 900 m, below the first zone change
+          climb.player.standingOn = null;
+          climb.player.hit = false;
+          climb.player.y = climb.cameraY + VIEW_HEIGHT * 0.3;
+          climb.player.vy = -JUMP_VELOCITY;
+          update(climb, createInput(), DT);
+        }
+        climb.monsters = [];
+        climb.callback = true;
+        climb.player.y = climb.cameraY + VIEW_HEIGHT + 1; // just fell off
+        climb.player.vy = 500;
+        update(climb, createInput(), DT);
+        expect(climb.recall).not.toBeNull();
+        run(climb, createInput(), RECALL_DURATION);
+        const start = climb.platforms.find((p) => p.id === climb.player.standingOn)!;
+        const above = climb.platforms.filter((p) => supports(p) && p.y < start.y).map((p) => start.y - p.y);
+        expect(Math.min(...above), `seed ${seed}`).toBeLessThanOrEqual(MAX_GAP);
+      }
+    });
+  });
+
+  describe('zone change', () => {
+    /** The player jumps over the boundary of zone `zone` (index). */
+    function crossing(zone: number, rating = false) {
+      const state = emptyGame();
+      state.stars.final = !rating;
+      state.zone = zone - 1;
+      state.player.standingOn = null;
+      state.player.y = state.startY - zone * 10000 + 5;
+      state.cameraY = state.player.y - VIEW_HEIGHT * 0.4;
+      state.player.vy = -JUMP_VELOCITY;
+      return state;
+    }
+
+    it('pauses at a new zone: the world stands still, input does nothing', () => {
+      const state = crossing(2);
+      state.monsters.push(newMonster(state, 'flyer', 100, state.player.y - 100));
+      update(state, createInput(), DT);
+      expect(state.phase).toBe('zoneChange');
+      expect(state.events).toContainEqual({ type: 'zoneChange', zone: 2 });
+      const time = state.time;
+      const player = { ...state.player };
+      const monster = { ...state.monsters[0] };
+      const input = createInput();
+      input.right = true;
+      input.fire = true;
+      run(state, input, 1);
+      expect(state.phase).toBe('zoneChange');
+      expect(state.time).toBe(time);
+      expect(state.player).toEqual(player);
+      expect(state.monsters[0]).toEqual(monster);
+      expect(state.bullets).toHaveLength(0);
+    });
+
+    it('types the command key by key, then the round goes on at the start of the zone', () => {
+      const state = crossing(3);
+      update(state, createInput(), DT);
+      const timeline = zoneChangeTimeline(3, null);
+      expect(timeline.command).toBe('jump development');
+      expect(timeline.ratingEnd).toBeLessThan(0.5); // no rating stage after other zones
+      const events = collect(state, createInput(), timeline.end + 0.1);
+      const keys = events.filter((e) => e.type === 'terminalKey');
+      expect(keys.filter((e) => !e.enter)).toHaveLength(timeline.command.length);
+      expect(keys.filter((e) => e.enter)).toHaveLength(1);
+      expect(keys[keys.length - 1]).toEqual({ type: 'terminalKey', enter: true });
+      expect(events.filter((e) => e.type === 'zoneEnter')).toEqual([{ type: 'zoneEnter', zone: 3 }]);
+      expect(state.phase).toBe('playing');
+
+      // Standing on a platform at exactly 3000 m, near the bottom edge like at the start of the round.
+      const platform = state.platforms.find((p) => p.id === state.player.standingOn)!;
+      expect(platform).toBeDefined();
+      expect(heightOf(state)).toBe(30000);
+      expect(platform.y - state.cameraY).toBe(VIEW_HEIGHT - 60);
+      expect(state.invulnerable).toBeGreaterThan(0);
+    });
+
+    it('after the hotline it first shows the customer satisfaction', () => {
+      const state = crossing(1, true);
+      state.stars.collected = 4;
+      update(state, createInput(), DT);
+      expect(state.zoneChange).toEqual({ zone: 1, time: 0, rating: 5 });
+      const timeline = zoneChangeTimeline(1, 5);
+      expect(timeline.command).toBe(zoneCommand(1));
+      expect(zoneCommand(1)).toBe('jump professional-service');
+      // No key before the rating is over.
+      const rating = collect(state, createInput(), timeline.ratingEnd);
+      expect(rating.some((e) => e.type === 'terminalKey')).toBe(false);
+      collect(state, createInput(), timeline.end - timeline.ratingEnd + 0.1);
+      expect(state.phase).toBe('playing');
+    });
+
+    it('can be skipped after a moment: no more keys, straight to the closing window', () => {
+      const state = crossing(2);
+      update(state, createInput(), DT);
+      const skip = createInput();
+      skip.skip = true;
+      update(state, skip, DT); // too early: counts nothing
+      expect(state.zoneChange!.time).toBeLessThan(ZONE_CHANGE_SKIP_GRACE);
+      run(state, createInput(), ZONE_CHANGE_SKIP_GRACE);
+      skip.skip = true;
+      const events = collect(state, skip, DT);
+      expect(state.zoneChange!.time).toBeGreaterThan(zoneChangeTimeline(2, null).close);
+      expect(state.player.standingOn).not.toBeNull(); // already at the start of the zone
+      events.push(...collect(state, createInput(), TERMINAL_CLOSE));
+      expect(events.filter((e) => e.type === 'terminalKey')).toHaveLength(0);
+      expect(state.phase).toBe('playing');
+    });
+
+    it('every zone starts on a free platform from which the chain goes on', () => {
+      const state = createGame(17);
+      let zones = 0;
+      for (let i = 0; i < 4000 && zones < 7; i++) {
+        if (state.phase === 'zoneChange') {
+          const input = createInput();
+          input.skip = true;
+          update(state, input, DT);
+        } else {
+          state.player.standingOn = null;
+          state.player.hit = false;
+          state.invulnerable = 10;
+          state.player.y = state.cameraY + VIEW_HEIGHT * 0.3;
+          state.player.vy = -JUMP_VELOCITY;
+          update(state, createInput(), DT);
+        }
+        if (state.events.some((e) => e.type === 'zoneEnter')) {
+          zones++;
+          const start = state.platforms.find((p) => p.id === state.player.standingOn)!;
+          expect(heightOf(state)).toBe(state.zone * 10000);
+          const above = state.platforms.filter((p) => supports(p) && p !== start && p.y < start.y).map((p) => start.y - p.y);
+          expect(Math.min(...above), `zone ${state.zone + 1}`).toBeLessThanOrEqual(MAX_GAP);
+          const beside = state.platforms.filter((p) => p !== start && Math.abs(p.y - start.y) < 3 * 14 && p.x < start.x + start.width && p.x + p.width > start.x);
+          expect(beside, `zone ${state.zone + 1}`).toHaveLength(0);
+        }
+        state.events = [];
+      }
+      expect(zones).toBe(7);
+    });
+  });
+
   describe('seed', () => {
     /** Everything generated so far, each described as it was when generated (moving things move later). */
     interface World {
@@ -1160,6 +1605,7 @@ describe('engine', () => {
       climbTo(state, 3000, fallen);
       const fallTop = state.startY - state.cameraY; // height of the top edge of the screen when falling
       state.invulnerable = 100;
+      state.callback = false; // the parachute, not the "Rückruf" phone
       state.player.y = state.cameraY + VIEW_HEIGHT + 1; // just fell off
       state.player.vy = 500;
       update(state, createInput(), DT);

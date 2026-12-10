@@ -6,15 +6,20 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Rating from '@mui/material/Rating';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { submitScore, type Highscore, type SubmitResult } from '../api';
 import { sound } from '../audio/sound';
 import { PALETTE } from '../game/palette';
-import { formatScore, placeFor } from '../game/scoreboard';
+import { formatSatisfaction, formatScore, placeFor, roundSatisfaction } from '../game/scoreboard';
+import { KeyLegend, type KeyLegendEntry } from './Controls';
 import { blink } from './theme';
 import { Title } from './Title';
+
+/** Keyboard legend under the buttons, in the style of the start screen. */
+const GAME_OVER_KEYS: KeyLegendEntry[] = [{ groups: [['Leertaste']], action: 'nochmal' }];
 
 interface Props {
   name: string;
@@ -23,6 +28,8 @@ interface Props {
   cheated: boolean;
   /** The round's seed: noted down, it brings back the same map. */
   seed: string;
+  /** Customer satisfaction of the hotline (1 to 5, so far if the round ended there); null if no rating star was passed. */
+  satisfaction: number | null;
   /** The top 10 before this round, for "NEUER HIGHSCORE – PLATZ 3!". */
   highscores: Highscore[];
   /** The score was saved; the caller reloads the top list. */
@@ -42,7 +49,7 @@ type SaveState = { kind: 'saving' } | { kind: 'saved'; result: SubmitResult } | 
  * the best one, so a bad round does no harm), unless the cheat mode was on. No "Continue?": whoever
  * dies starts again.
  */
-export function GameOverScreen({ name, score, cheated, seed, highscores, onSaved, onReplay, onReplaySeed, onChangePlayer, onHighscores }: Props) {
+export function GameOverScreen({ name, score, cheated, seed, satisfaction, highscores, onSaved, onReplay, onReplaySeed, onChangePlayer, onHighscores }: Props) {
   const [state, setState] = useState<SaveState>({ kind: 'saving' });
   const place = cheated
     ? null
@@ -112,6 +119,19 @@ export function GameOverScreen({ name, score, cheated, seed, highscores, onSaved
               {formatScore(score)}
             </Typography>
             {place !== null && <Typography sx={{ color: PALETTE.yellow, textAlign: 'center' }}>NEUER HIGHSCORE – PLATZ {place}!</Typography>}
+            {satisfaction !== null && (
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+                <Rating
+                  value={roundSatisfaction(satisfaction)}
+                  precision={0.1}
+                  readOnly
+                  size="small"
+                  getLabelText={() => `Kundenzufriedenheit ${formatSatisfaction(satisfaction)}`}
+                  sx={{ color: PALETTE.yellow }}
+                />
+                <Typography variant="body2">KUNDENZUFRIEDENHEIT {formatSatisfaction(satisfaction)}</Typography>
+              </Stack>
+            )}
             <Typography variant="body2" color="text.secondary">
               SEED {seed}
             </Typography>
@@ -164,9 +184,7 @@ export function GameOverScreen({ name, score, cheated, seed, highscores, onSaved
               </Button>
             )}
           </Stack>
-          <Typography variant="body2" color="text.secondary">
-            LEERTASTE = NOCHMAL
-          </Typography>
+          <KeyLegend entries={GAME_OVER_KEYS} />
         </Stack>
       </CardContent>
     </Card>

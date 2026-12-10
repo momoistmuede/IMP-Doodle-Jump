@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 24" width="68" height="24">
+  <!-- Frozen ("Bitte warten"): grey, dashed and see-through, it carries nothing. -->
+  <g opacity="0.7">
+    <g fill="#5f5f5f" stroke="#5f5f5f" stroke-width="4" stroke-dasharray="4 3">
+      <rect x="3" y="12" width="62" height="10" rx="5"/>
+      <circle cx="16" cy="13" r="7"/>
+      <circle cx="31" cy="10" r="8"/>
+      <circle cx="46" cy="11" r="7"/>
+      <circle cx="56" cy="15" r="5"/>
+    </g>
+    <g fill="#dfe6ea">
+      <rect x="3" y="12" width="62" height="10" rx="5"/>
+      <circle cx="16" cy="13" r="7"/>
+      <circle cx="31" cy="10" r="8"/>
+      <circle cx="46" cy="11" r="7"/>
+      <circle cx="56" cy="15" r="5"/>
+    </g>
+    <path d="M8 19.5 H60" stroke="#9d9e9e" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+</svg>

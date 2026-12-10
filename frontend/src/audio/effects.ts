@@ -48,7 +48,28 @@ export const EFFECTS = {
     { wave: 'triangle', freq: n('A6'), duration: 0.2, volume: 0.5 },
   ],
   /** The phone imp is about to appear: a ringing trill. */
-  ring: Array.from({ length: 10 }, (_, i): Tone => ({ wave: 'square', freq: i % 2 ? 1300 : 1050, duration: 0.035, volume: 0.15, envelope: 'hold', duty: 0.25 })),
+  ring: ringing(10),
+  /** Collected a "Rückruf" phone: it rings twice. */
+  callback: [...ringing(6), ...ringing(6, 0.32)],
+  /** Called back after a fall: a ring, then the cord pulls the player up with a springy glide. */
+  recall: [...ringing(8), { wave: 'square', freq: 180, to: 1100, duration: 0.75, volume: 0.22, at: 0.45, vibrato: { depth: 1.5, rate: 14 } }],
+  /** Set down on the platform: a soft landing and the click of a handset hung up. */
+  recallLand: [
+    { wave: 'noise', freq: 700, duration: 0.08, volume: 0.45 },
+    { wave: 'square', freq: 520, to: 260, duration: 0.05, volume: 0.25, at: 0.12 },
+    { wave: 'square', freq: 260, duration: 0.04, volume: 0.2, at: 0.17 },
+  ],
+  /** A key of the terminal in the zone change: a short mechanical click. */
+  key: [
+    { wave: 'noise', freq: 6000, duration: 0.012, volume: 0.35 },
+    { wave: 'square', freq: 140, to: 90, duration: 0.025, volume: 0.18, at: 0 },
+  ],
+  /** Enter: a heavier click, and the key coming back up. */
+  keyEnter: [
+    { wave: 'noise', freq: 4000, duration: 0.02, volume: 0.45 },
+    { wave: 'square', freq: 110, to: 70, duration: 0.05, volume: 0.25, at: 0 },
+    { wave: 'noise', freq: 2500, duration: 0.015, volume: 0.3, at: 0.07 },
+  ],
   gameOver: [
     ...arpeggio(['G4', 'F#4', 'F4'], 0.2, 'square', 0.3, 'hold'),
     { wave: 'square', freq: n('E4'), to: n('C4'), duration: 0.7, volume: 0.3, vibrato: { depth: 0.4, rate: 6 } },
@@ -69,6 +90,13 @@ export const EFFECTS = {
     { wave: 'square', freq: n('E6'), duration: 0.05, volume: 0.22, envelope: 'hold', duty: 0.25 },
     { wave: 'square', freq: n('B6'), duration: 0.05, volume: 0.22, envelope: 'hold', duty: 0.25 },
     { wave: 'square', freq: n('E7'), duration: 0.25, volume: 0.2, duty: 0.25 },
+  ],
+  /** Rating star of the hotline: a quick rising sparkle, lighter than the points. */
+  star: arpeggio(['A5', 'E6', 'A6'], 0.045, 'triangle', 0.4),
+  /** The customer satisfaction of the hotline is shown. */
+  rating: [
+    ...arpeggio(['E5', 'G5', 'B5'], 0.08, 'square', 0.22, 'hold'),
+    { wave: 'square', freq: n('E6'), duration: 0.4, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
   ],
   jetpackIgnite: [{ wave: 'noise', freq: 5000, to: 900, duration: 0.3, volume: 0.45 }],
   /** Engine noise for the whole flight; stopped when the jetpack falls off. */
@@ -116,6 +144,11 @@ export const EFFECTS = {
 } satisfies Record<string, Tone[]>;
 
 export type SoundName = keyof typeof EFFECTS;
+
+/** A phone bell: `count` short alternating tones, from `at` seconds on. */
+function ringing(count: number, at = 0): Tone[] {
+  return Array.from({ length: count }, (_, i): Tone => ({ wave: 'square', freq: i % 2 ? 1300 : 1050, duration: 0.035, volume: 0.15, envelope: 'hold', duty: 0.25, at: at + i * 0.035 }));
+}
 
 function arpeggio(notes: string[], step: number, wave: Tone['wave'], volume: number, envelope: Tone['envelope'] = 'fade'): Tone[] {
   return notes.map((note) => ({ wave, freq: n(note), duration: step, volume, envelope }));

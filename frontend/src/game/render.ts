@@ -1,5 +1,8 @@
 import {
   BULLET_RADIUS,
+  CLOUD_CARRY,
+  CLOUD_FROZEN,
+  cloudCycle,
   ENEMY_BULLET_HEIGHT,
   ENEMY_BULLET_WIDTH,
   JETPACK_SPUTTER,
@@ -9,6 +12,7 @@ import {
   PLATFORM_HEIGHT,
   PLAYER_WIDTH,
   POWER_UP_SIZE,
+  RECALL_LOWER,
   SHORT_PLATFORM_WIDTH,
   VIEW_HEIGHT,
   WORLD_WIDTH,
@@ -19,8 +23,10 @@ import {
   type Player,
   type PowerUp,
 } from './engine';
-import { drawHud, drawPopups, FONT_FAMILY, type Hud } from './hud';
+import { CORD_TOP, drawHandsetOnCord, HANDSET_ON_HEAD, HANDSET_SIZE, ringAngle } from './cord';
+import { drawHud, drawPopups, drawRetract, FONT_FAMILY, text, type Hud } from './hud';
 import { PALETTE, parseHex } from './palette';
+import type { Pictures } from './pictures';
 import { ACCESSORY_ANCHORS, DEFAULT_SKIN, type Pose, type Skin } from './skin';
 import type { SpriteName, Sprites } from './sprites';
 import { backgroundAt, PIXELS_PER_METER, ZONES } from './zones';
@@ -28,7 +34,8 @@ import { backgroundAt, PIXELS_PER_METER, ZONES } from './zones';
 /**
  * Two layers (see docs/konzept-arcade.md, "Grafik"):
  * 1. The background is pixel art: drawn into a small offscreen canvas (1 art pixel = 2 world pixels)
- *    and scaled up without smoothing.
+ *    and scaled up without smoothing. A zone with a background picture (so far the hotline) gets it
+ *    drawn sharp on top.
  * 2. Everything else is drawn sharp at the full canvas resolution, with anti-aliasing.
  */
 export const ART_PIXEL = 2;
@@ -36,8 +43,10 @@ const BACKGROUND_WIDTH = WORLD_WIDTH / ART_PIXEL;
 const BACKGROUND_HEIGHT = VIEW_HEIGHT / ART_PIXEL;
 /** Things this far above or below the screen are still drawn: springs, smoke and hit points stick out. */
 const DRAW_MARGIN = 100;
-/** Spacing of the notepad grid, in art pixels. */
-const GRID = 10;
+/** The background picture scrolls at this share of the world's speed (parallax). */
+const PICTURE_PARALLAX = 0.5;
+/** A "Bitte warten" cloud shakes and flickers this long before it freezes. */
+const CLOUD_WARNING = 0.6;
 /** Imp shirt: centre of the logo relative to the monster position. */
 const LOGO_ANCHOR = { x: MONSTER_WIDTH / 2, y: 30 };
 
@@ -52,10 +61,13 @@ export function viewBackground(state: GameState): ReturnType<typeof backgroundAt
 export class Renderer {
   private readonly background: HTMLCanvasElement;
   private readonly backgroundCtx: CanvasRenderingContext2D;
+  /** The background picture scaled to the canvas width, once per picture and canvas size. */
+  private tile: { file: string; scale: number; canvas: HTMLCanvasElement } | undefined;
 
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
     private readonly sprites: Sprites,
+    private readonly pictures: Pictures,
     /** Hat and glasses of the player's skin (the colours are already in the sprites). */
     private readonly skin: Skin = DEFAULT_SKIN,
   ) {
@@ -73,6 +85,7 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.background, 0, 0, WORLD_WIDTH, VIEW_HEIGHT);
     ctx.imageSmoothingEnabled = true;
+    this.drawPicture(state, scale);
 
     ctx.translate(0, -state.cameraY);
     // Only what is near the screen: after the cheat mode flew back down, the whole climb above is still there.
@@ -116,48 +129,68 @@ export class Renderer {
     }
     ctx.globalAlpha = 1;
     drawPopups(ctx, hud);
+    drawRetract(ctx, hud, state, this.sprites, scale);
 
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     drawHud(ctx, hud, state, this.sprites, scale);
   }
 
   /**
-   * The zone's background, chosen by the camera height, so it also works during the intro descent.
-   * Until the pixel-art pictures exist, every zone is a flat placeholder colour; only the hotline has
-   * its notepad grid. Before a zone boundary the colours blend over.
-   * Positions are whole art pixels, otherwise slow scrolling flickers.
+   * The zone's background colour, chosen by the camera height, so it also works during the intro
+   * descent. Until the pixel-art pictures exist, every zone is a flat placeholder colour. Before a
+   * zone boundary the colours blend over.
    */
   private drawBackground(state: GameState) {
     const bg = this.backgroundCtx;
-    const { zone, blend, color } = viewBackground(state);
-    bg.fillStyle = color;
+    bg.fillStyle = viewBackground(state).color;
     bg.fillRect(0, 0, BACKGROUND_WIDTH, BACKGROUND_HEIGHT);
-    if (zone === 0) {
-      bg.globalAlpha = 1 - blend;
-      this.drawNotepad(state.cameraY);
-      bg.globalAlpha = 1;
-    }
   }
 
-  /** The hotline's notepad grid. */
-  private drawNotepad(cameraY: number) {
-    const bg = this.backgroundCtx;
-    bg.fillStyle = PALETTE.paperLine;
-    for (let x = GRID; x < BACKGROUND_WIDTH; x += GRID) {
-      bg.fillRect(x, 0, 1, BACKGROUND_HEIGHT);
+  /**
+   * The zone's background picture over its colour: sharp, as wide as the playfield and repeated
+   * upwards. It scrolls at half the speed of the world (parallax), so climbing is visible even
+   * without platforms. Before the zone boundary it fades out with the colour blend.
+   */
+  private drawPicture(state: GameState, scale: number) {
+    const { zone, blend } = viewBackground(state);
+    const file = ZONES[zone].picture;
+    const picture = file && this.pictures.get(file);
+    if (!file || !picture || blend >= 1) {
+      return;
     }
-    // The horizontal lines scroll with the world, so climbing is visible even without platforms.
-    const scroll = Math.round(-cameraY / ART_PIXEL);
-    const offset = ((scroll % GRID) + GRID) % GRID;
-    for (let y = offset; y < BACKGROUND_HEIGHT; y += GRID) {
-      bg.fillRect(0, y, BACKGROUND_WIDTH, 1);
+    const tile = this.pictureTile(file, picture, scale);
+    // In canvas pixels and whole: the tiles meet without a seam, slow scrolling does not flicker.
+    const scroll = Math.round(-state.cameraY * PICTURE_PARALLAX * scale);
+    const offset = ((scroll % tile.height) + tile.height) % tile.height;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1 - blend;
+    for (let y = offset - tile.height; y < ctx.canvas.height; y += tile.height) {
+      ctx.drawImage(tile, 0, y);
     }
-    bg.fillStyle = PALETTE.pink;
-    bg.fillRect(16, 0, 1, BACKGROUND_HEIGHT);
+    ctx.restore();
+  }
+
+  private pictureTile(file: string, picture: HTMLImageElement, scale: number): HTMLCanvasElement {
+    if (this.tile?.file !== file || this.tile.scale !== scale) {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(WORLD_WIDTH * scale);
+      canvas.height = Math.round((canvas.width * picture.naturalHeight) / picture.naturalWidth);
+      const ctx = canvas.getContext('2d')!;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
+      this.tile = { file, scale, canvas };
+    }
+    return this.tile.canvas;
   }
 
   private drawPlatform(platform: Platform, time: number, scale: number) {
     const ctx = this.ctx;
+    if (platform.kind === 'cloud') {
+      this.drawCloud(platform, time, scale);
+      return;
+    }
     const sprite = platformSprite(platform);
     if (platform.broken) {
       // Two halves tilting away from each other while falling.
@@ -182,9 +215,44 @@ export class Renderer {
     }
   }
 
+  /**
+   * A "Bitte warten" cloud: white while it carries. Shortly before it freezes it shakes and flickers;
+   * frozen it is grey, with a loading ring that is full when it carries again.
+   */
+  private drawCloud(platform: Platform, time: number, scale: number) {
+    const ctx = this.ctx;
+    const cycle = cloudCycle(platform, time);
+    const isFrozen = cycle >= CLOUD_CARRY;
+    const warning = !isFrozen && cycle > CLOUD_CARRY - CLOUD_WARNING;
+    const shake = warning ? Math.sin(time * 60) * 1.2 : 0;
+    const flicker = warning && Math.floor(time * 10) % 2 === 0;
+    this.sprites.draw(ctx, isFrozen || flicker ? 'platform-cloud-frozen' : 'platform-cloud', platform.x + shake, platform.y, scale);
+    if (!isFrozen) {
+      return;
+    }
+    const cx = platform.x + platform.width / 2;
+    const cy = platform.y + 3;
+    const progress = (cycle - CLOUD_CARRY) / CLOUD_FROZEN;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = PALETTE.white;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = PALETTE.blueDark;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+    ctx.stroke();
+    text(ctx, 'BITTE WARTEN', cx, platform.y - 20, 8, PALETTE.white, 'center');
+  }
+
   private drawPlayer(player: Player, state: GameState, scale: number) {
     const ctx = this.ctx;
     const time = state.time;
+    if (state.recall) {
+      this.drawRecall(player, state, scale);
+      return;
+    }
     if (state.parachute || state.phase === 'intro') {
       // Swinging gently under the canopy.
       ctx.save();
@@ -217,6 +285,30 @@ export class Renderer {
     ctx.restore();
   }
 
+  /**
+   * Called back with the "Rückruf" phone: the handset drops on its curly cord from the top of the
+   * screen down to the player, who holds on to it on top of the head and is pulled up, swinging a little.
+   */
+  private drawRecall(player: Player, state: GameState, scale: number) {
+    const ctx = this.ctx;
+    const recall = state.recall!;
+    const x = player.x + PLAYER_WIDTH / 2;
+    const cordTop = state.cameraY + CORD_TOP;
+    const onHead = player.y + HANDSET_ON_HEAD;
+    const lowered = Math.min(1, recall.time / RECALL_LOWER);
+    const above = cordTop - HANDSET_SIZE;
+    const top = above + (onHead - above) * lowered * lowered; // falling, faster and faster
+    ctx.save();
+    ctx.translate(x, player.y);
+    ctx.rotate(Math.sin(state.time * 9) * 0.07);
+    if (player.facing < 0) {
+      ctx.scale(-1, 1);
+    }
+    this.drawFigure('jump', scale);
+    ctx.restore();
+    drawHandsetOnCord(ctx, this.sprites, scale, x, top, cordTop);
+  }
+
   /** The figure with glasses and hat at the anchor points of the pose; origin at the top centre. */
   private drawFigure(pose: Pose, scale: number) {
     const ctx = this.ctx;
@@ -241,6 +333,13 @@ export class Renderer {
     const bob = Math.sin(time * 4 + powerUp.id) * 3;
     if (powerUp.kind === 'points') {
       drawPointsPlaceholder(ctx, powerUp, bob);
+    } else if (powerUp.kind === 'callback') {
+      // The "Rückruf" phone rings now and then.
+      ctx.save();
+      ctx.translate(powerUp.x + POWER_UP_SIZE / 2, powerUp.y + POWER_UP_SIZE / 2 + bob);
+      ctx.rotate(ringAngle(time + powerUp.id * 0.37));
+      this.sprites.draw(ctx, 'callback', -POWER_UP_SIZE / 2, -POWER_UP_SIZE / 2, scale);
+      ctx.restore();
     } else {
       this.sprites.draw(ctx, powerUp.kind, powerUp.x, powerUp.y + bob, scale);
     }
@@ -409,7 +508,7 @@ function platformSprite(platform: Platform): SpriteName {
  */
 function drawPointsPlaceholder(ctx: CanvasRenderingContext2D, powerUp: PowerUp, bob: number) {
   const zone = Math.max(0, ZONES.findIndex((z) => z.pointsSkin === powerUp.skin));
-  const color = ZONES[zone].pointsColor;
+  const color = ZONES[zone].pointsColor ?? PALETTE.grey;
   const cx = powerUp.x + POWER_UP_SIZE / 2;
   const cy = powerUp.y + POWER_UP_SIZE / 2 + bob;
   ctx.fillStyle = color;

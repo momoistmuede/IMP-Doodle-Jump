@@ -1,5 +1,6 @@
 import { mixSeed, seededRandom, type Random } from './seed';
-import { impSkin, PIXELS_PER_METER, ZONES, zoneIndexAtPx, zoneParams, type MonsterKind } from './zones';
+import { typedCount, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, type ZoneChange } from './zoneChange';
+import { impSkin, PIXELS_PER_METER, ZONE_HEIGHT_M, ZONES, zoneIndexAtPx, zoneParams, type MonsterKind } from './zones';
 
 export type { MonsterKind } from './zones';
 
@@ -18,6 +19,7 @@ export const VIEW_HEIGHT = 600;
 export const GRAVITY = 1800;
 /** Apex of a normal jump: JUMP_VELOCITY² / (2 · GRAVITY) ≈ 235 px. */
 export const JUMP_VELOCITY = 920;
+const JUMP_APEX = JUMP_VELOCITY ** 2 / (2 * GRAVITY);
 export const SPRING_VELOCITY = 1500;
 export const MOVE_SPEED = 320;
 
@@ -28,6 +30,8 @@ const FEET_INSET = 8;
 
 export const PLATFORM_WIDTH = 68;
 export const PLATFORM_HEIGHT = 14;
+/** The start platform, of the round and of every zone, is this far above the bottom edge of the screen. */
+const START_PLATFORM_OFFSET = 60;
 /** Largest vertical distance between two platforms of the climbable chain; well below the jump apex. */
 export const MAX_GAP = 170;
 
@@ -85,6 +89,21 @@ const POWER_UP_HOVER = 36;
 /** A heart at full lives gives points instead. */
 export const HEART_BONUS = 100;
 export const POINTS_BONUS = 200;
+/** A rating star of the hotline: a satisfied customer and a few points. */
+export const STAR_BONUS = 50;
+/** Height of a zone in px; the hotline, where the rating stars are, is the first one. */
+const ZONE_HEIGHT_PX = ZONE_HEIGHT_M * PIXELS_PER_METER;
+const HOTLINE_HEIGHT = ZONE_HEIGHT_PX;
+/**
+ * "Rückruf" phone: an extra life for one fall. Instead of the parachute (and a heart) the player is
+ * called back: a handset comes down on its curly cord, then the cord pulls the player up onto a
+ * platform near the bottom edge of the screen.
+ */
+export const RECALL_LOWER = 0.45;
+export const RECALL_PULL = 0.9;
+export const RECALL_DURATION = RECALL_LOWER + RECALL_PULL;
+/** The platform the cord pulls the player onto: this far above the bottom edge of the screen. */
+export const RECALL_PLATFORM_OFFSET = 90;
 
 /** Jetpack: 3 s straight up at a fixed speed (about 270 m); the flame sputters in the last 0.75 s. */
 export const JETPACK_DURATION = 3;
@@ -113,8 +132,17 @@ const SHORT_SPEED_FACTOR = 1.3;
 export const CRUMBLE_DELAY = 1;
 /** Horizontal room between a one-time platform and its permanent alternative. */
 const ALTERNATIVE_SPACING = PLAYER_WIDTH;
+/**
+ * "Bitte warten" cloud, a chain platform of the hotline: it carries for CLOUD_CARRY seconds, then
+ * freezes and carries nothing for CLOUD_FROZEN seconds, over and over. Whoever waits below gets up.
+ */
+export const CLOUD_CARRY = 3;
+export const CLOUD_FROZEN = 2;
+const CLOUD_CYCLE = CLOUD_CARRY + CLOUD_FROZEN;
+/** No clouds in the first metres, where a new player learns to jump. */
+const CLOUD_START_HEIGHT = 500;
 
-export type PlatformKind = 'normal' | 'moving' | 'breaking' | 'rescue' | 'vanishing' | 'crumbling' | 'vertical' | 'spiked';
+export type PlatformKind = 'normal' | 'moving' | 'breaking' | 'rescue' | 'vanishing' | 'crumbling' | 'vertical' | 'spiked' | 'cloud';
 
 export interface Platform {
   id: number;
@@ -132,7 +160,7 @@ export interface Platform {
   fallVelocity: number;
   /** Crumbling platforms: seconds until they break, or -1 before the first landing. */
   crumble: number;
-  /** Vertical platforms: centre of the movement, phase (rad) and angular speed (rad/s). */
+  /** Vertical platforms: centre of the movement, phase (rad) and angular speed (rad/s). Clouds: phase of the freeze cycle (s). */
   baseY: number;
   phase: number;
   omega: number;
@@ -174,7 +202,7 @@ export interface Bullet {
   y: number;
 }
 
-export type PowerUpKind = 'jetpack' | 'heart' | 'points';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star';
 
 export interface PowerUp {
   id: number;
@@ -232,12 +260,27 @@ export type GameEvent =
   | { type: 'parachuteOpen' }
   | { type: 'parachuteLand' }
   | { type: 'heart' }
+  /** A heart at full lives, or a "Rückruf" phone while already holding one: points instead. */
   | { type: 'heartBonus'; x: number; y: number; points: number }
+  /** Collected a "Rückruf" phone. */
+  | { type: 'callback' }
+  /** Fell off with the phone: the handset comes down; then the cord pulls the player up. */
+  | { type: 'recall' }
+  /** The cord set the player down on the platform; the handset goes back up from (x, y). */
+  | { type: 'recallLand'; x: number; y: number }
   | { type: 'points'; x: number; y: number; points: number }
+  /** Collected a rating star (hotline). */
+  | { type: 'star'; x: number; y: number; points: number }
+  /** The hotline is done: the customer satisfaction from its stars, 1 to 5 (`satisfaction`). */
+  | { type: 'satisfaction'; rating: number }
   | { type: 'jetpackStart' }
   | { type: 'jetpackSputter' }
   | { type: 'jetpackEnd' }
-  /** Reached a zone for the first time in this round. */
+  /** Reached a zone for the first time in this round: the game pauses (zoneChange.ts). */
+  | { type: 'zoneChange'; zone: number }
+  /** A key of the terminal in the zone change: a character of the command, or Enter. */
+  | { type: 'terminalKey'; enter: boolean }
+  /** The zone change is over: the round goes on at the start of the zone. */
   | { type: 'zoneEnter'; zone: number }
   | { type: 'introStart' }
   /** The intro passes into a zone (descending). */
@@ -247,8 +290,11 @@ export type GameEvent =
   | { type: 'cheat'; on: boolean };
 
 export interface GameState {
-  /** The round starts with the intro; the player only takes control once it has landed. */
-  phase: 'intro' | 'playing';
+  /**
+   * The round starts with the intro; the player only takes control once it has landed. Every new
+   * zone pauses the game for the zone change.
+   */
+  phase: 'intro' | 'playing' | 'zoneChange';
   /** Seconds since the start of the round, while in the intro. */
   introTime: number;
   /** Zone the intro currently shows, for its banners. */
@@ -279,6 +325,12 @@ export interface GameState {
   parachute: boolean;
   /** Seconds of jetpack flight left (0 = none). */
   jetpack: number;
+  /** Holds a "Rückruf" phone: the next fall costs nothing (`recall`). */
+  callback: boolean;
+  /** Being pulled up on the cord: seconds since the fall, from where to where, and onto which platform. */
+  recall: { time: number; fromX: number; fromY: number; toX: number; platformId: number } | null;
+  /** The pause at a zone boundary while phase is 'zoneChange'. */
+  zoneChange: ZoneChange | null;
   /** Id of the rescue platform while on the parachute. */
   rescueId: number | null;
   over: boolean;
@@ -296,6 +348,11 @@ export interface GameState {
   lastMonsterY: number;
   /** y of the last power-up per kind, for the minimum distance between them. */
   lastPowerUpY: Record<PowerUpKind, number>;
+  /**
+   * Rating stars of the hotline: collected, and missed (left the screen at the bottom). Once nothing
+   * of the hotline is on screen any more, the rating is final (`satisfaction`).
+   */
+  stars: { collected: number; missed: number; final: boolean };
   nextId: number;
   /** The world comes from this seed (seed.ts): each step of the chain gets its own random numbers from it. */
   seed: number;
@@ -316,8 +373,9 @@ interface PowerUpType {
   chance: (state: GameState) => number;
   /** Minimum distance to the last power-up of the same kind, in px. */
   minDistance: number;
-  /** Lowest height (px) at which it appears. */
+  /** Lowest height (px) at which it appears, and the height from which on it no longer does. */
   minHeight: number;
+  maxHeight?: number;
   collect: (state: GameState, powerUp: PowerUp) => void;
 }
 
@@ -351,17 +409,67 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
       }
     },
   },
+  // "Rückruf" phone: an extra life for one fall (see `recall`). Only in the hotline, in place of the
+  // points power-up there, and only one at a time; the player keeps it beyond the hotline.
+  callback: {
+    chance: (state) => (state.callback ? 0 : 0.02),
+    minDistance: 2000,
+    minHeight: 1000,
+    maxHeight: HOTLINE_HEIGHT,
+    collect: (state, powerUp) => {
+      if (!state.callback) {
+        state.callback = true;
+        state.events.push({ type: 'callback' });
+      } else {
+        state.bonus += HEART_BONUS;
+        state.events.push({ type: 'heartBonus', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: HEART_BONUS });
+      }
+    },
+  },
   // The most frequent power-up; its look depends on the zone, the effect does not.
   points: {
     chance: () => 0.02,
     minDistance: 300,
-    minHeight: 0,
+    minHeight: HOTLINE_HEIGHT, // not in the hotline: there the "Rückruf" phone takes its place
     collect: (state, powerUp) => {
       state.bonus += POINTS_BONUS;
       state.events.push({ type: 'points', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: POINTS_BONUS });
     },
   },
+  // Only in the hotline: every star is a satisfied customer. Last in the order, so it never crowds out the others.
+  star: {
+    chance: (state) => (state.stars.final ? 0 : 0.2),
+    minDistance: 200,
+    minHeight: 0,
+    maxHeight: HOTLINE_HEIGHT,
+    collect: (state, powerUp) => {
+      state.bonus += STAR_BONUS;
+      if (!state.stars.final) {
+        state.stars.collected++;
+      }
+      state.events.push({ type: 'star', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: STAR_BONUS });
+    },
+  },
 };
+
+/**
+ * Customer satisfaction of the hotline: every collected star is a satisfied customer (5 stars), every
+ * missed one an unhappy customer (1 star); the average, or null before the first star was passed.
+ */
+export function satisfaction(stars: GameState['stars']): number | null {
+  const passed = stars.collected + stars.missed;
+  return passed === 0 ? null : 1 + (4 * stars.collected) / passed;
+}
+
+/** Seconds into the freeze cycle of a "Bitte warten" cloud: it carries below CLOUD_CARRY, then it is frozen. */
+export function cloudCycle(platform: Platform, time: number): number {
+  return (((time + platform.phase) % CLOUD_CYCLE) + CLOUD_CYCLE) % CLOUD_CYCLE;
+}
+
+/** A frozen "Bitte warten" cloud carries nothing: whoever lands on it or stands on it falls through. */
+export function frozen(platform: Platform, time: number): boolean {
+  return platform.kind === 'cloud' && cloudCycle(platform, time) >= CLOUD_CARRY;
+}
 
 export function createInput(): Input {
   return { left: false, right: false, jump: false, fire: false, skip: false, up: false, down: false };
@@ -372,7 +480,7 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
   const startPlatform: Platform = {
     id: 1,
     x: (WORLD_WIDTH - PLATFORM_WIDTH) / 2,
-    y: VIEW_HEIGHT - 60,
+    y: VIEW_HEIGHT - START_PLATFORM_OFFSET,
     width: PLATFORM_WIDTH,
     kind: 'normal',
     vx: 0,
@@ -381,7 +489,7 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     broken: false,
     fallVelocity: 0,
     crumble: -1,
-    baseY: VIEW_HEIGHT - 60,
+    baseY: VIEW_HEIGHT - START_PLATFORM_OFFSET,
     phase: 0,
     omega: 0,
   };
@@ -416,12 +524,16 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     invulnerable: 0,
     parachute: false,
     jetpack: 0,
+    callback: false,
+    recall: null,
+    zoneChange: null,
     rescueId: null,
     over: false,
     time: 0,
     fireCooldown: 0,
     cheat: false,
     cheated: false,
+    stars: { collected: 0, missed: 0, final: false },
     nextId: 2,
     seed,
     fills: 0,
@@ -450,7 +562,7 @@ function startOfWorld(startPlatform: Platform) {
     chainTop: [startPlatform],
     chainSteps: 0,
     lastMonsterY: 0,
-    lastPowerUpY: { jetpack: Infinity, heart: Infinity, points: Infinity },
+    lastPowerUpY: { jetpack: Infinity, heart: Infinity, callback: Infinity, points: Infinity, star: Infinity },
   };
 }
 
@@ -461,6 +573,10 @@ export function heightOf(state: GameState): number {
 
 export function update(state: GameState, input: Input, dt: number): void {
   if (state.over) {
+    return;
+  }
+  if (state.phase === 'zoneChange') {
+    updateZoneChange(state, input, dt); // the world stands still, its clock too
     return;
   }
   state.time += dt;
@@ -480,7 +596,7 @@ export function update(state: GameState, input: Input, dt: number): void {
   const player = state.player;
   player.shootPose = Math.max(0, player.shootPose - dt);
 
-  if (input.fire && state.fireCooldown === 0 && !player.hit && !state.parachute && state.jetpack === 0) {
+  if (input.fire && state.fireCooldown === 0 && !player.hit && !state.parachute && !state.recall && state.jetpack === 0) {
     state.bullets.push({ id: state.nextId++, x: player.x + PLAYER_WIDTH / 2, y: player.y });
     state.fireCooldown = FIRE_COOLDOWN;
     player.shootPose = 0.2;
@@ -489,7 +605,9 @@ export function update(state: GameState, input: Input, dt: number): void {
 
   const previousY = player.y;
   movePlatforms(state, dt);
-  if (state.parachute) {
+  if (state.recall) {
+    pullUp(state, dt);
+  } else if (state.parachute) {
     floatDown(state, input, dt);
   } else if (state.jetpack > 0) {
     fly(state, input, dt);
@@ -519,7 +637,7 @@ export function update(state: GameState, input: Input, dt: number): void {
   const zone = zoneIndexAtPx(state.maxHeight);
   if (zone > state.zone) {
     state.zone = zone;
-    state.events.push({ type: 'zoneEnter', zone });
+    startZoneChange(state, zone);
   }
   state.score = Math.floor(state.maxHeight / PIXELS_PER_POINT) + state.killPoints + state.bonus;
 
@@ -529,9 +647,97 @@ export function update(state: GameState, input: Input, dt: number): void {
   }
   removeBelowScreen(state);
 
-  if (!state.parachute && player.y > state.cameraY + VIEW_HEIGHT) {
+  if (!state.parachute && !state.recall && player.y > state.cameraY + VIEW_HEIGHT) {
     fellOff(state);
   }
+}
+
+/** A new zone: the game pauses (zoneChange.ts); the first zone change also makes the hotline's rating final. */
+function startZoneChange(state: GameState, zone: number) {
+  state.events.push({ type: 'zoneChange', zone });
+  const rating = finishHotline(state);
+  state.phase = 'zoneChange';
+  state.zoneChange = { zone, time: 0, rating };
+}
+
+/**
+ * The zone change runs its clock; key clicks for the typed characters and Enter. When the terminal
+ * window closes, the player is put at the start of the zone; then the round goes on. Skipping jumps
+ * to the closing window.
+ */
+function updateZoneChange(state: GameState, input: Input, dt: number) {
+  const change = state.zoneChange!;
+  const timeline = zoneChangeTimeline(change.zone, change.rating);
+  const skip = input.skip && change.time >= ZONE_CHANGE_SKIP_GRACE && change.time < timeline.close;
+  // Skipped keys stay silent: the clock goes straight to the closing window.
+  const before = skip ? timeline.close : change.time;
+  change.time = before + dt;
+  for (let i = typedCount(timeline, before); i < typedCount(timeline, change.time); i++) {
+    state.events.push({ type: 'terminalKey', enter: false });
+  }
+  if (before < timeline.enter && change.time >= timeline.enter) {
+    state.events.push({ type: 'terminalKey', enter: true });
+  }
+  if (skip || (before < timeline.close && change.time >= timeline.close)) {
+    placeAtZoneStart(state, change.zone);
+  }
+  if (change.time >= timeline.end) {
+    state.phase = 'playing';
+    state.zoneChange = null;
+    state.jumpLocked = input.jump;
+    state.events.push({ type: 'zoneEnter', zone: change.zone });
+  }
+}
+
+/**
+ * The start of a zone, like the start of the round: a platform at the zone boundary near the bottom
+ * edge of the screen, the player standing on it (on the jetpack or in cheat mode flying on from there).
+ * The chain reaches across the boundary without a gap, so its next step is in reach.
+ */
+function placeAtZoneStart(state: GameState, zone: number) {
+  const y = state.startY - zone * ZONE_HEIGHT_PX + PLAYER_HEIGHT; // the player stands at exactly zone · 1000 m
+  const platform = newPlatform(state, 0, y, 'normal');
+  platform.x = freeX(state, y, PLATFORM_WIDTH, (WORLD_WIDTH - PLATFORM_WIDTH) / 2);
+  state.platforms.push(platform);
+  const player = state.player;
+  player.x = platform.x + (PLATFORM_WIDTH - PLAYER_WIDTH) / 2;
+  player.y = y - PLAYER_HEIGHT;
+  player.vx = 0;
+  player.vy = 0;
+  player.shootPose = 0;
+  player.standingOn = state.jetpack > 0 || state.cheat ? null : platform.id;
+  state.cameraY = Math.min(state.cameraY, y + START_PLATFORM_OFFSET - VIEW_HEIGHT);
+  state.bullets = [];
+  state.enemyBullets = [];
+  state.invulnerable = Math.max(state.invulnerable, LANDING_INVULNERABILITY);
+  generatePlatforms(state);
+  removeBelowScreen(state);
+}
+
+/**
+ * x for a new platform of `width` at height y: `preferred` if that place is free, otherwise the
+ * nearest free one (or `preferred` if there is none). Free: no platform right beside it at about the
+ * same height, and no spikes above it within a jump, where the player would come down on them.
+ */
+function freeX(state: GameState, y: number, width: number, preferred: number): number {
+  const max = WORLD_WIDTH - width;
+  const start = clamp(preferred, 0, max);
+  const besideX = (x: number, p: Platform, spare: number) => x - spare < p.x + p.width && x + width + spare > p.x;
+  const blocked = (x: number) =>
+    state.platforms.some(
+      (p) =>
+        !p.broken &&
+        ((Math.abs(p.y - y) < 3 * PLATFORM_HEIGHT && besideX(x, p, FEET_INSET)) ||
+          (p.kind === 'spiked' && p.y < y && y - p.y < JUMP_APEX && besideX(x, p, PLAYER_WIDTH))),
+    );
+  for (let step = 0; step <= max; step += 10) {
+    for (const x of [start - step, start + step]) {
+      if (x >= 0 && x <= max && !blocked(x)) {
+        return x;
+      }
+    }
+  }
+  return start;
 }
 
 /**
@@ -638,8 +844,8 @@ function movePlayer(state: GameState, input: Input, dt: number) {
     if (platform && !platform.broken) {
       player.x += platform.dx;
     }
-    if (!platform || platform.broken || !feetOverlap(player, platform)) {
-      player.standingOn = null; // walked off the edge
+    if (!platform || platform.broken || frozen(platform, state.time) || !feetOverlap(player, platform)) {
+      player.standingOn = null; // walked off the edge, or the cloud froze
     } else if (input.jump && !player.hit) {
       player.standingOn = null;
       player.vy = -JUMP_VELOCITY;
@@ -669,7 +875,7 @@ function movePlayer(state: GameState, input: Input, dt: number) {
   // Landing: the feet crossed the top of a platform in this frame; the highest one wins.
   let landing: Platform | undefined;
   for (const platform of state.platforms) {
-    if (!platform.broken && previousFeet <= platform.y && feet >= platform.y && feetOverlap(player, platform)) {
+    if (!platform.broken && !frozen(platform, state.time) && previousFeet <= platform.y && feet >= platform.y && feetOverlap(player, platform)) {
       if (!landing || platform.y < landing.y) {
         landing = platform;
       }
@@ -728,10 +934,14 @@ function wrap(player: Player) {
   }
 }
 
-/** Fell below the screen: open the parachute, or game over with the last heart. */
+/** Fell below the screen: called back with the "Rückruf" phone, else the parachute, or game over with the last heart. */
 function fellOff(state: GameState) {
   if (state.player.hit) {
     state.over = true; // already dead
+    return;
+  }
+  if (state.callback) {
+    recall(state);
     return;
   }
   state.lives--;
@@ -783,6 +993,48 @@ function fly(state: GameState, input: Input, dt: number) {
     player.vy = -JUMP_VELOCITY;
     state.invulnerable = Math.max(state.invulnerable, JETPACK_LANDING_INVULNERABILITY);
     state.events.push({ type: 'jetpackEnd' });
+  }
+}
+
+/**
+ * Fell off with a "Rückruf" phone: no heart lost, no parachute. A platform appears near the bottom
+ * edge of the screen, below the player if that place is free; the handset comes down on its cord and
+ * pulls the player up onto it (`pullUp`). The chain on screen goes on from there without a gap.
+ */
+function recall(state: GameState) {
+  const player = state.player;
+  state.callback = false;
+  const y = state.cameraY + VIEW_HEIGHT - RECALL_PLATFORM_OFFSET;
+  const platform = newPlatform(state, 0, y, 'rescue', RESCUE_PLATFORM_WIDTH);
+  platform.x = freeX(state, y, RESCUE_PLATFORM_WIDTH, player.x + PLAYER_WIDTH / 2 - RESCUE_PLATFORM_WIDTH / 2);
+  state.platforms.push(platform);
+  const fromY = state.cameraY + VIEW_HEIGHT;
+  state.recall = { time: 0, fromX: player.x, fromY, toX: clamp(player.x, platform.x, platform.x + platform.width - PLAYER_WIDTH), platformId: platform.id };
+  player.standingOn = null;
+  player.vx = 0;
+  player.vy = 0;
+  player.y = fromY;
+  state.events.push({ type: 'recall' });
+}
+
+/** First the handset comes down, then the cord pulls the player up onto the platform, a little beyond and back. */
+function pullUp(state: GameState, dt: number) {
+  const recall = state.recall!;
+  const player = state.player;
+  const platform = state.platforms.find((p) => p.id === recall.platformId)!;
+  recall.time += dt;
+  const pull = clamp((recall.time - RECALL_LOWER) / RECALL_PULL, 0, 1);
+  const target = platform.y - PLAYER_HEIGHT;
+  player.x = recall.fromX + (recall.toX - recall.fromX) * easeInOut(pull);
+  player.y = recall.fromY + (target - recall.fromY) * easeOutBack(pull);
+  if (recall.time >= RECALL_DURATION) {
+    player.x = recall.toX;
+    player.y = target;
+    player.vy = 0;
+    player.standingOn = platform.id;
+    state.recall = null;
+    state.invulnerable = Math.max(state.invulnerable, LANDING_INVULNERABILITY);
+    state.events.push({ type: 'recallLand', x: player.x + PLAYER_WIDTH / 2, y: player.y });
   }
 }
 
@@ -852,7 +1104,7 @@ function moveMonsters(state: GameState, previousPlayerY: number, dt: number) {
       state.events.push({ type: 'monsterNear', kind: monster.kind });
     }
     // On the jetpack and in cheat mode the player flies through monsters.
-    if (player.hit || state.parachute || state.jetpack > 0 || state.cheat || !overlaps(player.x, player.y, PLAYER_WIDTH, PLAYER_HEIGHT, monster.x, monster.y, MONSTER_WIDTH, MONSTER_HEIGHT, 6)) {
+    if (player.hit || state.parachute || state.recall || state.jetpack > 0 || state.cheat || !overlaps(player.x, player.y, PLAYER_WIDTH, PLAYER_HEIGHT, monster.x, monster.y, MONSTER_WIDTH, MONSTER_HEIGHT, 6)) {
       continue;
     }
     if (player.vy > 0 && previousPlayerY + PLAYER_HEIGHT <= monster.y + MONSTER_HEIGHT / 2) {
@@ -888,7 +1140,7 @@ function moveMonster(state: GameState, monster: Monster, dt: number) {
       break;
     case 'chaser': {
       // Slowly after the player, as long as it is on screen and the player is not floating down.
-      if (!onScreen || state.parachute || state.player.hit) {
+      if (!onScreen || state.parachute || state.recall || state.player.hit) {
         break;
       }
       const dx = state.player.x + PLAYER_WIDTH / 2 - (monster.x + MONSTER_WIDTH / 2);
@@ -902,7 +1154,7 @@ function moveMonster(state: GameState, monster: Monster, dt: number) {
     }
     case 'shooter':
       monster.x = monster.baseX + Math.sin(t * 1.5 + monster.phase) * 15;
-      if (onScreen && !state.parachute) {
+      if (onScreen && !state.parachute && !state.recall) {
         monster.reload -= dt;
         if (monster.reload <= 0) {
           monster.reload = SHOOT_INTERVAL;
@@ -923,6 +1175,7 @@ function moveEnemyBullets(state: GameState, dt: number) {
     const hits =
       !player.hit &&
       !state.parachute &&
+      !state.recall &&
       state.jetpack === 0 &&
       !state.cheat &&
       state.invulnerable === 0 &&
@@ -1065,7 +1318,7 @@ interface ChainLink {
   platforms: Platform[];
 }
 
-/** Platforms the player can stand on (at least once). */
+/** Platforms the player can stand on: at least once, a "Bitte warten" cloud whenever it is not frozen. */
 export function supports(platform: Platform): boolean {
   return platform.kind !== 'breaking' && platform.kind !== 'spiked';
 }
@@ -1084,7 +1337,8 @@ function gapRange(height: number): { min: number; max: number } {
  * Adds the next step of the climbable chain above `below`; with a decoy in between and, if
  * `withMonsters`, now and then a monster. `limitY` keeps the step below it.
  * Vanishing and crumbling platforms may be part of the chain, but never alone: they carry only once,
- * so a permanent platform at the same height stays as the second way up.
+ * so a permanent platform at the same height stays as the second way up. A cloud may be alone: it
+ * carries again after a short wait on the platform below.
  */
 function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRandom, withMonsters: boolean, limitY = -Infinity): ChainLink {
   const random = randoms.layout;
@@ -1092,7 +1346,11 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   const height = state.startY - belowY;
   const params = zoneParams(height);
   const zone = ZONES[zoneIndexAtPx(height)];
-  const special = zone.specials.length > 0 && random() < params.specialShare ? zone.specials[Math.floor(random() * zone.specials.length)] : null;
+  let special = zone.specials.length > 0 && random() < params.specialShare ? zone.specials[Math.floor(random() * zone.specials.length)] : null;
+  // No cloud in the first metres, and never two in a row: below a cloud there is always a platform that carries.
+  if (special === 'cloud' && (height < CLOUD_START_HEIGHT || below.platforms.some((p) => p.kind === 'cloud'))) {
+    special = null;
+  }
   const { min } = gapRange(height);
   // A vertical platform rises by its amplitude, so its base must be that much closer.
   const max = gapRange(height).max - (special === 'vertical' ? VERTICAL_AMPLITUDE : 0);
@@ -1104,6 +1362,9 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   let platform: Platform;
   if (special === 'vanishing' || special === 'crumbling') {
     platform = newPlatform(state, x, y, special);
+  } else if (special === 'cloud') {
+    platform = newPlatform(state, x, y, 'cloud');
+    platform.phase = random() * CLOUD_CYCLE; // not all clouds freeze at the same time
   } else if (special === 'vertical') {
     platform = newPlatform(state, x, y, 'vertical');
     platform.phase = random() * Math.PI * 2;
@@ -1125,7 +1386,7 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
     step.push(addAlternative(state, platform, random));
   }
 
-  // Decoys between chain platforms, never needed to climb on: breaking, or from zone 5 on spiked.
+  // Decoys between chain platforms, never needed to climb on: breaking, from zone 5 on also spiked.
   const decoy = randoms.decoy;
   if (belowY - y > 60 && decoy() < DECOY_CHANCE) {
     const decoyY = y + (belowY - y) / 2;
@@ -1201,7 +1462,7 @@ function maybeAddPowerUp(state: GameState, platform: Platform, random: Random) {
   for (const kind of Object.keys(POWER_UPS) as PowerUpKind[]) {
     const type = POWER_UPS[kind];
     const roll = random(); // for every kind, so skipping one does not shift the others
-    if (height < type.minHeight || Math.abs(state.lastPowerUpY[kind] - platform.y) < type.minDistance) {
+    if (height < type.minHeight || height >= (type.maxHeight ?? Infinity) || Math.abs(state.lastPowerUpY[kind] - platform.y) < type.minDistance) {
       continue;
     }
     if (kind === 'jetpack' && state.parachute) {
@@ -1254,7 +1515,32 @@ function removeBelowScreen(state: GameState) {
   let gonePowerUps: PowerUp[];
   [state.powerUps, gonePowerUps] = split(state.powerUps, onScreen);
   left.powerUps.push(...gonePowerUps);
+  // A star that leaves the screen uncollected is an unhappy customer.
+  if (!state.stars.final) {
+    state.stars.missed += countStars(gonePowerUps);
+  }
   state.enemyBullets = state.enemyBullets.filter(onScreen);
+}
+
+function countStars(powerUps: PowerUp[]): number {
+  return powerUps.filter((p) => p.kind === 'star').length;
+}
+
+/**
+ * The hotline is done (at the first zone change): stars still left uncollected count as missed, and
+ * the rating is final. Returns it, or null if no star was passed or the rating was final already.
+ */
+function finishHotline(state: GameState): number | null {
+  if (state.stars.final) {
+    return null;
+  }
+  state.stars.missed += countStars(state.powerUps);
+  state.stars.final = true;
+  const rating = satisfaction(state.stars);
+  if (rating !== null) {
+    state.events.push({ type: 'satisfaction', rating });
+  }
+  return rating;
 }
 
 /** Cheat mode, flying down: what was left behind comes back once the screen reaches it again. */
@@ -1268,7 +1554,12 @@ function bringBack(state: GameState) {
   const left = state.leftBehind;
   left.platforms = back(left.platforms, state.platforms);
   left.monsters = back(left.monsters, state.monsters);
+  const starsLeft = countStars(left.powerUps);
   left.powerUps = back(left.powerUps, state.powerUps);
+  // A star that comes back can still be collected: not missed (yet).
+  if (!state.stars.final) {
+    state.stars.missed -= starsLeft - countStars(left.powerUps);
+  }
 }
 
 /** The items that pass `test`, and the others. */
@@ -1283,4 +1574,15 @@ function split<T>(items: T[], test: (item: T) => boolean): [T[], T[]] {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/** 0 to 1, slow at both ends. */
+function easeInOut(t: number): number {
+  return (1 - Math.cos(Math.PI * t)) / 2;
+}
+
+/** 0 to 1, a little beyond 1 and back at the end, like a cord that springs back. */
+function easeOutBack(t: number): number {
+  const overshoot = 1.7;
+  return 1 + (overshoot + 1) * (t - 1) ** 3 + overshoot * (t - 1) ** 2;
 }

@@ -28,7 +28,7 @@ type Screen =
   | { kind: 'name' }
   | { kind: 'skin'; returning: boolean }
   | { kind: 'playing'; round: number; seed: string }
-  | { kind: 'gameOver'; score: number; cheated: boolean; seed: string };
+  | { kind: 'gameOver'; score: number; cheated: boolean; seed: string; satisfaction: number | null };
 
 /** Who is playing, and on which map; stays until "Spieler wechseln". */
 interface PlayerInfo {
@@ -124,12 +124,13 @@ export function App() {
       content = (
         <GameScreen
           key={screen.round}
+          name={player.name}
           skin={player.skin}
           seed={screen.seed}
           highscores={highscores.entries ?? []}
-          onGameOver={(score, cheated) => {
+          onGameOver={(score, cheated, satisfaction) => {
             lastResult.current = null;
-            setScreen({ kind: 'gameOver', score, cheated, seed: screen.seed });
+            setScreen({ kind: 'gameOver', score, cheated, seed: screen.seed, satisfaction });
           }}
         />
       );
@@ -141,6 +142,7 @@ export function App() {
           score={screen.score}
           cheated={screen.cheated}
           seed={screen.seed}
+          satisfaction={screen.satisfaction}
           highscores={highscores.entries ?? []}
           onSaved={(result) => {
             lastResult.current = result;

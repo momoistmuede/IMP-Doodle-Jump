@@ -72,13 +72,20 @@ Bildschirmauflösung gezeichnet, mit Kantenglättung und ohne sichtbare Pixel.
   - alle Plattformtypen inkl. Stachelplattform (4.4), Feder
   - jeder Imp mit Animation (4.3), Geschosse; das IMP-Logo für die T-Shirts kommt als eigene Ebene dazu
   - Power-ups: Herz (auch fürs HUD), Punkte-Power-up mit einem Motiv je Zone (5.3), Raketenrucksack mit
-    Flamme (5.4)
+    Flamme (5.4), Stern der Hotline (5.5, auch fürs HUD und als leerer Stern für die Bewertung)
   - Fallschirm
   - Partikel für zerplatzende Herzen und Explosionen
 - **Hintergründe:** zunächst nur einfarbige Platzhalter je Zone (4.1). Später kommen echte Bilder in
   Pixel-Art als PNG im 200 × 300-Raster: Das Notizblock-Raster der Hotline wird in Pixeln gezeichnet, die
   Parallax-Ebenen (z. B. Serverracks, Code-Zeilen, Skyline) sind Kacheln, die sich wiederholen. Gezeichnet
   mit Piskel oder Aseprite, abgelegt in `frontend/public/backgrounds/`.
+- **Ausnahme Hotline:** Sie hat als erste Zone ein fertiges Bild, `frontend/public/backgrounds/hotline.png`
+  (512 × 1024 px): ein gezeichneter Himmel mit Telefonleitungen, Vögeln, Wolken und Sprechblasen aus der
+  Warteschleife („Wartezeit: 3 Min.“, „Drücken Sie die 1“). Es ist keine Pixel-Art und wird deshalb nicht
+  in den 200 × 300-Canvas gezeichnet, sondern scharf darüber, sonst wären die Sprechblasen unlesbar. Das
+  Bild ist so breit wie das Spielfeld, wiederholt sich nach oben ohne Naht und scrollt mit halber
+  Geschwindigkeit (Parallaxe). Vor der Zonengrenze blendet es mit der Grundfarbe aus. Das Feld `picture`
+  in `ZONES` nennt die Datei; weitere Zonen bekommen ihr Bild auf demselben Weg.
 - **Schrift:** Arcade-Schrift „Press Start 2P“ (1.1), scharf in Canvas-Auflösung gezeichnet. Größen in
   Vielfachen von 8 Weltpixeln, damit die Buchstaben gleichmäßig wirken.
 - **Menüs** (Startbildschirm, Game Over, Namenseingabe) im selben Stil über das MUI-Theme: Arcade-Schrift,
@@ -385,6 +392,7 @@ API:
 | Von einem Monster-Geschoss getroffen (ab Zone 4, Development) | −1 Herz, wie Monsterkontakt | wie Monsterkontakt |
 | Auf einer Stachelplattform landen (ab Zone 5, Operations, siehe 4.4) | −1 Herz, normaler Absprung nach oben, 2 s unverwundbar | −1 Herz → 0: Todesanimation, Game Over |
 | Unten aus dem Bild fallen | −1 Herz, **Fallschirm öffnet sich**, Landung weiter unten | −1 Herz → 0: Fallschirm öffnet nicht, Game Over |
+| Unten aus dem Bild fallen mit **Rückruf-Telefon** (5.6) | kein Herz weg: Die Telefonschnur zieht den Spieler zurück ins Bild | wie links, rettet also auch das letzte Herz |
 | Herz einsammeln | +1 Herz (max. 3) | +1 Herz |
 
 Während des Raketenrucksack-Flugs (5.4) ist der Spieler unverwundbar.
@@ -497,7 +505,7 @@ Zonenwechsel gibt es einen deutlichen Sprung.
 
 | # | Name | Höhe | Hintergrund (Ziel, später) | Neue Plattformen | Monster (Aussehen · Verhalten) | Musik |
 |---|---|---|---|---|---|---|
-| 1 | Hotline | 0–1000 m | Großraumbüro mit Headsets, Post-its und Notizblock-Raster | normal, bewegt, brechend, Feder | **Telefon-Imp** (schwingt einen klingelnden Hörer) · wackelt auf der Stelle (wie der heutige Blob), ab 150 m, selten | Warteschleifen-Melodie, fröhlich, 120 BPM |
+| 1 | Hotline | 0–1000 m | Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife (fertig, siehe „Grafik“) | normal, bewegt, brechend, Feder, **„Bitte warten“-Wolke** (4.5) | **Telefon-Imp** (schwingt einen klingelnden Hörer) · wackelt auf der Stelle (wie der heutige Blob), ab 150 m, selten | Pub-Rock in d-Moll, 16 Takte: Strophe (d – C – B – A, gesungene Phrase, Antwort als Gitarrenlauf) – gezupfte Licks – Strophe höher – Bridge (B – C – d – A); gedämpfte Achtel, wandernder Bass. 148 BPM, als einzige Zone schneller als die folgenden (2–4), weil das treibende Tempo zum Stil gehört |
 | 2 | Professional Service | 1000–2000 m | Unterwegs zum Kunden: Autobahn, Bahnhof, Kundenbüro, mit Parallaxe | **verschwindend** (trägt nur einmal) | Telefon-Imp, **Flieger-Imp** (reitet einen Papierflieger mit Änderungswunsch) · fliegt quer durchs Bild | Reisetempo, 130 BPM |
 | 3 | Projektmanagement | 2000–3000 m | Whiteboards, Gantt-Diagramme, Kanban-Wand | **zerbröselnd** (bricht 1 s nach Landung), **vertikal bewegt** | Flieger-Imp, **Deadline-Imp** (hält eine tickende Uhr hoch) · folgt dem Spieler langsam, 2 Treffer | Treibend, Moll, 140 BPM |
 | 4 | Development | 3000–4000 m | Dunkler Editor, scrollender Code, blinkender Terminal-Cursor | **kurze** Plattformen (48 px), schneller bewegt | Deadline-Imp, **Bug-Imp** (Käferflügel und Fühler) · wirft Exceptions nach unten | Synth, 145 BPM |
@@ -514,7 +522,7 @@ fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
 
 | # | Zone | Platzhalterfarbe | Gedanke dahinter |
 |---|---|---|---|
-| 1 | Hotline | `#f8f4e6` Papier-Beige | Wie heute das karierte Papier, nur ohne Raster |
+| 1 | Hotline | `#bfe6f6` Himmelblau | Grundton des Hotline-Bilds, das darüber liegt |
 | 2 | Professional Service | `#a8d8ea` Hellblau | Himmel auf dem Weg zum Kunden |
 | 3 | Projektmanagement | `#ffd6a5` Apricot | Post-it-Wand |
 | 4 | Development | `#1e1e2e` Fast-Schwarz | Dunkler Editor |
@@ -535,10 +543,12 @@ fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
 Zonenwechsel:
 
 - Hintergrund blendet über ca. 20 m weich über (Farben interpolieren), kein harter Schnitt.
-- Banner in der Bildmitte für 2 s, dazu eine kurze Fanfare. Das Banner ist zweizeilig: `ZONE 2`, darunter
+- An der Zonengrenze pausiert das Spiel kurz für die **Terminal-Animation** (4.6); nach der Hotline zeigt
+  sie zuerst die Kundenzufriedenheit (5.5). Danach geht es am Start der neuen Zone weiter.
+- Erst dann: Banner in der Bildmitte für 2 s, dazu eine kurze Fanfare. Das Banner ist zweizeilig: `ZONE 2`, darunter
   `PROFESSIONAL SERVICE`. Einzeilig wäre der längste Name in der kleinsten Schriftgröße breiter als das
   Spielfeld (29 Zeichen × 16 = 464 Weltpixel bei 400 Weltpixel Breite).
-- Musik blendet in 2 s auf den neuen Track über.
+- Musik blendet in der Pause aus und mit dem Banner in 2 s auf den neuen Track ein.
 
 ### 4.2 Schwierigkeit pro Zone (Startwerte zum Feintuning)
 
@@ -645,6 +655,61 @@ Herz. Sie machen die schweren Zonen gefährlicher, ohne neue Monster zu brauchen
   von unten passiert nichts. Für jede Zone und an der Obergrenze: keine Stachelplattform in der Kette und
   keine horizontale Überlappung mit ihren Kettennachbarn.
 
+### 4.5 „Bitte warten“-Wolke (Hotline)
+
+Eine Plattform nur für die Hotline: eine Wolke, die wie eine Telefon-Warteschleife immer wieder einfriert.
+
+- **Typ:** `PlatformKind` bekommt `'cloud'`.
+- **Takt:** Sie trägt `CLOUD_CARRY = 3 s` lang wie eine normale Plattform und friert dann für
+  `CLOUD_FROZEN = 2 s` ein. In dieser Zeit trägt sie nichts: Wer auf ihr landet, fällt durch, wer auf ihr
+  steht, fällt herunter. Danach trägt sie wieder. Jede Wolke hat ihren eigenen Versatz im Takt (aus dem
+  Seed), damit nicht alle gleichzeitig einfrieren.
+- **Erzeugung:** Sie ist eine Sonderplattform der Kette (`specials: ['cloud']` der Hotline, Anteil 15 %
+  der Kettenschritte), also Teil des garantierten Wegs nach oben, und steht dort allein, ohne
+  Ausweichplattform. Das ist fair, weil sie nach höchstens 2 s wieder trägt: Wer unter einer gefrorenen
+  Wolke wartet, kommt hinauf. Damit das immer geht, liegt unter einer Wolke nie eine zweite (die nächste
+  Stufe darunter trägt also immer), und in den ersten 50 m gibt es noch keine. `supports` zählt sie mit.
+  Fällt man durch, landet man auf der Kette darunter oder schwebt im schlimmsten Fall am Fallschirm zurück.
+  Die Köder der Hotline brechen nur noch.
+- **Darstellung:** weiße Wolke mit dunkler Kontur, damit sie sich von den Wolken im Hintergrund abhebt
+  (`platform-cloud.svg`). In den letzten 0,6 s vor dem Einfrieren wackelt und flackert sie. Gefroren ist sie
+  grau, gestrichelt und halb durchsichtig (`platform-cloud-frozen.svg`), darüber steht `BITTE WARTEN`, und
+  ein Ladekreis füllt sich, bis sie wieder trägt.
+- **Tests:** Sie trägt, friert nach 3 s ein (der Spieler fällt durch, auch bei einer Landung) und trägt 2 s
+  später wieder. Wer darunter wartet, kommt danach hinauf. Sie kommt nur in der Hotline vor, ab 50 m, ist
+  Teil der kletterbaren Kette und liegt nie direkt über einer anderen Wolke.
+
+### 4.6 Zonenwechsel: Pause mit Terminal
+
+Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`phase: 'zoneChange'`,
+`zoneChange.ts`). Die Welt steht still, auch ihre Uhr; Eingaben zählen nicht, nur Überspringen.
+
+1. **Abdunkeln** (0,3 s): Das Bild wird zu 60 % dunkel, die Musik blendet aus.
+2. **Nur nach der Hotline: Kundenzufriedenheit** (3 s): `HOTLINE GESCHAFFT!`, darunter groß die Bewertung
+   (`4,3/5`), `KUNDENZUFRIEDENHEIT` und fünf Sterne, Sound „Bewertung“ (siehe 5.5).
+3. **Terminal öffnet sich** (0,35 s): ein dunkles Fenster mit Titelleiste (drei Punkte, Titel
+   `<name>@jump:~`) wächst aus der Bildmitte.
+4. **Tippen:** nach dem Prompt `<name>@jump:~>` erscheint Zeichen für Zeichen `jump <zone>`, z. B.
+   `jump professional-service` (Zonenname klein, Wörter mit Bindestrich). Der Name ist der Spielername,
+   Leerzeichen darin werden zu Bindestrichen. Jede Taste macht ein Tastaturklicken (Ereignis
+   `terminalKey`), die Abstände schwanken leicht wie beim echten Tippen. Prompt grün und blau, Befehl weiß,
+   Blockcursor, zu lange Zeilen brechen um.
+5. **Enter** (eigener, schwererer Klick), der Cursor springt in die nächste Zeile.
+6. **Fenster schließt sich** (0,35 s), das Bild wird wieder hell. In diesem Moment steht der Spieler am
+   **Start der Zone**: auf einer normalen Plattform genau auf der Zonengrenze (1000 m, 2000 m, …), 60 px
+   über dem unteren Bildrand wie beim Rundenstart, 1 s unverwundbar. Die Plattform sucht sich einen freien
+   Platz (nichts direkt daneben, keine Stacheln darüber). Die Kette läuft ohne Lücke über die Grenze, ihre
+   nächste Stufe ist also erreichbar. Mit Raketenrucksack fliegt er von dort weiter, ebenso im Cheat-Modus.
+7. Danach Zonenbanner, Fanfare und Musik der neuen Zone (Ereignis `zoneEnter`).
+
+Ohne Bewertung dauert die Pause etwa 3–4 s, nach der Hotline etwa 6–7 s. **Leertaste** oder **Enter**
+überspringen sie (erst nach 0,5 s, damit ein Sprung an der Grenze nicht aus Versehen überspringt) und gehen
+direkt zum Schließen des Fensters; übersprungene Tasten klicken nicht.
+
+**Tests:** Pause bei jeder neuen Zone, die Welt steht still; ein Klick pro Zeichen und ein Enter; danach
+steht der Spieler bei genau `zone · 1000 m` auf einer freien Plattform, von der die Kette erreichbar ist;
+Überspringen erst nach der Wartezeit.
+
 ## 5. Power-ups
 
 ### 5.1 Allgemeines Konzept
@@ -654,13 +719,14 @@ durch Berührung. Es gibt zwei Arten:
 
 | Art | Wirkung | Power-ups |
 |---|---|---|
-| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3) |
+| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 2), Stern (5.5, nur Hotline) |
 | Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen | Raketenrucksack (5.4); später weitere (siehe Abschnitt 9) |
+| Auf Vorrat | Wirkt beim nächsten passenden Ereignis, bis dahin als Symbol im HUD | Rückruf-Telefon (5.6) |
 
 Datenmodell:
 
 ```ts
-export type PowerUpKind = 'heart' | 'points' | 'jetpack';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star';
 
 export interface PowerUp {
   id: number;
@@ -675,16 +741,18 @@ export interface PowerUp {
 Erzeugt werden Power-ups in `generatePlatforms`, eingesammelt in einer neuen Funktion
 `collectPowerUps(state)`. Jeder neue Typ braucht nur einen Eintrag in einer Tabelle (Größe, Spawn-Chance,
 Mindestabstand, Wirkung, Ereignis für den Sound), keine Änderung an der Spielschleife. Pro Kettenplattform
-entsteht höchstens ein Power-up. Die Prüfung läuft in der Reihenfolge Raketenrucksack, Herz, Punkte, damit
-das seltene Power-up nicht vom häufigen verdrängt wird.
+entsteht höchstens ein Power-up. Die Prüfung läuft in der Reihenfolge Raketenrucksack, Herz,
+Rückruf-Telefon, Punkte, Stern, damit das seltene Power-up nicht vom häufigen verdrängt wird.
 
 Übersicht (Startwerte):
 
 | Power-up | Wirkung | Chance pro Kettenplattform | Mindestabstand | Ab Höhe |
 |---|---|---|---|---|
 | Herz | +1 Herz, bei vollen Leben +100 Punkte | 0,5–3 % (siehe 5.2) | 80 m | 0 m |
-| Punkte | +200 Punkte | 2 % | 30 m | 0 m |
+| Punkte | +200 Punkte | 2 % | 30 m | 1000 m (ab Zone 2) |
 | Raketenrucksack | 3 s Flug nach oben | 0,4 % | 500 m | 300 m |
+| Rückruf-Telefon | Extra-Leben für einen Sturz (5.6); hat man schon eins: +100 Punkte | 2 %, 0 %, solange man eins hat | 200 m | 100 m, nur bis 1000 m |
+| Stern | +50 Punkte, ein zufriedener Kunde (5.5) | 20 % | 20 m | 0 m, nur bis 1000 m |
 
 ### 5.2 Herz
 
@@ -710,6 +778,8 @@ das seltene Power-up nicht vom häufigen verdrängt wird.
   allen Zonen gleich und steht als Startwert im Eintrag `points` der Power-up-Tabelle.
 - Spawn: 2 % pro Kettenplattform, mindestens 30 m Abstand zum letzten Punkte-Power-up. Es ist damit das
   häufigste Power-up und belohnt Spieler, die nicht nur stur nach oben springen.
+- **Erst ab Zone 2.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
+  Stelle steht dort das Rückruf-Telefon (5.6).
 - **Jede Zone hat ein eigenes Motiv.** Es hängt wie beim Monster (4.3) an der Zone, in der das Power-up
   entsteht (`skin` aus `ZONES`). Die Wirkung ist überall gleich.
 - **Zunächst nur Platzhalter:** ein Kreis mit 24 Weltpixeln Durchmesser in der Platzhalterfarbe der Zone,
@@ -719,7 +789,7 @@ das seltene Power-up nicht vom häufigen verdrängt wird.
 
   | # | Zone | Motiv (Ziel, später) | `skin` | Platzhalterfarbe |
   |---|---|---|---|---|
-  | 1 | Hotline | Gelöstes Ticket mit grünem Haken | `ticket` | `#2a9d8f` Petrol |
+  | 1 | Hotline | – (stattdessen Rückruf-Telefon, 5.6) | – | – |
   | 2 | Professional Service | Unterschriebenes Abnahmeprotokoll | `acceptance` | `#e76f51` Orange-Rot |
   | 3 | Projektmanagement | Meilenstein-Fähnchen | `milestone` | `#6a4c93` Violett |
   | 4 | Development | Grüner Build (Haken im Terminal) | `green-build` | `#50fa7b` Neongrün |
@@ -731,7 +801,7 @@ das seltene Power-up nicht vom häufigen verdrängt wird.
   Die Platzhalterfarben heben sich vom Platzhalter-Hintergrund der jeweiligen Zone (4.1) ab. Beim
   Festlegen der Palette („Name und Stil“) werden sie wie die Hintergrundfarben auf die nächste
   Palettenfarbe gesetzt.
-- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`.
+- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; die Hotline hat keine.
 
 ### 5.4 Raketenrucksack
 
@@ -761,6 +831,63 @@ Der Raketenrucksack schießt den Spieler ein gutes Stück nach oben. Er ist selt
 - **Tests:** Einsammeln startet den Flug, nach 3 s ist `jetpack === 0` und `vy === -JUMP_VELOCITY`. Während
   des Flugs kosten Monster, Geschosse und Stacheln kein Herz. Ein Spieler im Fallschirm-Flug findet keinen
   Raketenrucksack im neu erzeugten Bereich. Die Erreichbarkeit der Kette ist nach dem Flug gegeben.
+
+### 5.5 Stern: Kundenzufriedenheit (Hotline)
+
+Das Sammel-Item der Hotline. Jeder eingesammelte Stern ist ein zufriedener Kunde, am Ende der Hotline
+sieht man die Kundenzufriedenheit, z. B. „4,8/5“.
+
+- **Wirkung:** +50 Punkte (`STAR_BONUS`) mit Score-Popup, und der Stern zählt als zufriedener Kunde.
+- **Verpasst:** Ein Stern, der unten aus dem Bild verschwindet, ist ein unzufriedener Kunde. Holt der
+  Cheat-Modus (siehe README) ihn zurück ins Bild, zählt er nicht mehr als verpasst.
+- **Bewertung:** der Durchschnitt aus 5 Sternen je zufriedenem und 1 Stern je unzufriedenem Kunden, also
+  `1 + 4 · eingesammelt / (eingesammelt + verpasst)`. Angezeigt mit einer Nachkommastelle und Komma:
+  `4,8/5`. Ohne einen Stern, an dem man vorbeigekommen ist, gibt es keine Bewertung.
+- **Ende der Hotline:** Mit dem Zonenwechsel bei 1000 m (4.6) steht die Bewertung fest. Sterne, die dann
+  noch nicht eingesammelt sind, zählen als verpasst. Ereignis `satisfaction`, Sound „Bewertung“, und die
+  Pause des Zonenwechsels zeigt vor dem Terminal `HOTLINE GESCHAFFT!`, `4,8/5`, darunter
+  `KUNDENZUFRIEDENHEIT` und fünf Sterne, so weit gefüllt wie die Bewertung. Danach entstehen keine Sterne
+  mehr, auch nicht auf dem Rückweg nach einem Sturz, und eingesammelte zählen nur noch Punkte.
+- **HUD:** Solange die Hotline läuft, steht klein `★ 12` (eingesammelte Sterne) unter den Herzen, zwischen
+  `CHEAT` und dem Seed.
+- **Game Over:** Der Screen zeigt die Kundenzufriedenheit mit Sternen. Endet die Runde in der Hotline, ist es
+  der Stand bis dahin. Die meisten Runden enden heute noch dort.
+- **Seed:** Sterne sind Fundstücke. Ihr Zufall kommt wie bei den anderen aus dem Seed, aber nach der
+  Bewertung entstehen keine mehr. Plattformen und Imps verschiebt das nicht.
+- **Tests:** Sterne nur bis 1000 m und mindestens 20 m auseinander. Einsammeln gibt +50 und zählt.
+  Unten aus dem Bild zählt als verpasst, vom Cheat-Modus zurückgeholt nicht mehr. Die Bewertung entsteht
+  einmal beim ersten Zonenwechsel, zählt übrige Sterne als verpasst und ändert sich danach nicht mehr.
+
+### 5.6 Rückruf-Telefon: Extra-Leben
+
+Das Power-up der Hotline, an Stelle des Punkte-Power-ups dort (5.3): ein roter Telefonhörer
+(`callback.svg`), der ab und zu klingelt (wackelt). Wer damit herunterfällt, wird „zurückgerufen“.
+
+- **Nur in der Hotline:** Es entsteht nur über Kettenplattformen unter 1000 m, ab 100 m, etwa eins pro
+  Hotline. Wer es hat, behält es auch in den Zonen darüber, bis zum nächsten Sturz.
+- **Einsammeln:** Der Spieler hat es dann auf Vorrat, höchstens eins. Das Symbol steht oben links neben
+  dem Lautsprecher und klingelt ab und zu. Sound: zweimal Klingeln. Ein zweites gibt +100 Punkte wie ein
+  Herz bei vollen Leben; neue entstehen aber gar nicht erst, solange man eins hat.
+- **Wirkung:** Fällt der Spieler unten aus dem Bild, kostet das **kein Herz** und es öffnet sich kein
+  Fallschirm. Stattdessen:
+  1. Eine Plattform (die Rettungsplattform, 140 px) erscheint 90 px über dem unteren Bildrand, unter dem
+     Spieler, wenn dort Platz ist (nichts direkt daneben, keine Stacheln darüber), sonst am nächsten
+     freien Platz.
+  2. Ein Hörer fällt an seinem **Spiralkabel** vom oberen Bildrand bis zum Spieler (0,45 s).
+  3. Die Schnur zieht den Spieler mit dem Hörer auf dem Kopf hoch auf die Plattform, leicht pendelnd und am
+     Ende etwas darüber hinaus und zurück wie ein Gummiband (0,9 s).
+  4. Landung: 1 s unverwundbar, der Hörer saust an der Schnur wieder nach oben aus dem Bild.
+- Die Kamera bleibt stehen, der Spieler verliert also keine Höhe. Die Kette auf dem Bildschirm geht von der
+  Plattform aus lückenlos weiter. Während des Hochziehens schadet nichts (Imps, Exceptions), Steuern und
+  Schießen gehen nicht.
+- Das Telefon rettet auch das letzte Herz. Wer durch einen Imp das letzte Herz verliert, ist aber tot und
+  wird nicht zurückgerufen.
+- **Sound:** Klingeln, dann ein aufsteigendes Gleiten beim Hochziehen; bei der Landung „Tapp“ und das
+  Klicken eines aufgelegten Hörers.
+- **Tests:** Einsammeln, zweites gibt Punkte; nur in der Hotline, Abstände und Höhen beim Erzeugen, keins
+  solange man eins hat; in der Hotline keine Punkte-Power-ups;
+  Sturz ohne Herzverlust auf die Plattform am unteren Rand, Kamera unverändert; rettet das letzte Herz;
+  nichts schadet beim Hochziehen; Plattform weicht Stacheln aus, die Kette ist von ihr aus erreichbar.
 
 ## 6. Sound
 
@@ -794,7 +921,13 @@ eigenen, kurzen 8-Bit-Retro-Effekt, dazu ein Chiptune-Loop pro Zone (Klangvorgab
 | Platz überholt (`NEXT` springt weiter) | kurzes „Ding-Ding“ | |
 | Monster taucht auf | eigenes Geräusch je Typ, z. B. Telefonklingeln, Papierrascheln, Ticken, Summen | Warnt, bevor das Monster im Bild ist |
 | Bug-Imp wirft eine Exception | „Zapp“ | |
-| Zonenwechsel | Fanfare (1–2 s) | |
+| Zonenwechsel: Pause beginnt | Musik blendet aus | Danach ggf. „Bewertung“ (5.5) |
+| Terminal: Taste | kurzes mechanisches Klicken | Ein Klick pro Zeichen, leicht variierte Tonhöhe |
+| Terminal: Enter | schwererer Doppelklick | |
+| Zonenwechsel: Weiter | Fanfare (1–2 s) | Mit dem Zonenbanner, danach die Musik der Zone |
+| Rückruf-Telefon eingesammelt | zweimal Klingeln | |
+| Rückruf: Sturz | Klingeln, dann aufsteigendes Gleiten | Statt „Fallschirm auf“ |
+| Rückruf: Landung | „Tapp“ und Klick des aufgelegten Hörers | |
 | Tod / Game Over | absteigende Melodie | Musik bricht vorher ab |
 | Neuer Highscore | Jubel-Jingle | Auf dem Game-Over-Screen |
 | Spielstart | „Insert Coin“ | Beim Klick auf Los (Skin-Editor) oder Nochmal |
@@ -872,9 +1005,14 @@ Zu jeder Etappe gehören: Engine-Tests (vitest) für die neue Logik, Aktualisier
 | Was lässt sich an der Figur anpassen? | Farbe von Körper, T-Shirt und Tentakeln (je 12 aus der Palette), dazu Hut und Brille | 2.4 |
 | Figuren in der Bestenliste? | Ja, Mini-Figur im Skin des Spielers vor jedem Namen | 2.1 |
 | Wo wird der Skin gespeichert? | In der Datenbank pro Spielername, beim nächsten Start vorausgewählt | 2.5 |
-| Welche Power-ups gibt es? | Herz, Punkte (+200, Motiv je Zone, zunächst Platzhalter) und Raketenrucksack (3 s Flug) | 5 |
+| Welche Power-ups gibt es? | Herz, Punkte (+200, Motiv je Zone, zunächst Platzhalter), Raketenrucksack (3 s Flug), Stern (Hotline) und Rückruf-Telefon (Extra-Leben für einen Sturz) | 5 |
 | Wie sehen die Monster aus? | Verschiedene Imps (Fabelwesen) je Zone und Verhalten, alle im gleichen weißen T-Shirt mit IMP-Logo | 4.3 |
-| Gibt es Hindernisse außer Monstern? | Ja, Stachelplattformen ab Zone 5: Landung kostet ein Herz | 4.4 |
+| Gibt es Hindernisse außer Monstern? | Ja, Stachelplattformen ab Zone 5: Landung kostet ein Herz; in der Hotline „Bitte warten“-Wolken, die im Takt für 2 s einfrieren | 4.4, 4.5 |
+| Hintergrund der Hotline? | Ein gezeichnetes Bild (Himmel mit Telefonleitungen und Sprechblasen), scharf statt Pixel-Art, damit die Sprechblasen lesbar sind | Grafik |
+| Wie entsteht die Kundenzufriedenheit? | Durchschnitt: eingesammelter Stern = 5, verpasster = 1; Anzeige in der Pause nach der Hotline, Zähler im HUD, Anzeige auf dem Game-Over-Screen, +50 Punkte pro Stern | 5.5 |
+| Gehört die „Bitte warten“-Wolke zum garantierten Weg? | Ja, als Sonderplattform der Kette ohne Ausweichplattform; nie zwei übereinander, damit Warten immer reicht | 4.5 |
+| Was passiert an einer Zonengrenze? | Kurze Pause: nach der Hotline die Kundenzufriedenheit, dann ein Terminal, das `jump <zone>` tippt; weiter am Start der Zone | 4.6 |
+| Was macht das Rückruf-Telefon? | Ein Sturz kostet kein Herz, die Telefonschnur zieht den Spieler zurück ins Bild auf eine Plattform; sammelbar nur in der Hotline, an Stelle der Punkte-Power-ups dort | 5.6 |
 
 ## 9. Spätere Erweiterungen (nicht Teil dieses Konzepts)
 

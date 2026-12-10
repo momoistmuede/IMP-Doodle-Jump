@@ -30,7 +30,14 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
       case 'heart':
       case 'heartBonus':
       case 'points':
+      case 'star':
+      case 'callback':
+      case 'recall':
+      case 'recallLand':
         sound.play(event.type);
+        break;
+      case 'satisfaction':
+        sound.play('rating');
         break;
       case 'introStart':
         // No zone music during the descent, only quiet wind.
@@ -55,9 +62,20 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
         stopJetpack();
         sound.play('jetpackOff');
         break;
+      case 'zoneChange':
+        // The game pauses: quiet for the rating and the keys of the terminal.
+        sound.stopMusic(0.6);
+        stopJetpack();
+        break;
+      case 'terminalKey':
+        sound.play(event.enter ? 'keyEnter' : 'key', { detune: (Math.random() - 0.5) * 300 });
+        break;
       case 'zoneEnter':
         sound.play('fanfare');
         sound.playMusic(ZONES[event.zone].track);
+        if (state.jetpack > 0) {
+          stopJetpack = sound.play('jetpackLoop'); // the flight goes on after the pause
+        }
         break;
       case 'monsterNear':
         sound.play(NEAR_SOUNDS[event.kind]);
