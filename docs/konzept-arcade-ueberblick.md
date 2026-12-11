@@ -175,6 +175,8 @@ Operations kommen Plattformen mit Stacheln dazu, die ein Herz kosten.
 | 5 · Operations | 4000 m | Rechenzentrum mit Serverschränken und blinkenden Lämpchen | **Plattformen mit Stacheln**: Wer darauf landet, verliert ein Herz. Dazu alle bisherigen Imps in neuem Look, z. B. mit Alarm-Pager statt Telefon | Pulsierend |
 | 6 · Vertrieb | 5000 m | Vertriebs-Dashboard: steigende Umsatzkurve, Balken pro Quartal, Umsatz nach Branche, Sales-Funnel | **Deals** zum Einsammeln und ein **Konkurrent**, der sie einem vor der Nase wegschnappt. Plattformen, die beim **Preisverfall** absacken, solange man draufsteht, und **Quartalssäulen**, die einen von Q1 bis Q4 hochtragen. Imps im Vertriebs-Look, z. B. mit Quartalsziel statt Deadline-Uhr | Schwungvoll |
 | 7 · Produktmanagement | 6000 m | Roadmap-Wand voller Post-its | Mehr Stacheln, Imps im Produkt-Look, z. B. mit Feature-Requests statt Papierfliegern | Hektisch |
+| 6 · Vertrieb | 5000 m | Messestand, Umsatzkurven, Pokale | Mehr Stacheln, Imps im Vertriebs-Look, z. B. mit Quartalsziel statt Deadline-Uhr | Schwungvoll |
+| 7 · Produktmanagement | 6000 m | Roadmap-Wand auf Karopapier: Post-its mit Kundenwünschen, Compliance, Account-Ideen und Quick Wins | **Roadmap-Items** zum Einsammeln. Plattformen, die Punkte kosten, solange man auf ihnen steht (**„Schnell weiter“**), die mit jedem Sprung schmaler werden (**„Nur noch ein kleines Feature“**) und die einmal nach oben ausweichen (**„Kommt in Q3“**). Imps im Produkt-Look, z. B. mit Feature-Requests statt Papierfliegern | Hektisch |
 | 8 · Chefsessel | 7000 m | Vorstandsetage über der Skyline. Im Hintergrund schwebt der Chefsessel, immer knapp außer Reichweite | Alles gemischt und dichter | Triumphal |
 
 **Die Gegner sind Imps:** kleine Fabelwesen, eine Art Kobold mit Hörnchen, spitzen Ohren und Schwanz. In
@@ -211,8 +213,8 @@ so, dass man sie erreichen kann.
 - Bringt sofort 200 Bonuspunkte. Es ist das häufigste Fundstück.
 - In jeder Zone sieht es anders aus, passend zur Abteilung: ein gelöstes Ticket an der Hotline, ein
   unterschriebenes Abnahmeprotokoll bei Professional Service, ein Meilenstein-Fähnchen im
-  Projektmanagement, ein grüner Build im Development, eine „99,9 % Uptime“-Lampe bei Operations, eine
-  Glühbirne im Produktmanagement und ein Bonus-Scheck im Chefsessel. Im Vertrieb gibt es stattdessen Deals
+  Projektmanagement, ein grüner Build im Development, eine „99,9 % Uptime“-Lampe bei Operations und ein
+  Bonus-Scheck im Chefsessel. Im Vertrieb gibt es stattdessen Deals, im Produktmanagement Roadmap-Items
   (siehe unten).
 - Bis diese Bilder gezeichnet sind, ist es ein einfacher bunter Kreis mit der Zonennummer, in jeder Zone in
   einer anderen Farbe.
@@ -235,8 +237,17 @@ so, dass man sie erreichen kann.
   und sammelt dabei alles ein.
 - Die **Visitenkarte** zieht 15 Sekunden lang Deals in der Nähe zur Figur, wie ein Magnet.
 
-Später können weitere Fundstücke dazukommen, die eine Zeit lang wirken, z. B. ein Propellerhut, ein
-Schutzschild oder ein Doppelschuss.
+**Im Produktmanagement**
+
+- **Roadmap-Items** (bunte Post-its) bringen Punkte; 30 liegen in der Zone, 5 davon sind rote
+  **Kundenzusagen**, die mehr bringen. Verpasst man eine Kundenzusage, gibt es Abzug. Am Ende der Zone
+  wandern die Post-its über ein Kanban-Board von „Backlog“ nach „Done“.
+- Das **Kundenlob** ist ein Schutzschild: 10 Sekunden lang kostet kein Treffer ein Herz.
+- Mit dem **Post-it-Block** klebt man sich 15 Sekunden lang mit ↓ oder S selbst eine kleine Plattform unter
+  die Füße, höchstens eine pro Sekunde; nach 3 Sekunden fällt sie ab.
+
+Später können weitere Fundstücke dazukommen, die eine Zeit lang wirken, z. B. ein Propellerhut oder ein
+Doppelschuss.
 
 ## Geräusche und Musik
 
