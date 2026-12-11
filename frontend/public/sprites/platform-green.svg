@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 30" width="128" height="30">
+  <!-- Golfgrün (Rentenhimmel): eine Wolkeninsel mit Rasen, das Loch liegt rechts (x 76 bis 112, die Oberkante
+       bei y 4); render spiegelt das Grün, wenn das Loch links liegt. Im Loch geht ein Schacht durch die Wolke. -->
+  <path d="M4 10 Q0 12 1.4 17 Q2 22 8 21.6 Q11 27.6 20 26 Q27 29.6 36 26.4 Q44 29.8 52 26.6 Q60 29.6 68 26.4 Q76 29.6 84 26.6 Q92 29.6 100 26.4 Q108 29.6 116 26 Q124 26.4 125.6 20.6 Q128.6 16.4 125 10 Z" fill="#ffffff" stroke="#3b3a2f" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M10 22 Q22 25.6 34 22.6 M48 23.4 Q60 26.4 72 23 M116 22.4 Q110 24.6 104 23.6" fill="none" stroke="#bee3fb" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M78 9.4 H110 V28 Q94 30.4 78 28 Z" fill="#bee3fb"/>
+  <path d="M78 9.4 V27.6 M110 9.4 V27.6" stroke="#8fcce5" stroke-width="1.4"/>
+  <path d="M3 4 H76 V9.6 Q40 11.4 3.6 10 Q1.4 7 3 4 Z" fill="#6fbf3a" stroke="#3b3a2f" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M112 4 H125 Q127 7 125 10 Q118 10.6 112 9.6 Z" fill="#6fbf3a" stroke="#3b3a2f" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M8 6 H22 M30 6 H44 M52 6 H66" stroke="#cfe25b" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M6 8.6 Q40 10 72 8.6" fill="none" stroke="#3e7d1f" stroke-width="1.2" stroke-linecap="round"/>
+  <ellipse cx="94" cy="5.4" rx="18.4" ry="2.6" fill="#1a1a1a" stroke="#3b3a2f" stroke-width="1"/>
+  <path d="M76 4 Q76 6.6 78 7.4 M112 4 Q112 6.6 110 7.4" fill="none" stroke="#3e7d1f" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

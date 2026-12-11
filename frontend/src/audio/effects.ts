@@ -436,6 +436,72 @@ export const EFFECTS = {
   ],
   /** The dialog: a choice moves. */
   dialogMove: [{ wave: 'square', freq: n('A5'), duration: 0.05, volume: 0.15, duty: 0.25 }],
+  /** Hammock collected (Rentenhimmel): a quiet lullaby of four tones. */
+  hammock: ['G5', 'E5', 'G5', 'C5'].map((note, i): Tone => ({ wave: 'triangle', freq: n(note), duration: 0.24, volume: 0.3, at: i * 0.22 })),
+  /** The hammock is done: two bright tones. */
+  hammockEnd: [
+    { wave: 'triangle', freq: n('C6'), duration: 0.08, volume: 0.3, envelope: 'hold' },
+    { wave: 'triangle', freq: n('G6'), duration: 0.2, volume: 0.3, at: 0.09 },
+  ],
+  /** Golf club collected: the swoosh of the swing, the click of the club on the ball, a rising whistle. */
+  golf: [
+    { wave: 'noise', freq: 900, to: 4000, duration: 0.14, volume: 0.35 },
+    { wave: 'square', freq: 1500, to: 900, duration: 0.03, volume: 0.3, duty: 0.25, at: 0.14 },
+    { wave: 'sine', freq: 600, to: 1900, duration: 0.55, volume: 0.3, at: 0.18 },
+  ],
+  /** Cocktail collected: ice cubes clink, then a relaxed "aaah" going down. */
+  cocktail: [
+    { wave: 'sine', freq: n('E7'), duration: 0.05, volume: 0.3 },
+    { wave: 'sine', freq: n('B6'), duration: 0.07, volume: 0.3, at: 0.07 },
+    { wave: 'triangle', freq: 520, to: 330, duration: 0.6, volume: 0.35, at: 0.18, vibrato: { depth: 0.4, rate: 6 } },
+  ],
+  /** The cocktail runs out: the glass is put down. */
+  cocktailEnd: [
+    { wave: 'noise', freq: 1200, duration: 0.03, volume: 0.3 },
+    { wave: 'sine', freq: n('A6'), duration: 0.12, volume: 0.2, at: 0.03 },
+  ],
+  /** Angel wings collected: a harp going up. */
+  wings: ['C5', 'E5', 'G5', 'C6', 'E6', 'G6'].map((note, i): Tone => ({ wave: 'triangle', freq: n(note), duration: 0.3, volume: 0.25, at: i * 0.05 })),
+  /** The wings are done: the harp going down. */
+  wingsEnd: ['G6', 'E6', 'C6', 'G5', 'E5', 'C5'].map((note, i): Tone => ({ wave: 'triangle', freq: n(note), duration: 0.25, volume: 0.22, at: i * 0.05 })),
+  /** Fishing hook collected: the reel rattles as long as the line pulls (HOOK_LOWER + HOOK_PULL). */
+  hook: Array.from({ length: 26 }, (_, i): Tone => ({ wave: 'square', freq: i % 2 ? 900 : 700, duration: 0.02, volume: 0.12, duty: 0.25, at: 0.3 + i * 0.05 })),
+  /** The hook lets go: "plop". */
+  hookEnd: [{ wave: 'sine', freq: 260, to: 1100, duration: 0.1, volume: 0.5 }],
+  /** Pension raise collected: a stamp, then a short "ka-ching" with a third going up. */
+  raise: [
+    { wave: 'noise', freq: 600, duration: 0.07, volume: 0.5 },
+    { wave: 'square', freq: n('C6'), duration: 0.06, volume: 0.16, envelope: 'hold', duty: 0.25, at: 0.1 },
+    { wave: 'triangle', freq: n('E6'), duration: 0.25, volume: 0.3, at: 0.16 },
+  ],
+  /** Coffee and cake: porcelain, a bright "kling". */
+  cake: [
+    { wave: 'sine', freq: n('G6'), duration: 0.05, volume: 0.3, envelope: 'hold' },
+    { wave: 'sine', freq: n('D7'), duration: 0.22, volume: 0.3, at: 0.05 },
+  ],
+  /** Hole in one: the ball rolls, drops into the cup with a "plop", short applause. */
+  holeInOne: [
+    { wave: 'noise', freq: 300, duration: 0.35, volume: 0.25, envelope: 'hold' },
+    { wave: 'sine', freq: 500, to: 160, duration: 0.12, volume: 0.5, at: 0.36 },
+    ...Array.from({ length: 10 }, (_, i): Tone => ({ wave: 'noise', freq: 2500 + (i % 3) * 800, duration: 0.03, volume: 0.3, at: 0.55 + i * 0.06 + (i % 2) * 0.02 })),
+  ],
+  /** On board a cruise ship: its horn, a deep "tuuut". */
+  ship: [
+    { wave: 'saw', freq: 110, duration: 0.9, volume: 0.25, envelope: 'hold', vibrato: { depth: 0.2, rate: 5 } },
+    { wave: 'square', freq: 55, duration: 0.9, volume: 0.15, envelope: 'hold', at: 0 },
+  ],
+  /** A former boss is about to appear: an old phone rings twice. */
+  formerBossNear: [...ringing(10), ...ringing(10, 0.5)],
+  /** His question holds the player: a ring, then a mumbled "ähm" of three low tones. */
+  question: [
+    ...ringing(6),
+    ...[180, 160, 170].map((freq, i): Tone => ({ wave: 'triangle', freq, duration: 0.16, volume: 0.5, envelope: 'hold', at: 0.3 + i * 0.18, vibrato: { depth: 1, rate: 8 } })),
+  ],
+  /** He hangs up: the click of the handset. */
+  questionEnd: [
+    { wave: 'square', freq: 520, to: 260, duration: 0.05, volume: 0.25 },
+    { wave: 'square', freq: 260, duration: 0.04, volume: 0.2, at: 0.05 },
+  ],
   /** The customer satisfaction of the hotline is shown. */
   rating: [
     ...arpeggio(['E5', 'G5', 'B5'], 0.08, 'square', 0.22, 'hold'),

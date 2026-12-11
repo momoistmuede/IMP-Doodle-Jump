@@ -75,6 +75,25 @@ import {
   type Throw,
 } from './chefsessel';
 import { startFinale, updateFinale, type ZoneReport } from './finale';
+import {
+  cakeChance,
+  carefree,
+  collectRetirement,
+  fitRetirementPlatform,
+  formerBossAbove,
+  maybeAddFormerBoss,
+  newRetirement,
+  overHole,
+  retiredRide,
+  retirementChance,
+  rideRetired,
+  settleRetirement,
+  shootFormerBoss,
+  solidPart,
+  tickRentenhimmel,
+  updateRentenhimmel,
+  type Retirement,
+} from './rentenhimmel';
 
 export type { MonsterKind } from './zones';
 
@@ -100,7 +119,7 @@ export const MOVE_SPEED = 320;
 export const PLAYER_WIDTH = 40;
 export const PLAYER_HEIGHT = 44;
 /** Inset of the feet from the sides of the player box, used for standing and landing. */
-const FEET_INSET = 8;
+export const FEET_INSET = 8;
 
 export const PLATFORM_WIDTH = 68;
 export const PLATFORM_HEIGHT = 14;
@@ -444,6 +463,14 @@ export const PROMISE_COUNT = 5;
 export const ROADMAP_TOTAL = ROADMAP_COUNT + PROMISE_COUNT;
 export const SCOPE_WIDTH = 80;
 
+/**
+ * The golf green and the cruise ship of Rentenhimmel, and the least distance (px) between two pieces
+ * of coffee and cake (rentenhimmel.ts): here, as SPECIAL_WIDTHS and POWER_UPS need them.
+ */
+export const GREEN_WIDTH = 128;
+export const SHIP_WIDTH = 150;
+const CAKE_SPACING = 300;
+
 export type PlatformKind =
   | 'normal'
   | 'moving'
@@ -468,7 +495,9 @@ export type PlatformKind =
   | 'later'
   | 'postit'
   | 'drawer'
-  | 'swivel';
+  | 'swivel'
+  | 'green'
+  | 'ship';
 
 export interface Platform {
   id: number;
@@ -521,6 +550,10 @@ export interface Platform {
   drawer?: { side: -1 | 1; anchor: number; out: number };
   /** Swivel chairs: throws so far, and when the last one was (the clock's time) and which way (−1, 1), for the seat turning after. */
   swivel?: { throws: number; at: number; direction: number };
+  /** Golf greens of Rentenhimmel: where its hole starts (px from the left edge), and whether it gave its hole in one. */
+  green?: { hole: number; holed: boolean };
+  /** Cruise ships of Rentenhimmel: whether they sounded their horn. */
+  ship?: { horn: boolean };
 }
 
 export interface Monster {
@@ -587,7 +620,14 @@ export type PowerUpKind =
   | 'roadmap'
   | 'goldenChute'
   | 'budget'
-  | 'figures';
+  | 'figures'
+  | 'hammock'
+  | 'golf'
+  | 'cocktail'
+  | 'wings'
+  | 'hook'
+  | 'raise'
+  | 'cake';
 
 export interface PowerUp {
   id: number;
@@ -854,6 +894,27 @@ export type GameEvent =
   | { type: 'dialogMove' }
   | { type: 'retire' }
   | { type: 'ascend' }
+  /** Collected a power-up of retirement (Rentenhimmel) at (x, y); after a pension raise, `percent` in all. */
+  | { type: 'hammock'; x: number; y: number }
+  | { type: 'golf'; x: number; y: number }
+  | { type: 'cocktail'; x: number; y: number }
+  | { type: 'wings'; x: number; y: number }
+  | { type: 'hook'; x: number; y: number }
+  | { type: 'raise'; x: number; y: number; percent: number }
+  | { type: 'cake'; x: number; y: number; points: number }
+  /** The hammock, the cocktail and the wings ran out; the hook let go. */
+  | { type: 'hammockEnd' }
+  | { type: 'cocktailEnd' }
+  | { type: 'wingsEnd' }
+  | { type: 'hookEnd' }
+  /** Fell through the hole of a golf green for the first time, at (x, y). */
+  | { type: 'holeInOne'; x: number; y: number; points: number }
+  /** A cruise ship sounds its horn: someone came on board. */
+  | { type: 'ship' }
+  /** A former boss is about to appear; he holds the player with his question (at x, y: his top middle), and lets go. */
+  | { type: 'formerBossNear' }
+  | { type: 'question'; x: number; y: number }
+  | { type: 'questionEnd' }
   /** Collected a remote laptop (Professional Service): remote maintenance starts. */
   | { type: 'laptop'; x: number; y: number }
   /** Remote maintenance shot a VPN tunnel to a ticket. */
@@ -1045,6 +1106,8 @@ export interface GameState {
   /** Every report a zone change showed so far, for the finale's review; and whether the finale has been. */
   reports: ZoneReport[];
   finaleDone: boolean;
+  /** Rentenhimmel (rentenhimmel.ts): its rides, the cocktail, the pension and the former bosses. */
+  retirement: Retirement;
   nextId: number;
   /** The world comes from this seed (seed.ts): each step of the chain gets its own random numbers from it. */
   seed: number;
@@ -1333,7 +1396,32 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
   // (`FIXED_SPAWNS`); missed, a budget folder costs points (`leaveFigures`). The folder goes first when both are due.
   budget: { ...fixedSpawn('budget', (state) => !state.figures.final), collect: (state, powerUp) => deliverFigure(state, powerUp) },
   figures: { ...fixedSpawn('figures', (state) => !state.figures.final), collect: (state, powerUp) => deliverFigure(state, powerUp) },
+  // Only in Rentenhimmel, in turn every 250 to 400 m (`retirementChance`): the hammock, the golf club,
+  // the cocktail, the angel wings, the fishing hook and, rarer, the pension raise (rentenhimmel.ts).
+  hammock: retirementSpawn('hammock'),
+  golf: retirementSpawn('golf'),
+  cocktail: retirementSpawn('cocktail'),
+  wings: retirementSpawn('wings'),
+  hook: retirementSpawn('hook'),
+  raise: retirementSpawn('raise'),
+  // Coffee and cake: the frequent points of Rentenhimmel, in place of the points power-up.
+  cake: {
+    chance: (_, height) => cakeChance(height),
+    minDistance: CAKE_SPACING,
+    minHeight: (ZONES.length - 1) * ZONE_HEIGHT_PX,
+    collect: (state, powerUp) => collectRetirement(state, powerUp),
+  },
 };
+
+/** Spawn rule of a power-up of retirement: only in the endless last zone, when it is due and its turn (`retirementChance`). */
+function retirementSpawn(kind: PowerUpKind): PowerUpType {
+  return {
+    chance: (state, height) => retirementChance(state, kind, height),
+    minDistance: 0,
+    minHeight: (ZONES.length - 1) * ZONE_HEIGHT_PX,
+    collect: (state, powerUp) => collectRetirement(state, powerUp),
+  };
+}
 
 /**
  * The heights (px) from which on a power-up of FIXED_SPAWNS is due: one in each part of its zone (from
@@ -1756,6 +1844,7 @@ function startOfWorld(startPlatform: Platform) {
     lastMonsterY: 0,
     rivals: [] as Rival[],
     lastRivalY: 0,
+    retirement: newRetirement(),
     lastPowerUpY: perPowerUp(Infinity),
     powerUpsPlaced: perPowerUp(0),
   };
@@ -1801,6 +1890,7 @@ export function update(state: GameState, input: Input, dt: number): void {
   }
   tickVertrieb(state, dt);
   tickChefsessel(state, dt);
+  tickRentenhimmel(state, dt);
   const player = state.player;
   player.shootPose = Math.max(0, player.shootPose - dt);
   runAgent(state, input, dt);
@@ -1825,6 +1915,8 @@ export function update(state: GameState, input: Input, dt: number): void {
     fly(state, control, dt);
   } else if (state.curve > 0) {
     ride(state, control.move, dt);
+  } else if (retiredRide(state)) {
+    rideRetired(state, control.move, control.jump, input.down, dt); // hammock, wings, hook, question (rentenhimmel.ts)
   } else if (state.cheat) {
     cheatFly(state, input, dt);
   } else {
@@ -1863,6 +1955,7 @@ export function update(state: GameState, input: Input, dt: number): void {
     bringBack(state);
   }
   removeBelowScreen(state);
+  updateRentenhimmel(state, previousY, dt); // former bosses, golf holes, ship horns, the pension
   // After what left the screen: escalated priority tickets cost points. The score never goes below 0.
   state.score = Math.max(0, Math.floor(state.maxHeight / PIXELS_PER_POINT) + state.killPoints + state.bonus);
 
@@ -1976,6 +2069,7 @@ function placeAtZoneStart(state: GameState, zone: number) {
   state.enemyBullets = [];
   state.invulnerable = Math.max(state.invulnerable, LANDING_INVULNERABILITY);
   state.meeting = 0; // no meeting carried along to a normal platform
+  settleRetirement(state);
   if (state.agent) {
     Object.assign(state.agent, { stood: 0, aim: null }); // Claude Code goes on from here
   }
@@ -2150,7 +2244,7 @@ function merged(state: GameState, right: Platform) {
 }
 
 function feetOverlap(player: Player, platform: Platform): boolean {
-  return player.x + PLAYER_WIDTH - FEET_INSET > platform.x && player.x + FEET_INSET < platform.x + platform.width;
+  return player.x + PLAYER_WIDTH - FEET_INSET > platform.x && player.x + FEET_INSET < platform.x + platform.width && !overHole(platform, player.x);
 }
 
 /** Quick acceleration towards the target speed; `direction` from −1 (left) to 1 (right). */
@@ -2718,9 +2812,9 @@ function hurt(state: GameState, monster: Monster) {
   player.vy = -KNOCKBACK_HOP;
 }
 
-/** Whether imps, exceptions and spikes can hurt the player: not while blinking, nor under Claude Code. */
+/** Whether imps, exceptions and spikes can hurt the player: not while blinking, nor under Claude Code, nor carefree in Rentenhimmel. */
 function vulnerable(state: GameState): boolean {
-  return state.invulnerable === 0 && !agentPlays(state);
+  return state.invulnerable === 0 && !agentPlays(state) && !carefree(state);
 }
 
 /**
@@ -2767,8 +2861,8 @@ function moveBullets(state: GameState, dt: number) {
         state.monsters = state.monsters.filter((m) => m !== target);
         killMonster(state, target, 'shot');
       }
-    } else if (shootRival(state, bullet)) {
-      // one shot is enough for a rival of Vertrieb
+    } else if (shootRival(state, bullet) || shootFormerBoss(state, bullet)) {
+      // one shot is enough for a rival of Vertrieb or a former boss of Rentenhimmel
     } else if (bullet.y > state.cameraY - 50) {
       remaining.push(bullet);
     }
@@ -2963,7 +3057,7 @@ function buddyShoot(state: GameState, buddy: Buddy) {
 /** Whether an imp on screen is right above a figure at (x, y) (top left), within BUDDY_AIM: a shot hits it. */
 function impAbove(state: GameState, x: number, y: number): boolean {
   const centre = x + PLAYER_WIDTH / 2;
-  return state.monsters.some((m) => m.y + MONSTER_HEIGHT > state.cameraY && m.y + MONSTER_HEIGHT <= y + PLAYER_HEIGHT / 2 && Math.abs(m.x + MONSTER_WIDTH / 2 - centre) <= BUDDY_AIM);
+  return state.monsters.some((m) => m.y + MONSTER_HEIGHT > state.cameraY && m.y + MONSTER_HEIGHT <= y + PLAYER_HEIGHT / 2 && Math.abs(m.x + MONSTER_WIDTH / 2 - centre) <= BUDDY_AIM) || formerBossAbove(state, x, y);
 }
 
 /**
@@ -3060,7 +3154,7 @@ function bestLanding(
     if (!landing) {
       continue;
     }
-    const x = closestOn(stance({ x: landing.x, width: platform.width }), goal.x);
+    const x = closestOn(stance({ ...platform, x: landing.x }), goal.x);
     if (from && landing.y > from.y && feetOn(x, { ...from, ...platformAt(state, from, landing.t) })) {
       continue;
     }
@@ -3258,13 +3352,14 @@ function standsOn(platform: Platform, time: number): boolean {
 
 /** Whether the feet of a figure at x are on the platform (as `feetOverlap`). */
 function feetOn(x: number, platform: Platform): boolean {
-  return x + PLAYER_WIDTH - FEET_INSET > platform.x && x + FEET_INSET < platform.x + platform.width;
+  return x + PLAYER_WIDTH - FEET_INSET > platform.x && x + FEET_INSET < platform.x + platform.width && !overHole(platform, x);
 }
 
-/** Where on a platform the buddy stands safely (its x): two thirds of its feet on it at least. */
-function stance(platform: Pick<Platform, 'x' | 'width'>): [number, number] {
+/** Where on a platform the buddy stands safely (its x): two thirds of its feet on it at least; on a golf green beside the hole. */
+function stance(platform: Pick<Platform, 'x' | 'width' | 'green'>): [number, number] {
   const foot = PLAYER_WIDTH - 2 * FEET_INSET;
-  return [platform.x - FEET_INSET - foot / 3, platform.x + platform.width - FEET_INSET - (2 * foot) / 3];
+  const { x, width } = solidPart(platform);
+  return [x - FEET_INSET - foot / 3, x + width - FEET_INSET - (2 * foot) / 3];
 }
 
 /** Signed horizontal distance from `from` to `to`, the short way, around the edge of the screen too. */
@@ -3368,9 +3463,9 @@ function pilot(state: GameState, dt: number): Control {
   }
   const fire = impAbove(state, player.x, player.y);
   const lands = (platform: Platform) => agentLands(state, platform, goal);
-  if (state.jetpack > 0 || state.curve > 0 || state.parachute || state.recall) {
+  if (state.jetpack > 0 || state.curve > 0 || state.parachute || state.recall || retiredRide(state)) {
     agent.aim = null;
-    return { move: towards(wrapDistance(player.x, goal.x)), jump: false, fire };
+    return { move: towards(wrapDistance(player.x, goal.x)), jump: state.retirement.wings > 0, fire }; // with the wings up
   }
   const platform = player.standingOn === null ? undefined : state.platforms.find((p) => p.id === player.standingOn);
   if (platform) {
@@ -3408,7 +3503,7 @@ function pilot(state: GameState, dt: number): Control {
     landing = aim && landingOn(state, player, aim);
     agent.aim = aim?.id ?? null;
   }
-  const target = aim && landing ? closestOn(stance({ x: landing.x, width: aim.width }), goal.x) : goal.x;
+  const target = aim && landing ? closestOn(stance({ ...aim, x: landing.x }), goal.x) : goal.x;
   return { move: towards(wrapDistance(player.x, target)), jump: false, fire };
 }
 
@@ -3551,6 +3646,8 @@ const SPECIAL_WIDTHS: Partial<Record<string, number>> = {
   trampoline: TRAMPOLINE_WIDTH,
   raid: RAID_DISKS * RAID_DISK,
   scope: SCOPE_WIDTH,
+  green: GREEN_WIDTH,
+  ship: SHIP_WIDTH,
 };
 
 
@@ -3677,6 +3774,13 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   } else if (special === 'swivel') {
     platform = newPlatform(state, x, y, 'swivel'); // always carries, throws higher than any step: may stand alone
     platform.swivel = { throws: 0, at: -Infinity, direction: 1 };
+  } else if (special === 'green' || special === 'ship') {
+    // Both always carry, the green beside its hole: may stand alone (rentenhimmel.ts).
+    platform = newPlatform(state, x, y, special, width);
+    fitRetirementPlatform(platform, random);
+    if (special === 'green') {
+      maybeAddPowerUp(state, platform, randoms.powerUp);
+    }
   } else if (special === 'vertical') {
     platform = newPlatform(state, x, y, 'vertical');
     platform.phase = random() * Math.PI * 2;
@@ -3732,6 +3836,7 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   }
   if (withMonsters) {
     maybeAddRival(state, platform, randoms.rival);
+    maybeAddFormerBoss(state, platform);
   }
   return { y: lowestPoint(platform), platforms: step };
 }

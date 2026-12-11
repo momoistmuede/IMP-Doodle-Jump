@@ -98,6 +98,22 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
       case 'chairLand':
       case 'portrait':
       case 'dialogMove':
+      case 'hammock':
+      case 'hammockEnd':
+      case 'golf':
+      case 'cocktail':
+      case 'cocktailEnd':
+      case 'wings':
+      case 'wingsEnd':
+      case 'hook':
+      case 'hookEnd':
+      case 'raise':
+      case 'cake':
+      case 'holeInOne':
+      case 'ship':
+      case 'formerBossNear':
+      case 'question':
+      case 'questionEnd':
         sound.play(event.type);
         break;
       case 'swivel':

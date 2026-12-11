@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Engelsflügel (Rentenhimmel): zwei weiße Flügel, darüber ein goldener Heiligenschein; heller Schein. -->
+  <circle cx="12" cy="12" r="11.5" fill="#ffd700" opacity="0.25"/>
+  <ellipse cx="12" cy="4.4" rx="5" ry="1.6" fill="none" stroke="#3b3a2f" stroke-width="2.4"/>
+  <ellipse cx="12" cy="4.4" rx="5" ry="1.6" fill="none" stroke="#ffd700" stroke-width="1.2"/>
+  <path d="M11 9 Q6 6.6 1.6 9.4 Q2.4 12 4.2 12.6 Q2.8 14.6 4.4 16.4 Q6 18.6 8.4 17.4 Q10.8 16 11 12.6 Z" fill="#ffffff" stroke="#3b3a2f" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M13 9 Q18 6.6 22.4 9.4 Q21.6 12 19.8 12.6 Q21.2 14.6 19.6 16.4 Q18 18.6 15.6 17.4 Q13.2 16 13 12.6 Z" fill="#ffffff" stroke="#3b3a2f" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M4.4 12.4 Q7.4 12 10.2 13 M5.6 15.6 Q8 15.2 10 14.6 M19.6 12.4 Q16.6 12 13.8 13 M18.4 15.6 Q16 15.2 14 14.6" fill="none" stroke="#9d9e9e" stroke-width="0.8" stroke-linecap="round"/>
+</svg>

@@ -123,6 +123,7 @@ import {
   TRAMPOLINE_VELOCITY,
 } from './engine';
 import { TERMINAL_CLOSE, ZONE_CHANGE_SKIP_GRACE, zoneChangeTimeline, zoneCommand } from './zoneChange';
+import { ZONES } from './zones';
 
 const DT = 1 / 60;
 
@@ -544,33 +545,18 @@ describe('engine', () => {
       expect(state.events.some((e) => e.type === 'points')).toBe(true);
     });
 
-    it('has no points power-up in the first seven zones: phone, tickets and laptop, milestones and team mate, commits and Claude Code, patch cables and UPS, deals, roadmap items take its place', () => {
+    it('has no points power-up in any zone: phone, tickets and laptop, milestones and team mate, commits and Claude Code, patch cables and UPS, deals, roadmap items, figures, coffee and cake take its place', () => {
       for (const seed of [1, 2, 3]) {
         const state = createGame(seed);
         state.platforms = [];
         state.powerUps = [];
-        fillRange(state, state.startY, state.startY - 90000);
-        const points = state.powerUps.filter((p) => p.kind === 'points').map((p) => state.startY - p.y);
-        expect(points.length).toBeGreaterThan(0); // from zone 8 on
-        expect(points.every((height) => height > 70000)).toBe(true);
+        fillRange(state, state.startY, state.startY - 100000);
+        expect(state.powerUps.filter((p) => p.kind === 'points')).toEqual([]);
       }
     });
 
-    it('gives the points power-up the motif of its zone', () => {
-      const skins = new Set<string | undefined>();
-      for (const seed of [6, 7, 8]) {
-        const state = createGame(seed);
-        state.platforms = [];
-        state.powerUps = [];
-        const fromY = state.startY - 5000 * 10 - 100; // zone 6, Vertrieb
-        fillRange(state, fromY, fromY - 40000);
-        state.powerUps.filter((p) => p.kind === 'points').forEach((p) => skins.add(p.skin));
-      }
-      expect(skins.size).toBeGreaterThan(0);
-      expect([...skins].every((skin) => skin === 'bonus-check' || skin === 'pension')).toBe(true);
-      expect(skins.has('contract')).toBe(false); // Vertrieb has its deals instead
-      expect(skins.has('idea')).toBe(false); // Produktmanagement has its roadmap items instead
-      expect(skins.has('pension')).toBe(true);
+    it('gives no zone a motif for the points power-up any more', () => {
+      expect(ZONES.filter((zone) => zone.pointsSkin !== undefined).map((zone) => zone.name)).toEqual([]);
     });
   });
 

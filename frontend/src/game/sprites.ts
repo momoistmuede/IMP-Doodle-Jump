@@ -1,5 +1,5 @@
 import { DEFAULT_SKIN, GLASSES, GLASSES_BOX, HAT_BOX, HATS, recolorSvg, skinColors, type FigureParts, type Pose, type SkinColors } from './skin';
-import { MERGE_HALF, TAG_BOX } from './engine';
+import { GREEN_WIDTH, MERGE_HALF, SHIP_WIDTH, TAG_BOX } from './engine';
 import { ZONES, impSkin, type ImpSprite, type MonsterKind } from './zones';
 
 /**
@@ -138,6 +138,24 @@ export const SPRITES = {
   'swivel-chair': { file: 'swivel-chair.svg', x: 0, y: -16, width: 68, height: 52 },
   /** The rival of Vertrieb, looking right; his box (RIVAL_WIDTH × RIVAL_HEIGHT) from its top middle. */
   rival: { file: 'rival.svg', x: -18, y: -5, width: 36, height: 48 },
+  /**
+   * Power-ups of Rentenhimmel; the hammock, the cocktail and the wings also in front of their bars in the
+   * HUD, the pension raise in front of its percentage, the cocktail (smaller) in the player's hand.
+   */
+  hammock: { file: 'hammock.svg', x: 0, y: 0, width: 24, height: 24 },
+  golf: { file: 'golf.svg', x: 0, y: 0, width: 24, height: 24 },
+  cocktail: { file: 'cocktail.svg', x: 0, y: 0, width: 24, height: 24 },
+  wings: { file: 'wings.svg', x: 0, y: 0, width: 24, height: 24 },
+  hook: { file: 'hook.svg', x: 0, y: 0, width: 24, height: 24 },
+  raise: { file: 'raise.svg', x: 0, y: 0, width: 24, height: 24 },
+  cake: { file: 'cake.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** The former boss of Rentenhimmel on his cloud, looking right: his box (FORMER_BOSS_WIDTH × FORMER_BOSS_HEIGHT) from its top left. */
+  'former-boss': { file: 'former-boss.svg', x: 0, y: 0, width: 44, height: 50 },
+  /** Golf green of Rentenhimmel, its hole on the right (rentenhimmelArt.ts mirrors it), and the flag beside the hole, from its foot. */
+  'platform-green': { file: 'platform-green.svg', x: 0, y: -4, width: GREEN_WIDTH, height: 30 },
+  'flag-18': { file: 'flag-18.svg', x: -2, y: -36, width: 20, height: 36 },
+  /** Cruise ship of Rentenhimmel, its bow to the right; its deck is the platform's top. */
+  'platform-ship': { file: 'platform-ship.svg', x: 0, y: -20, width: SHIP_WIDTH, height: 50 },
   /** The IMP logo on every imp's shirt, centred on the anchor point. */
   'imp-logo': { file: 'imp-logo-shirt.svg', x: -7, y: -3.5, width: 14, height: 7 },
   // Accessories of the skin (2.4), drawn at the anchor points of the pose (skin.ts).

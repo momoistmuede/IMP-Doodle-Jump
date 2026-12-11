@@ -116,6 +116,8 @@ export interface ZoneChangeTimeline {
   keys: number[];
   /** Enter is pressed. */
   enter: number;
+  /** Printed after Enter, before the endless Rentenhimmel only: ENDLESS_NOTICE. */
+  output: string | null;
   /** The window starts to close; the player is put at the start of the zone. */
   close: number;
   /** The round goes on. */
@@ -132,6 +134,9 @@ const KEY_SECONDS = 0.075;
 const ENTER_PAUSE = 0.35;
 const AFTER_ENTER = 0.45;
 export const TERMINAL_CLOSE = 0.35;
+/** The terminal's answer to `jump rentenhimmel`, the last zone, and how much longer it stays open for it. */
+export const ENDLESS_NOTICE = 'Achtung: Ab hier geht es endlos weiter – keiner weiß, wie lange du noch lebst.';
+const NOTICE_SECONDS = 2.5;
 /** Skipping (Space or Enter) only counts after this time, so a jump right at the boundary does not skip. */
 export const ZONE_CHANGE_SKIP_GRACE = 0.5;
 
@@ -161,8 +166,9 @@ export function zoneChangeTimeline(zone: number, summary: ZoneSummary | null): Z
     time += KEY_SECONDS * rhythm(i, command[i]);
   }
   const enter = keys[keys.length - 1] + ENTER_PAUSE;
-  const close = enter + AFTER_ENTER;
-  return { command, summaryEnd, opened, keys, enter, close, end: close + TERMINAL_CLOSE };
+  const output = zone === ZONE_NAMES.length - 1 ? ENDLESS_NOTICE : null;
+  const close = enter + AFTER_ENTER + (output === null ? 0 : NOTICE_SECONDS);
+  return { command, summaryEnd, opened, keys, enter, output, close, end: close + TERMINAL_CLOSE };
 }
 
 /** Characters of the command typed by `time`. */

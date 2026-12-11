@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Golfschläger (Rentenhimmel): Eisen mit Griff, daneben der Ball auf dem Tee; grüner Schein. -->
+  <circle cx="12" cy="12" r="11.5" fill="#6fbf3a" opacity="0.3"/>
+  <path d="M15.5 2.5 L8.8 18" stroke="#3b3a2f" stroke-width="3" stroke-linecap="round"/>
+  <path d="M15.5 2.5 L8.8 18" stroke="#9d9e9e" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M15.6 2.2 L13.6 6.8" stroke="#3b3a2f" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M15.6 2.2 L13.6 6.8" stroke="#1a1a1a" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M8.6 17 Q4.6 17.4 4.2 19.6 Q4.4 21.2 6.6 21 L10.4 20.2 Q10.8 18 8.6 17 Z" fill="#ffffff" stroke="#3b3a2f" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M17.2 22 V19.4 M15.6 19.4 H18.8" stroke="#3b3a2f" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M17.2 21.8 V19.6" stroke="#f1c40f" stroke-width="0.6" stroke-linecap="round"/>
+  <circle cx="17.2" cy="16.8" r="2.6" fill="#ffffff" stroke="#3b3a2f" stroke-width="1"/>
+  <circle cx="16.4" cy="16.2" r="0.4" fill="#9d9e9e"/>
+  <circle cx="17.8" cy="16.2" r="0.4" fill="#9d9e9e"/>
+  <circle cx="17.2" cy="17.6" r="0.4" fill="#9d9e9e"/>
+</svg>

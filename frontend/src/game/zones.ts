@@ -19,7 +19,7 @@ export interface ZoneParams {
   movingShare: number;
   movingSpeed: number;
   springChance: number;
-  /** Share of special chain platforms (cloud, vanishing, conveyor, crumbling, vertical, calendar, short, branch, merge, trampoline, raid, slump, quarter, hurry, scope, later, drawer, swivel). */
+  /** Share of special chain platforms (cloud, vanishing, conveyor, crumbling, vertical, calendar, short, branch, merge, trampoline, raid, slump, quarter, hurry, scope, later, drawer, swivel, green, ship). */
   specialShare: number;
   monsterChance: number;
   /** Share of spiked platforms among the decoys between chain platforms. */
@@ -36,7 +36,8 @@ export interface ZoneParams {
  * comes twice as often (the calendar, so every round through Projektmanagement has a few meetings; branch
  * and merge, so Development has its git graph; trampoline and RAID, so Operations has its server room;
  * price drop and quarter column, so Vertrieb has its charts; the three of Produktmanagement, so it has its
- * roadmap; drawer and swivel chair, so Chefsessel has its office).
+ * roadmap; drawer and swivel chair, so Chefsessel has its office). The golf green and the cruise ship
+ * belong to Rentenhimmel only.
  */
 export type SpecialPlatform =
   | 'cloud'
@@ -56,7 +57,9 @@ export type SpecialPlatform =
   | 'scope'
   | 'later'
   | 'drawer'
-  | 'swivel';
+  | 'swivel'
+  | 'green'
+  | 'ship';
 
 /** Monster behaviour (see concept 4.3); the look depends on the zone. */
 export type MonsterKind = 'wobbler' | 'flyer' | 'chaser' | 'shooter';
@@ -83,9 +86,9 @@ export interface Zone {
   track: TrackName;
   /**
    * Motif of the points power-up in this zone, and its placeholder colour. Only zones with one have the
-   * points power-up. The first eight zones have none: there the "Rückruf" phone, the tickets, the
-   * milestones, the commits, the patch cables, the deals, the roadmap items and the figures take its place
-   * (engine.ts, POWER_UPS).
+   * points power-up. None has one now: the "Rückruf" phone, the tickets, the milestones, the commits,
+   * the patch cables, the deals, the roadmap items and the figures take its place (engine.ts, POWER_UPS),
+   * and in Rentenhimmel coffee and cake (rentenhimmel.ts).
    */
   pointsSkin?: string;
   pointsColor?: string;
@@ -124,6 +127,8 @@ const VERTRIEB_SPECIALS: readonly SpecialPlatform[] = [...ALL_SPECIALS, 'slump',
 const PRODUKT_SPECIALS: readonly SpecialPlatform[] = [...ALL_SPECIALS, 'hurry', 'hurry', 'scope', 'scope', 'later', 'later'];
 /** Chefsessel: the common ones, and its desk drawers and swivel chairs twice each (concept 4.19, 4.20). */
 const CHEFSESSEL_SPECIALS: readonly SpecialPlatform[] = [...ALL_SPECIALS, 'drawer', 'drawer', 'swivel', 'swivel'];
+/** Rentenhimmel: the common ones, and its golf greens and cruise ships twice each (concept 4.22, 4.23). */
+const RENTENHIMMEL_SPECIALS: readonly SpecialPlatform[] = [...ALL_SPECIALS, 'green', 'green', 'ship', 'ship'];
 const ALL_MONSTERS: readonly MonsterKind[] = ['wobbler', 'flyer', 'chaser', 'shooter'];
 
 const RED = [PALETTE.red, PALETTE.redDark] as const;
@@ -147,7 +152,7 @@ export const ZONES: readonly Zone[] = [
   { name: 'VERTRIEB', background: PALETTE.salesBoard, picture: 'vertrieb.png', track: 'vertrieb', specials: VERTRIEB_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.green, PALETTE.greenDark], { chaser: 'quartalsziel' }), params: p(95, 155, 0.4, 180, 0.03, 0.3, 0.15, 0.4) },
   { name: 'PRODUKTMANAGEMENT', background: PALETTE.roadmapPaper, picture: 'produktmanagement.png', track: 'produkt', specials: PRODUKT_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.pink, PALETTE.pinkDark], { flyer: 'feature' }), params: p(100, 160, 0.45, 190, 0.03, 0.3, 0.17, 0.5) },
   { name: 'CHEFSESSEL', background: PALETTE.walnut, picture: 'chefsessel.png', track: 'chefsessel', specials: CHEFSESSEL_SPECIALS, monsters: ALL_MONSTERS, imps: imps(RED, { chaser: 'quartalsziel' }, PALETTE.gold), params: p(105, 165, 0.5, 200, 0.03, 0.3, 0.19, 0.55) },
-  { name: 'RENTENHIMMEL', background: PALETTE.heaven, track: 'rentenhimmel', pointsSkin: 'pension', pointsColor: PALETTE.gold, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.white, PALETTE.grey], {}, PALETTE.gold), params: p(108, 168, 0.55, 215, 0.03, 0.325, 0.205, 0.575) },
+  { name: 'RENTENHIMMEL', background: PALETTE.heaven, picture: 'rentenhimmel.png', track: 'rentenhimmel', specials: RENTENHIMMEL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.white, PALETTE.grey], {}, PALETTE.gold), params: p(108, 168, 0.55, 215, 0.03, 0.325, 0.205, 0.575) },
 ];
 
 /** From 9000 m on: the game gets no harder, only longer. */
