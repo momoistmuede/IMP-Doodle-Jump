@@ -5,7 +5,7 @@ import { ZONE_NAMES } from './zones';
 describe('zone change', () => {
   it('types "jump" and the zone name in lower case, words joined by hyphens', () => {
     expect(zoneCommand(1)).toBe('jump professional-service');
-    expect(zoneCommand(ZONE_NAMES.length - 1)).toBe('jump chefsessel');
+    expect(zoneCommand(ZONE_NAMES.length - 1)).toBe('jump rentenhimmel');
   });
 
   it('prompts with the player name, without spaces', () => {

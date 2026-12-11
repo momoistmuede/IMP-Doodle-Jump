@@ -14,7 +14,7 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    Der Skin wird pro Name gespeichert und beim nächsten Mal vorausgewählt. Wer eine bestimmte Map spielen
    will, gibt unter dem Namen über **Seed eingeben** einen Seed ein (Buchstaben und Ziffern); ohne Eingabe
    bekommt jede Runde einen zufälligen.
-3. Jede Runde beginnt mit einem **Abstieg am Fallschirm** vom Chefsessel bis zum Start (10 s, mit
+3. Jede Runde beginnt mit einem **Abstieg am Fallschirm** vom Rentenhimmel bis zum Start (10 s, mit
    **Leertaste**/**Enter** überspringbar). Unterwegs sieht man schon die Map der Runde mit ihren Plattformen
    und Imps.
 4. Spielen: **← →** oder **A D** bewegen, **Leertaste**, **↑** oder **W** springen (gedrückt halten = nach
@@ -159,7 +159,7 @@ eingegebenem Seed zählen ganz normal für die Bestenliste.
 fliegt die Figur frei: **↑**/**W** oder **Leertaste** hoch, **↓**/**S** runter, **← →** oder **A D** zur
 Seite. Nach unten geht es bis zurück zum Start; Plattformen, Imps und Fundstücke liegen dort so, wie man sie
 verlassen hat. Sie fliegt durch Imps und Exceptions, verliert keine Herzen und kann nicht unten aus dem Bild fallen.
-Mit den Tasten **1** bis **8** (auch auf dem Ziffernblock) springt sie direkt an den Start der Zone 1 bis 8,
+Mit den Tasten **1** bis **9** (auch auf dem Ziffernblock) springt sie direkt an den Start der Zone 1 bis 9,
 nach oben wie nach unten (`CHEAT ON` erinnert daran). Die Welt dazwischen ist dieselbe wie beim Klettern.
 Übersprungene Zonen werden ohne Pause abgeschlossen: Ihre Sterne, Tickets, Meilensteine, Commits und
 Patchkabel gelten als verpasst, Prio-Tickets eskalieren still, Release-Tags brauchen still ihren Hotfix,
@@ -172,8 +172,8 @@ Anzeige im Spiel: der Score groß in einem Reiter auf der oberen Rahmenkante, da
 den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine, in Development die Commits) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
 (10 px = 1 m).
 
-Alle 1000 m beginnt eine neue **Zone**, benannt nach den Abteilungen: Hotline, Professional Service,
-Projektmanagement, Development, Operations, Vertrieb, Produktmanagement und – endlos – der Chefsessel. An
+Alle 1000 m beginnt eine neue **Zone**: Hotline, Professional Service, Projektmanagement, Development,
+Operations, Vertrieb, Produktmanagement, Chefsessel und – endlos – Rentenhimmel. An
 jeder Zonengrenze pausiert das Spiel kurz: Ein **Terminal** öffnet sich und tippt mit Tastaturklicken
 `<name>@jump:~> jump professional-service` (bzw. die nächste Zone), danach geht es am Start der neuen Zone
 weiter, auf einer Plattform genau an der Grenze. Den Hintergrund der neuen Zone sieht man erst danach: Er

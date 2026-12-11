@@ -242,8 +242,8 @@ const JETPACK_LANDING_INVULNERABILITY = 1;
 /** Cheat mode: flying speed, up and down, in px/s (as fast as the jetpack). */
 export const CHEAT_FLY_SPEED = JETPACK_SPEED;
 
-/** The intro: floating down on the parachute from the boss's chair to the start (see concept 3.4). */
-export const INTRO_START_M = 7100;
+/** The intro: floating down on the parachute from Rentenhimmel to the start (see concept 3.4). */
+export const INTRO_START_M = 8100;
 export const INTRO_DURATION = 10;
 /** Skipping jumps to the last second of the intro. */
 const INTRO_SKIP_TO = INTRO_DURATION - 1;

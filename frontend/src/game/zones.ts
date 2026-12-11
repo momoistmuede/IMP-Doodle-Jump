@@ -2,9 +2,8 @@ import type { TrackName } from '../audio/music';
 import { mixColors, PALETTE } from './palette';
 
 /**
- * The zones of the climb, named after the departments: from the hotline up to the boss's chair
- * (see docs/konzept-arcade.md, 4). Every zone is 1000 m high; the last one is endless. All values
- * are starting points for fine-tuning.
+ * The zones of the climb, from the hotline up to Rentenhimmel (see docs/konzept-arcade.md, 4).
+ * Every zone is 1000 m high; the last one is endless. All values are starting points for fine-tuning.
  */
 export const ZONE_HEIGHT_M = 1000;
 /** 10 px = 1 m. */
@@ -120,9 +119,10 @@ export const ZONES: readonly Zone[] = [
   { name: 'VERTRIEB', background: PALETTE.ochre, track: 'vertrieb', pointsSkin: 'contract', pointsColor: PALETTE.navyDark, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.green, PALETTE.greenDark], { chaser: 'quartalsziel' }), params: p(95, 155, 0.4, 180, 0.03, 0.3, 0.15, 0.4) },
   { name: 'PRODUKTMANAGEMENT', background: PALETTE.violet, track: 'produkt', pointsSkin: 'idea', pointsColor: PALETTE.cream, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.pink, PALETTE.pinkDark], { flyer: 'feature' }), params: p(100, 160, 0.45, 190, 0.03, 0.3, 0.17, 0.5) },
   { name: 'CHEFSESSEL', background: PALETTE.wood, track: 'chefsessel', pointsSkin: 'bonus-check', pointsColor: PALETTE.gold, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps(RED, { chaser: 'quartalsziel' }, PALETTE.gold), params: p(105, 165, 0.5, 200, 0.03, 0.3, 0.19, 0.55) },
+  { name: 'RENTENHIMMEL', background: PALETTE.heaven, track: 'rentenhimmel', pointsSkin: 'pension', pointsColor: PALETTE.gold, specials: ALL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.white, PALETTE.grey], {}, PALETTE.gold), params: p(108, 168, 0.55, 215, 0.03, 0.325, 0.205, 0.575) },
 ];
 
-/** From 8000 m on: the game gets no harder, only longer. */
+/** From 9000 m on: the game gets no harder, only longer. */
 export const CAP: ZoneParams = p(110, 170, 0.6, 230, 0.03, 0.35, 0.22, 0.6);
 
 /** Within a zone the values rise halfway to the next zone; the rest is the jump at the zone change. */
@@ -179,7 +179,7 @@ const OPERATIONS = 4;
 
 /**
  * Parameters at a height in px. Within a zone they rise towards the next zone; the endless last
- * zone rises linearly to the cap up to 8000 m and stays there. Without DIFFICULTY_RISES they stay at
+ * zone rises linearly to the cap up to 9000 m and stays there. Without DIFFICULTY_RISES they stay at
  * the start of the hotline, but for the share of special platforms and the spikes: from Operations on
  * there are spikes, but never more than at the start of Operations, so they do not get harder either.
  */

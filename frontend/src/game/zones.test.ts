@@ -5,13 +5,14 @@ import { mixColors } from './palette';
 const M = 10; // px per metre
 
 describe('zones', () => {
-  it('has 8 zones of 1000 m, the last one endless', () => {
-    expect(ZONES).toHaveLength(8);
+  it('has 9 zones of 1000 m, the last one endless', () => {
+    expect(ZONES).toHaveLength(9);
     expect(zoneIndexAt(0)).toBe(0);
     expect(zoneIndexAt(999)).toBe(0);
     expect(zoneIndexAt(1000)).toBe(1);
     expect(zoneIndexAt(7000)).toBe(7);
-    expect(zoneIndexAt(50000)).toBe(7);
+    expect(zoneIndexAt(8000)).toBe(8);
+    expect(zoneIndexAt(50000)).toBe(8);
     expect(zoneIndexAt(-300)).toBe(0); // below the start after a parachute fall
   });
 
@@ -29,10 +30,10 @@ describe('zones', () => {
     expect(end.monsterChance).toBeGreaterThan(start.monsterChance);
   });
 
-  it.skipIf(!DIFFICULTY_RISES)('rises linearly in the boss chair up to 8000 m, then stays at the cap', () => {
-    const chair = ZONES[7].params;
-    expect(zoneParams(7500 * M).minGap).toBeCloseTo((chair.minGap + CAP.minGap) / 2);
-    expect(zoneParams(8000 * M)).toEqual(CAP);
+  it.skipIf(!DIFFICULTY_RISES)('rises linearly in Rentenhimmel up to 9000 m, then stays at the cap', () => {
+    const heaven = ZONES[8].params;
+    expect(zoneParams(8500 * M).minGap).toBeCloseTo((heaven.minGap + CAP.minGap) / 2);
+    expect(zoneParams(9000 * M)).toEqual(CAP);
     expect(zoneParams(20000 * M)).toEqual(CAP);
   });
 
@@ -58,6 +59,7 @@ describe('zones', () => {
     expect(backgroundAt(980).blend).toBe(0);
     expect(backgroundAt(990)).toEqual({ zone: 0, blend: 0.5, color: mixColors(ZONES[0].background, ZONES[1].background, 0.5) });
     expect(backgroundAt(1000)).toEqual({ zone: 1, blend: 0, color: mixColors(ZONES[1].background, ZONES[2].background, 0) });
-    expect(backgroundAt(7999)).toEqual({ zone: 7, blend: 0, color: mixColors(ZONES[7].background, ZONES[7].background, 0) });
+    expect(backgroundAt(7999)).toEqual({ zone: 7, blend: 0.95, color: mixColors(ZONES[7].background, ZONES[8].background, 0.95) });
+    expect(backgroundAt(8999)).toEqual({ zone: 8, blend: 0, color: mixColors(ZONES[8].background, ZONES[8].background, 0) });
   });
 });
