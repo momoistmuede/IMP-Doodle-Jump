@@ -48,6 +48,10 @@ export const SPRITES = {
   'platform-cloud-frozen': { file: 'platform-cloud-frozen.svg', x: 0, y: -8, width: 68, height: 24 },
   /** Calendar of Projektmanagement (a meeting): the rings of its binding stick out 4 px above the top. */
   'platform-calendar': { file: 'platform-calendar.svg', x: 0, y: -4, width: 68, height: 18 },
+  /** "Schnell weiter" of Produktmanagement: warning stripes and a triangle; it blinks red while someone stands on it (produktmanagementArt.ts). */
+  'platform-hurry': platform('hurry'),
+  /** "Kommt in Q3" of Produktmanagement: a roadmap card with a calendar sheet; its quarter is written on it (produktmanagementArt.ts). */
+  'platform-later': platform('later'),
   /** Branch curve of Development, in the colour of its branch; its way and its commit nodes are drawn (render.ts). */
   'platform-branch-red': platform('branch-red'),
   'platform-branch-violet': platform('branch-violet'),
@@ -101,6 +105,17 @@ export const SPRITES = {
   'cable-white': { file: 'cable-white.svg', x: 0, y: 0, width: 24, height: 24 },
   /** Fibre uplink of Operations: an LC duplex plug, light at its tips, on an orange fibre cable. */
   uplink: { file: 'uplink.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Roadmap items of Produktmanagement, a post-it in the colour of its feature: as a power-up, in the HUD. */
+  'roadmap-yellow': { file: 'roadmap-yellow.svg', x: 0, y: 0, width: 24, height: 24 },
+  'roadmap-pink': { file: 'roadmap-pink.svg', x: 0, y: 0, width: 24, height: 24 },
+  'roadmap-blue': { file: 'roadmap-blue.svg', x: 0, y: 0, width: 24, height: 24 },
+  'roadmap-green': { file: 'roadmap-green.svg', x: 0, y: 0, width: 24, height: 24 },
+  'roadmap-orange': { file: 'roadmap-orange.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Customer promise of Produktmanagement: a red post-it with a golden pin. */
+  promise: { file: 'promise.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Customer praise and the post-it pad of Produktmanagement: as power-ups and in front of their bars in the HUD. */
+  praise: { file: 'praise.svg', x: 0, y: 0, width: 24, height: 24 },
+  notes: { file: 'notes.svg', x: 0, y: 0, width: 24, height: 24 },
   /** UPS of Operations, a tower UPS: as a power-up and in the HUD while the player holds it. */
   ups: { file: 'ups.svg', x: 0, y: 0, width: 24, height: 24 },
   /** Deal of Vertrieb, a handshake over a contract: as a power-up, in the HUD and in the funnel of its report. */

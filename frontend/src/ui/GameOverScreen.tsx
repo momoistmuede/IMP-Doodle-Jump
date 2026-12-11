@@ -16,6 +16,7 @@ import { submitScore, type Highscore, type SubmitResult } from '../api';
 import { sound } from '../audio/sound';
 import { TICKET_TOTAL, type ZoneResults } from '../game/engine';
 import { GIT_COLORS, PALETTE, PATCH_COLORS } from '../game/palette';
+import { formatRoadmap, type RoadmapReport } from '../game/produktmanagement';
 import { formatDeals, type DealReport } from '../game/vertrieb';
 import {
   cableLegend,
@@ -178,6 +179,7 @@ export function GameOverScreen({ name, score, cheated, seed, zones, highscores, 
             {commits !== null && <CommitSummary report={commits} />}
             {cables !== null && <CableSummary report={cables} />}
             {deals !== null && <DealSummary report={deals} />}
+            {zones.roadmap !== null && <RoadmapSummary report={zones.roadmap} />}
             <Typography variant="body2" color="text.secondary">
               SEED {seed}
             </Typography>
@@ -481,6 +483,16 @@ function DealSummary({ report }: { report: DealReport }) {
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       <Box component="img" src="/sprites/deal.svg" alt="" sx={{ width: 16, height: 16 }} />
       <Typography variant="body2">{formatDeals(report)}</Typography>
+    </Stack>
+  );
+}
+
+/** The roadmap of Produktmanagement: only a compact line with the post-it of the HUD, "24 / 30"; the kanban board is for the pause. */
+function RoadmapSummary({ report }: { report: RoadmapReport }) {
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <Box component="img" src="/sprites/roadmap-yellow.svg" alt="" sx={{ width: 16, height: 16 }} />
+      <Typography variant="body2">{formatRoadmap(report)}</Typography>
     </Stack>
   );
 }

@@ -1,3 +1,20 @@
+import {
+  bringBackRoadmap,
+  collectRoadmap,
+  dodge,
+  finishProduktmanagement,
+  leaveRoadmap,
+  placeRoadmap,
+  praiseBlocks,
+  roadmapReport,
+  settle,
+  shrinkScope,
+  startNotes,
+  startPraise,
+  tickProduktmanagement,
+  type RoadmapReport,
+  type RoadmapState,
+} from './produktmanagement';
 import { mixSeed, seededRandom, type Random } from './seed';
 import {
   typedCount,
@@ -389,6 +406,16 @@ export const DEAL_COUNT = 25;
 export const BIG_DEAL_COUNT = 5;
 export const DEAL_TOTAL = DEAL_COUNT + BIG_DEAL_COUNT;
 
+/**
+ * Roadmap items, the collectible of Produktmanagement, and between them the customer promises
+ * (produktmanagement.ts): ROADMAP_TOTAL in all. Scope creep, a chain platform of Produktmanagement,
+ * starts this wide. Here, as FIXED_SPAWNS and SPECIAL_WIDTHS need them; the rest is in produktmanagement.ts.
+ */
+export const ROADMAP_COUNT = 25;
+export const PROMISE_COUNT = 5;
+export const ROADMAP_TOTAL = ROADMAP_COUNT + PROMISE_COUNT;
+export const SCOPE_WIDTH = 80;
+
 export type PlatformKind =
   | 'normal'
   | 'moving'
@@ -407,7 +434,11 @@ export type PlatformKind =
   | 'trampoline'
   | 'raid'
   | 'slump'
-  | 'quarter';
+  | 'quarter'
+  | 'hurry'
+  | 'scope'
+  | 'later'
+  | 'postit';
 
 export interface Platform {
   id: number;
@@ -448,6 +479,14 @@ export interface Platform {
    * the last one is critical (it drops when jumped off); the failed ones, which disk and when (the clock's time).
    */
   raid?: { left: number; from: number; to: number; critical: boolean; failed: { disk: number; time: number }[] };
+  /** "Schnell weiter" (Produktmanagement): seconds the player has stood on it (produktmanagement.ts). */
+  hurry?: number;
+  /** Scope creep (Produktmanagement): when it last shrank (the clock's time), for its speech bubble. */
+  scope?: number;
+  /** "Kommt in Q3" (Produktmanagement): when it dodged up (the clock's time, null if not yet), and whether it is done dodging. */
+  later?: { at: number | null; done: boolean };
+  /** A stuck post-it (Produktmanagement): when it comes off (the clock's time). */
+  postit?: number;
 }
 
 export interface Monster {
@@ -507,7 +546,11 @@ export type PowerUpKind =
   | 'curve'
   | 'card'
   | 'bigDeal'
-  | 'deal';
+  | 'deal'
+  | 'praise'
+  | 'notes'
+  | 'promise'
+  | 'roadmap';
 
 export interface PowerUp {
   id: number;
@@ -530,6 +573,8 @@ export interface PowerUp {
   pulled?: boolean;
   /** Tickets: seconds since remote maintenance shot a VPN tunnel to it; at TUNNEL_TIME it is fixed. */
   tunnel?: number;
+  /** Roadmap items: the feature, a post-it of the background picture, e.g. "DARK MODE" (`roadmapFeature`); its colour is the skin. */
+  feature?: string;
 }
 
 /** The team mate of Projektmanagement while it helps (see BUDDY_DURATION): a figure in the player's box size. */
@@ -762,7 +807,29 @@ export type GameEvent =
   | { type: 'introZone'; zone: number }
   | { type: 'introLand' }
   /** The cheat mode was switched on or off. */
-  | { type: 'cheat'; on: boolean };
+  | { type: 'cheat'; on: boolean }
+  /** Done a roadmap item of Produktmanagement; `feature` is its post-it (DARK MODE). */
+  | { type: 'roadmap'; x: number; y: number; points: number; feature: string }
+  /** Kept a customer promise of Produktmanagement; and one left the screen: broken, `points` (negative) are deducted. */
+  | { type: 'promise'; x: number; y: number; points: number }
+  | { type: 'promiseBroken'; points: number }
+  /** Produktmanagement is done: its roadmap items, done and left in the backlog. */
+  | { type: 'roadmapReport'; report: RoadmapReport }
+  /** Collected customer praise: no hit costs a heart for a while; a hit bounced off it; it ran out. */
+  | { type: 'praise'; x: number; y: number }
+  | { type: 'praiseBlock'; x: number; y: number }
+  | { type: 'praiseEnd' }
+  /** Collected a post-it pad; stuck a post-it (its top middle at x, y); one came off; the pad ran out. */
+  | { type: 'notes'; x: number; y: number }
+  | { type: 'postit'; x: number; y: number }
+  | { type: 'postitOff' }
+  | { type: 'notesEnd' }
+  /** Standing on "Schnell weiter" cost `points` (negative). */
+  | { type: 'hurry'; x: number; y: number; points: number }
+  /** Scope creep shrank: "Nur noch ein kleines Feature …". */
+  | { type: 'scopeShrink'; x: number; y: number }
+  /** "Kommt in Q3" dodged up: Q4. */
+  | { type: 'later'; x: number; y: number };
 
 export interface GameState {
   /**
@@ -818,6 +885,19 @@ export interface GameState {
   callbacks: number;
   /** UPS held, up to MAX_UPS: it bridges the next hit (`loseHeart`). */
   ups: number;
+  /** Seconds of customer praise left (0 = none): hits bounce off (`praiseBlocks`); when the last one did. */
+  praise: number;
+  praiseBlock: number;
+  /** Seconds of the post-it pad left (0 = none); whether ↓ was held in the last frame, and when the last post-it was stuck. */
+  notes: number;
+  noteKey: boolean;
+  lastNote: number;
+  /**
+   * Roadmap items and customer promises of Produktmanagement, each as it was placed in this world
+   * (bottom up) and what became of it: done, in the backlog or still open. Final once the zone is done
+   * (`roadmapReport`).
+   */
+  roadmap: RoadmapState;
   /** Being pulled up on the cord: seconds since the fall, from where to where, and onto which platform. */
   recall: { time: number; fromX: number; fromY: number; toX: number; platformId: number } | null;
   /** The pause at a zone boundary while phase is 'zoneChange'. */
@@ -948,6 +1028,10 @@ const FIXED_SPAWNS: Partial<Record<PowerUpKind, { zone: number; count: number; s
   card: { zone: 5, count: 2 }, // Vertrieb: the business card
   bigDeal: { zone: 5, count: BIG_DEAL_COUNT, slack: 300, ...COLLECTIBLE_PARTS }, // Vertrieb: the big deals
   deal: { zone: 5, count: DEAL_COUNT, slack: 100, ...COLLECTIBLE_PARTS },
+  praise: { zone: 6, count: 2 }, // Produktmanagement: customer praise
+  notes: { zone: 6, count: 2 }, // Produktmanagement: the post-it pad
+  promise: { zone: 6, count: PROMISE_COUNT, slack: 300, ...COLLECTIBLE_PARTS }, // Produktmanagement: the customer promises
+  roadmap: { zone: 6, count: ROADMAP_COUNT, slack: 100, ...COLLECTIBLE_PARTS },
 };
 
 const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
@@ -1147,6 +1231,14 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
   // (`FIXED_SPAWNS`); missed, a big deal costs points (`leaveDeals`). The big deal goes first when both are due.
   bigDeal: { ...fixedSpawn('bigDeal', (state) => !state.deals.final), collect: (state, powerUp) => closeDeal(state, powerUp) },
   deal: { ...fixedSpawn('deal', (state) => !state.deals.final), collect: (state, powerUp) => closeDeal(state, powerUp) },
+  // Only in Produktmanagement, twice each (`FIXED_SPAWNS`): customer praise, a shield for a while
+  // (`praiseBlocks`), and the post-it pad, which sticks post-its under the feet (produktmanagement.ts).
+  praise: { ...fixedSpawn('praise'), collect: (state, powerUp) => startPraise(state, powerUp) },
+  notes: { ...fixedSpawn('notes'), collect: (state, powerUp) => startNotes(state, powerUp) },
+  // The collectible of Produktmanagement, ROADMAP_COUNT roadmap items and PROMISE_COUNT customer promises at
+  // fixed places (`FIXED_SPAWNS`); missed, a promise costs points (`leaveRoadmap`). The promise goes first when both are due.
+  promise: { ...fixedSpawn('promise', (state) => !state.roadmap.final), collect: (state, powerUp) => collectRoadmap(state, powerUp) },
+  roadmap: { ...fixedSpawn('roadmap', (state) => !state.roadmap.final), collect: (state, powerUp) => collectRoadmap(state, powerUp) },
 };
 
 /**
@@ -1324,6 +1416,7 @@ export interface ZoneResults {
   commits: CommitReport | null;
   cables: CableReport | null;
   deals: DealReport | null;
+  roadmap: RoadmapReport | null;
 }
 
 export function zoneResults(state: GameState): ZoneResults {
@@ -1335,6 +1428,7 @@ export function zoneResults(state: GameState): ZoneResults {
     commits: commitReport(state.commits),
     cables: cableReport(state.cables),
     deals: dealReport(state.deals),
+    roadmap: roadmapReport(state.roadmap),
   };
 }
 
@@ -1507,6 +1601,12 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     meeting: 0,
     callbacks: 0,
     ups: 0,
+    praise: 0,
+    praiseBlock: -Infinity,
+    notes: 0,
+    noteKey: false,
+    lastNote: -Infinity,
+    roadmap: { items: [], final: false },
     recall: null,
     zoneChange: null,
     rescueId: null,
@@ -1613,6 +1713,7 @@ export function update(state: GameState, input: Input, dt: number): void {
 
   const previousY = player.y;
   movePlatforms(state, dt);
+  tickProduktmanagement(state, input.down, dt); // praise, post-its, "Schnell weiter"
   if (state.recall) {
     pullUp(state, dt);
   } else if (state.parachute) {
@@ -1671,7 +1772,8 @@ export function update(state: GameState, input: Input, dt: number): void {
  * A new zone: the game pauses (zoneChange.ts). What the jetpack is pulling in arrives first. The
  * first zone change makes the hotline's rating final, the second the ticket report of Professional
  * Service, the third the milestones of Projektmanagement, the fourth the commits of Development, the
- * fifth the patch cables of Operations, the sixth the deals of Vertrieb; the pause shows them.
+ * fifth the patch cables of Operations, the sixth the deals of Vertrieb, the seventh the roadmap of
+ * Produktmanagement; the pause shows them.
  */
 function startZoneChange(state: GameState, zone: number) {
   state.events.push({ type: 'zoneChange', zone });
@@ -1682,6 +1784,7 @@ function startZoneChange(state: GameState, zone: number) {
   const commits = zone >= 4 ? finishDevelopment(state) : null;
   const cables = zone >= 5 ? finishOperations(state) : null;
   const deals = zone >= 6 ? finishVertrieb(state) : null;
+  const roadmap = zone >= 7 ? finishProduktmanagement(state) : null;
   const summary: ZoneSummary | null =
     rating !== null
       ? { kind: 'satisfaction', rating, stars: starReport(state.stars)! }
@@ -1695,7 +1798,9 @@ function startZoneChange(state: GameState, zone: number) {
               ? { kind: 'cables', report: cables }
               : deals !== null
                 ? { kind: 'deals', report: deals }
-                : null;
+                : roadmap !== null
+                  ? { kind: 'roadmap', report: roadmap }
+                  : null;
   state.phase = 'zoneChange';
   state.zoneChange = { zone, time: 0, summary };
 }
@@ -1837,6 +1942,7 @@ function updateIntro(state: GameState, input: Input, dt: number) {
     // shown on the way down, but the power-ups now depend on the hearts the player has then.
     Object.assign(state, startOfWorld(state.platforms[0]));
     generatePlatforms(state);
+    state.roadmap.items = []; // the roadmap of the way down goes with it, placed again on the way up
     player.y = state.startY;
     player.vy = 0;
     player.standingOn = state.platforms[0].id;
@@ -1857,6 +1963,9 @@ function movePlatforms(state: GameState, dt: number) {
     if (platform.kind === 'vertical' && !platform.broken) {
       platform.phase += platform.omega * dt;
       platform.y = platform.baseY + Math.sin(platform.phase) * VERTICAL_AMPLITUDE;
+    }
+    if (platform.later) {
+      dodge(state, platform); // "Kommt in Q3" (produktmanagement.ts)
     }
     if (platform.broken) {
       platform.fallVelocity += GRAVITY * dt;
@@ -2041,6 +2150,7 @@ function takeOff(platform: Platform): number {
  * trampoline gives and swings, a RAID platform loses a disk (`landOnRaid`).
  */
 function landOn(state: GameState, platform: Platform, x: number) {
+  settle(platform); // "Kommt in Q3" stays where it is
   if (platform.cable) {
     platform.cable.twang = state.time;
   }
@@ -2064,6 +2174,8 @@ function leave(state: GameState, platform: Platform) {
     state.events.push({ type: 'diskFail' });
   } else if (platform.cable) {
     platform.cable.twang = state.time;
+  } else if (platform.kind === 'scope') {
+    shrinkScope(state, platform); // "Nur noch ein kleines Feature …"
   }
 }
 
@@ -2308,6 +2420,9 @@ export function jumpToZone(state: GameState, zone: number): void {
   if (zone >= 6) {
     finishVertrieb(state);
   }
+  if (zone >= 7) {
+    finishProduktmanagement(state);
+  }
   state.zone = zone;
   placeAtZoneStart(state, zone);
   state.maxHeight = heightOf(state);
@@ -2475,6 +2590,9 @@ function vulnerable(state: GameState): boolean {
  */
 function loseHeart(state: GameState, cause: 'monster' | 'spikes' | 'exception') {
   const player = state.player;
+  if (praiseBlocks(state)) {
+    return; // customer praise: it bounces off, a UPS stays for later
+  }
   if (state.ups > 0) {
     state.ups--;
     player.standingOn = null;
@@ -3192,7 +3310,7 @@ function agentGoal(state: GameState, ignored: readonly number[] = []): BuddyGoal
   const powerUps = state.powerUps.filter(
     (p) => !p.pulled && p.tunnel === undefined && !ignored.includes(p.id) && p.y >= state.cameraY + HUD_COVER && p.y + POWER_UP_SIZE <= bottom,
   );
-  const tags = powerUps.filter((p) => p.kind === 'tag' || p.kind === 'uplink' || p.kind === 'bigDeal');
+  const tags = powerUps.filter((p) => p.kind === 'tag' || p.kind === 'uplink' || p.kind === 'bigDeal' || p.kind === 'promise');
   const powerUp = nearestBy(tags.length > 0 ? tags : powerUps, (p) => Math.hypot(wrapDistance(centre.x, p.x + POWER_UP_SIZE / 2), p.y + POWER_UP_SIZE / 2 - centre.y));
   if (powerUp) {
     return { kind: 'powerUp', id: powerUp.id, x: powerUp.x + (POWER_UP_SIZE - PLAYER_WIDTH) / 2, y: powerUp.y + (POWER_UP_SIZE - PLAYER_HEIGHT) / 2 };
@@ -3289,6 +3407,7 @@ const SPECIAL_WIDTHS: Partial<Record<string, number>> = {
   conveyor: CONVEYOR_WIDTH,
   trampoline: TRAMPOLINE_WIDTH,
   raid: RAID_DISKS * RAID_DISK,
+  scope: SCOPE_WIDTH,
 };
 
 
@@ -3389,6 +3508,12 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
     platform.belt = (random() < 0.5 ? -1 : 1) * CONVEYOR_SPEED;
   } else if (special === 'calendar') {
     platform = newPlatform(state, x, y, 'calendar'); // always carries, after the meeting: may stand alone
+  } else if (special === 'hurry' || special === 'scope' || special === 'later') {
+    // "Schnell weiter" and "Kommt in Q3" always carry: may stand alone; scope creep is used up: not alone.
+    platform = newPlatform(state, x, y, special, width);
+    if (special === 'later') {
+      platform.later = { at: null, done: false };
+    }
   } else if (special === 'trampoline') {
     platform = newPlatform(state, x, y, 'trampoline', width); // always carries: may stand alone
     platform.cable = { color: CABLE_COLORS[Math.floor(random() * CABLE_COLORS.length)], twang: -Infinity };
@@ -3416,7 +3541,7 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   }
   state.platforms.push(platform, ...step);
   step.unshift(platform);
-  if (special === 'vanishing' || special === 'crumbling' || special === 'raid') {
+  if (special === 'vanishing' || special === 'crumbling' || special === 'raid' || special === 'scope') {
     const alternative = addAlternative(state, platform, random);
     maybeAddPowerUp(state, alternative, randoms.powerUp); // a normal platform of the chain: it may carry one too
     step.push(alternative);
@@ -3530,6 +3655,9 @@ function maybeAddPowerUp(state: GameState, platform: Platform, random: Random) {
       if (kind === 'milestone') {
         powerUp.milestone = state.powerUpsPlaced.milestone;
       }
+      if (kind === 'roadmap' || kind === 'promise') {
+        placeRoadmap(state, powerUp);
+      }
       if (kind === 'commit' || kind === 'tag') {
         placeCommit(state, powerUp);
       }
@@ -3622,7 +3750,7 @@ export function newMonster(state: GameState, kind: MonsterKind, x: number, y: nu
   return { id: state.nextId++, kind, skin, x, y, baseX: x, baseY: y, phase: 0, hp: MONSTER_TYPES[kind].hp, flash: 0, vx: 0, reload: SHOOT_INTERVAL };
 }
 
-function newPlatform(state: GameState, x: number, y: number, kind: PlatformKind, width = PLATFORM_WIDTH): Platform {
+export function newPlatform(state: GameState, x: number, y: number, kind: PlatformKind, width = PLATFORM_WIDTH): Platform {
   return { id: state.nextId++, x, y, width, kind, vx: 0, dx: 0, belt: 0, spring: false, broken: false, fallVelocity: 0, crumble: -1, baseY: y, phase: 0, omega: 0 };
 }
 
@@ -3641,7 +3769,7 @@ function removeBelowScreen(state: GameState) {
   const left = state.leftBehind;
   let gone: Platform[];
   [state.platforms, gone] = split(state.platforms, onScreen);
-  left.platforms.push(...gone.filter((p) => !p.broken));
+  left.platforms.push(...gone.filter((p) => !p.broken && p.postit === undefined)); // a post-it is gone too
   let goneMonsters: Monster[];
   [state.monsters, goneMonsters] = split(state.monsters, onScreen);
   left.monsters.push(...goneMonsters);
@@ -3655,6 +3783,7 @@ function removeBelowScreen(state: GameState) {
   if (!state.milestones.final) {
     state.milestones.missed += countOf(gonePowerUps, 'milestone');
   }
+  leaveRoadmap(state, gonePowerUps);
   leaveTickets(state, gonePowerUps);
   leaveCommits(state, gonePowerUps);
   leaveCables(state, gonePowerUps);
@@ -3827,6 +3956,7 @@ function bringBack(state: GameState) {
   const [returning, staying] = split(left.powerUps, (thing) => thing.y < limit);
   state.powerUps.push(...returning);
   left.powerUps = staying;
+  bringBackRoadmap(state, returning); // a broken promise's penalty too
   // A star, milestone or ticket that comes back can still be collected: not missed (yet), the penalty is refunded.
   if (!state.stars.final) {
     state.stars.missed -= countOf(returning, 'star');

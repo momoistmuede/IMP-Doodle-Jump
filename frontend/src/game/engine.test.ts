@@ -544,15 +544,15 @@ describe('engine', () => {
       expect(state.events.some((e) => e.type === 'points')).toBe(true);
     });
 
-    it('has no points power-up in the first six zones: phone, tickets and laptop, milestones and team mate, commits and Claude Code, patch cables and UPS, deals take its place', () => {
+    it('has no points power-up in the first seven zones: phone, tickets and laptop, milestones and team mate, commits and Claude Code, patch cables and UPS, deals, roadmap items take its place', () => {
       for (const seed of [1, 2, 3]) {
         const state = createGame(seed);
         state.platforms = [];
         state.powerUps = [];
-        fillRange(state, state.startY, state.startY - 80000);
+        fillRange(state, state.startY, state.startY - 90000);
         const points = state.powerUps.filter((p) => p.kind === 'points').map((p) => state.startY - p.y);
-        expect(points.length).toBeGreaterThan(0); // from zone 7 on
-        expect(points.every((height) => height > 60000)).toBe(true);
+        expect(points.length).toBeGreaterThan(0); // from zone 8 on
+        expect(points.every((height) => height > 70000)).toBe(true);
       }
     });
 
@@ -567,8 +567,9 @@ describe('engine', () => {
         state.powerUps.filter((p) => p.kind === 'points').forEach((p) => skins.add(p.skin));
       }
       expect(skins.size).toBeGreaterThan(0);
-      expect([...skins].every((skin) => skin === 'idea' || skin === 'bonus-check' || skin === 'pension')).toBe(true);
+      expect([...skins].every((skin) => skin === 'bonus-check' || skin === 'pension')).toBe(true);
       expect(skins.has('contract')).toBe(false); // Vertrieb has its deals instead
+      expect(skins.has('idea')).toBe(false); // Produktmanagement has its roadmap items instead
       expect(skins.has('pension')).toBe(true);
     });
   });
@@ -1744,7 +1745,7 @@ describe('engine', () => {
       state.powerUps.push({ id: 901, kind: 'milestone', x: state.player.x, y: state.player.y, milestone: 10 });
       update(state, createInput(), DT);
       expect(state.milestones).toEqual({ reached: 8, missed: 2, final: true });
-      expect(zoneResults(state)).toEqual({ satisfaction: null, stars: null, tickets: null, milestones: report, commits: null, cables: null, deals: null });
+      expect(zoneResults(state)).toEqual({ satisfaction: null, stars: null, tickets: null, milestones: report, commits: null, cables: null, deals: null, roadmap: null });
     });
 
     it('the team mate joins for 30 s where the resource was, drops down and lands; a second one fills it up again', () => {

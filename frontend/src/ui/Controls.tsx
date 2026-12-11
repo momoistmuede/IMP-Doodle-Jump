@@ -16,6 +16,7 @@ const GAME_KEYS: KeyLegendEntry[] = [
   { groups: [['←', '→'], ['A', 'D']], action: 'bewegen' },
   { groups: [['Leertaste'], ['↑'], ['W']], action: 'springen' },
   { groups: [['F']], action: 'schießen' },
+  { groups: [['↓'], ['S']], action: 'Post-it kleben' },
   { groups: [['M']], action: 'Ton an/aus' },
 ];
 

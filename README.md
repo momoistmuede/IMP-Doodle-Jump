@@ -18,7 +18,8 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    **Leertaste**/**Enter** überspringbar). Unterwegs sieht man schon die Map der Runde mit ihren Plattformen
    und Imps.
 4. Spielen: **← →** oder **A D** bewegen, **Leertaste**, **↑** oder **W** springen (gedrückt halten = nach
-   jeder Landung sofort weiterspringen), **F** schießen, **M** Ton an/aus. Lautstärke von Musik und Effekten
+   jeder Landung sofort weiterspringen), **F** schießen, **↓** oder **S** mit dem Post-it-Block (nur im
+   Produktmanagement) ein Post-it unter die Füße kleben, **M** Ton an/aus. Lautstärke von Musik und Effekten
    über das Lautsprecher-Symbol oben links, auf dem Startbildschirm wie im Spiel; im Spiel pausiert die
    Runde, solange das Menü offen ist (**Esc** schließt es)
 5. Man hat **3 Herzen**. Ein Imp seitlich oder von unten kostet ein Herz (danach 2 s unverwundbar). Wer
@@ -26,7 +27,7 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    30 m tiefer; die Punkte bleiben. Unterwegs liegen **Herzen** zum Einsammeln (bei vollen Herzen +100)
    und ab 300 m selten ein **Raketenrucksack**: 3 s steil nach oben (etwa 270 m), lenkbar und unverwundbar;
    alles, woran man dabei vorbeifliegt, wird zur Figur gezogen und eingesammelt. Herzen und
-   Raketenrucksack kommen zufällig; Sterne, Tickets, Meilensteine, Commits, Patchkabel und die Power-ups
+   Raketenrucksack kommen zufällig; Sterne, Tickets, Meilensteine, Commits, Patchkabel, Roadmap-Items und die Power-ups
    der Zonen liegen je Seed an festen Plätzen, in fester Zahl.
    Nur in der Hotline gibt es das **Rückruf-Telefon**, fest dreimal pro Runde, eins in jedem Drittel
    (roter Hörer, oben links neben dem Lautsprecher, solange man es hat; es bleibt auch über die Hotline
@@ -43,7 +44,8 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    Development kam, die gemergten **Commits** als Git-Graph (mit allen fünf Release-Tags danach „RELEASE
    AUSGELIEFERT!“), wer bis Operations kam, die gepatchten **Ports** als Patchpanel (mit allen fünf
    Glasfaser-Uplinks danach „SLA ERFÜLLT!“), wer bis in den Vertrieb kam, nur eine kompakte Zeile mit den
-   abgeschlossenen **Deals** (`🤝 27 / 30`).
+   abgeschlossenen **Deals** (`🤝 27 / 30`), wer bis ins Produktmanagement kam, ebenso mit den umgesetzten
+   **Roadmap-Items** (Post-it, `24 / 30`).
 
 **Hotline:** Der Hintergrund ist ein Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife.
 Über Plattformen schweben **15 Sterne**, einer in jedem Fünfzehntel der Zone von 50 m bis 850 m (wo genau,
@@ -134,7 +136,7 @@ füllen sich in der Reihenfolge, in der die Stücke lagen: gepatchte Kupfer-Port
 Farbe und grüner LED, gepatchte Uplinks orange leuchtend, offene leer mit roter LED; darunter
 `23 GEPATCHT · 2 OFFEN · 4/5 UPLINKS`. Mit allen fünf Uplinks kommt danach `SLA ERFÜLLT!` als Stempel, mit
 Fanfare.
-Ein Punkte-Power-up gibt es hier nicht mehr (erst ab Produktmanagement).
+Ein Punkte-Power-up gibt es hier nicht mehr (erst ab Chefsessel).
 Zweimal liegt der **Werkzeugkoffer** (blau), einmal in jeder Hälfte der Zone: 20 s lang
 wird jede braune, brechende Plattform, auf der man landet, repariert (+25) und trägt danach dauerhaft.
 Braune Plattformen gibt es hier gut doppelt so viele wie in den anderen Zonen.
@@ -174,6 +176,27 @@ liegen zwei eigene Plattformen in der Kette: Der **Preisverfall** (weiße Kachel
 solange man darauf steht, bis zu 15 m und zeigt darunter `-14 %`; verlassen steigt er zurück. Die
 **Quartalssäule** ist ein blauer Balken, der Q1 → Q2 → Q3 → Q4 je 3 m wächst und dann auf Q1 zurückfällt;
 wer darauf steht, fährt mit.
+**Produktmanagement:** Der Hintergrund ist eine Roadmap-Wand auf Karopapier: Post-it-Cluster
+„Kundenwünsche“, „Compliance“, „Account-Ideen“ und „Quick Wins“, dazu Sprechblasen wie „Roadmap Q2“ und
+„Priorität?“. Über Plattformen schweben **30 Roadmap-Items**, an festen Plätzen je Seed zwischen 50 m und
+850 m der Zone: 25 bunte Post-its (je ein Feature der Wand in seiner Farbe) und 5 rote **Kundenzusagen**
+mit goldenem Pin. Ein Item bringt +50 und zeigt sein Feature (`DARK MODE`), eine Kundenzusage +150
+(`KUNDENZUSAGE`); oben rechts zählt das Post-it mit (`5/30`). Ein verpasstes Item bleibt im Backlog und
+kostet nichts, eine verpasste Kundenzusage ist gebrochen: −100, der Score wird rot, wackelt und lässt
+`ZUSAGE GEBROCHEN -100` fallen. Bei 7000 m zeigt die Pause `24 / 30 UMGESETZTE ROADMAP-ITEMS` und ein
+**Kanban-Board**: Die umgesetzten Post-its wandern nacheinander von `BACKLOG` über `IN ARBEIT` nach `DONE`,
+der Rest bleibt blass im Backlog (gebrochene Zusagen rot durchgestrichen); darunter
+`24 UMGESETZT · 6 IM BACKLOG · 4/5 ZUSAGEN`. Mit allen fünf Zusagen kommt danach `ZUSAGEN GEHALTEN!` als
+Stempel, mit Fanfare. Zweimal liegt das **Kundenlob** (Sprechblase mit Sternen): 10 s lang prallt jeder
+Treffer ab (Imp, Exception, Stacheln), ohne Herz und ohne eine gehaltene USV anzurühren; die Figur umgibt
+ein rosa Schimmer, die Restzeit läuft rosa unter den Herzen. Ebenfalls zweimal liegt der
+**Post-it-Block**: 15 s lang klebt **↓**/**S** in der Luft ein Post-it unter die Füße, höchstens eins pro
+Sekunde; jedes hält 3 s, flattert und fällt dann ab. Nur hier liegen drei eigene Plattformen in der Kette:
+**„Schnell weiter“** (gelb mit Warnstreifen und Warndreieck) kostet nach einer halben Sekunde im Stand alle
+0,5 s 10 Punkte und blinkt rot; wer gleich weiterspringt, zahlt nichts. **„Nur noch ein kleines
+Feature“** (rosa, `+1`) wird mit jedem Absprung 12 px schmaler, mit Sprechblase, und ist nach fünf
+Landungen weg. **„Kommt in Q3“** (hellblaue Karte mit Kalenderblatt) weicht einmal 6 m nach oben aus, wenn
+man von unten kommt, aus `Q3` wird `Q4`; erreichbar bleibt sie trotzdem.
 
 **Seed:** Gleicher Seed, gleiche Map: dieselben Plattformen und Imps an denselben Stellen, auch nach einem
 Sturz. Nur die Fundstücke können abweichen, weil Herzen häufiger kommen, wenn welche fehlen. Runden mit
@@ -186,14 +209,15 @@ verlassen hat. Sie fliegt durch Imps und Exceptions, verliert keine Herzen und k
 Mit den Tasten **1** bis **9** (auch auf dem Ziffernblock) springt sie direkt an den Start der Zone 1 bis 9,
 nach oben wie nach unten (`CHEAT ON` erinnert daran). Die Welt dazwischen ist dieselbe wie beim Klettern.
 Übersprungene Zonen werden ohne Pause abgeschlossen: Ihre Sterne, Tickets, Meilensteine, Commits,
-Patchkabel und Deals gelten als verpasst, Prio-Tickets eskalieren still, Release-Tags brauchen still ihren
-Hotfix, Glasfaser-Uplinks bleiben still down, Großaufträge gehen still verloren. Hintergrund, Musik und Banner sind die der Zone, und der Score
+Patchkabel, Deals und Roadmap-Items gelten als verpasst, Prio-Tickets eskalieren still, Release-Tags
+brauchen still ihren Hotfix, Glasfaser-Uplinks bleiben still down, Großaufträge gehen still verloren,
+Kundenzusagen werden still gebrochen. Hintergrund, Musik und Banner sind die der Zone, und der Score
 zählt ab ihrer Höhe. Geht es danach über die nächste Zonengrenze, kommt der Zonenwechsel wie gewohnt.
 Noch einmal dreimal **Ü** schaltet ihn wieder aus. Eine Runde, in der der Cheat an war, wird **nicht
 gespeichert**.
 
 Anzeige im Spiel: der Score groß in einem Reiter auf der oberen Rahmenkante, darunter `HI` (Platz 1) und `NEXT` (der nächste Platz der Top 10,
-den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine, in Development die Commits, in Operations die Patchkabel, im Vertrieb die Deals) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
+den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine, in Development die Commits, in Operations die Patchkabel, im Vertrieb die Deals, im Produktmanagement die Roadmap-Items) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
 (10 px = 1 m).
 
 Alle 1000 m beginnt eine neue **Zone**: Hotline, Professional Service, Projektmanagement, Development,
@@ -204,15 +228,16 @@ weiter, auf einer Plattform genau an der Grenze. Den Hintergrund der neuen Zone 
 blendet über, während sich das Terminal schließt, und bleibt, auch wenn man wieder unter die Grenze fällt.
 In den letzten und ersten 50 m jeder Zone gibt es keine Fundstücke und keine Imps: Am Start einer Zone
 wartet nichts direkt neben einem, und Sterne oder Tickets lassen sich noch vor dem Zonenwechsel einsammeln. **Leertaste**/**Enter** überspringt die Pause. Jede
-Zone hat eigene Musik und einen eigenen Hintergrund (Produktmanagement, Chefsessel und Rentenhimmel vorerst eine Platzhalterfarbe) und eigene
+Zone hat eigene Musik und einen eigenen Hintergrund (Chefsessel und Rentenhimmel vorerst eine Platzhalterfarbe) und eigene
 Sonderplattformen und Imps. **Schwerer wird es vorerst nicht:** Abstände, bewegte Plattformen, Federn und
 die Zahl der Imps bleiben überall wie am Start der Hotline, Stacheln gibt es keine (Schalter
 `DIFFICULTY_RISES` in `frontend/src/game/zones.ts`; eingeschaltet werden die Zonen schwerer: größere
-Abstände, mehr bewegte Plattformen, mehr Imps). Ab Zone 7 bringen **Punkte-Fundstücke** +200
+Abstände, mehr bewegte Plattformen, mehr Imps). Ab Zone 8 bringen **Punkte-Fundstücke** +200
 (vorerst ein farbiger Kreis mit der Zonennummer); in der Hotline steht an ihrer Stelle das Rückruf-Telefon,
 in Professional Service sind es Tickets und der Remote-Laptop, in Projektmanagement Meilensteine und die
 Ressource, in Development Commits, Release-Tags und Claude Code, in Operations Patchkabel, Werkzeugkoffer
-und USV, im Vertrieb Deals, Umsatzkurve und Visitenkarte.
+und USV, im Vertrieb Deals, Umsatzkurve und Visitenkarte, im Produktmanagement Roadmap-Items, Kundenlob
+und Post-it-Block.
 
 Plattformen: grün = normal, blau = bewegt sich, braun = bricht weg (trägt nicht), Feder = Super-Sprung;
 in der Hotline weiße Wolke = „Bitte warten“ (friert immer wieder für 2 s ein, gehört aber zum Weg nach oben).
@@ -223,6 +248,9 @@ nur in Development: Branch-Kurve = fährt auf ihrer Linie von Commit zu Commit, 
 laufen auseinander und wieder zusammen;
 nur im Vertrieb: Preisverfall = sinkt, solange man darauf steht, Quartalssäule = wächst von Q1 bis Q4 und
 fällt zurück;
+nur im Produktmanagement: gelb mit Warndreieck = „Schnell weiter“ (kostet Punkte, solange man darauf
+steht), rosa mit `+1` = Scope Creep (wird mit jedem Absprung schmaler), hellblau mit Kalender = „Kommt in
+Q3“ (weicht einmal nach oben aus);
 ab Operations: **Stacheln** – wer darauf landet, verliert ein Herz (vorerst aus, siehe oben).
 Ab 150 m tauchen **Imps** auf, alle im T-Shirt mit IMP-Logo: abschießen oder von oben draufspringen.
 Telefon-Imps wackeln auf der Stelle (50 Punkte), Flieger-Imps fliegen quer durchs Bild (75), Deadline-Imps

@@ -368,6 +368,68 @@ export const EFFECTS = {
     ...arpeggio(['E5', 'G5', 'B5'], 0.08, 'square', 0.22, 'hold'),
     { wave: 'square', freq: n('E6'), duration: 0.4, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
   ],
+  /** Roadmap item collected (Produktmanagement): the post-it is peeled off, a short rasp, and sticks with a bright "plop". */
+  roadmap: [
+    { wave: 'noise', freq: 5000, to: 1500, duration: 0.06, volume: 0.3 },
+    { wave: 'sine', freq: 500, to: 1400, duration: 0.07, volume: 0.45, at: 0.07 },
+    { wave: 'triangle', freq: n('A6'), duration: 0.12, volume: 0.2, at: 0.12 },
+  ],
+  /** Customer promise kept: the pin is pressed in, a "tock", and a bright chord going up. */
+  promise: [
+    { wave: 'noise', freq: 900, duration: 0.04, volume: 0.5 },
+    ...['D6', 'F#6', 'A6', 'D7'].map((note, i): Tone => ({ wave: 'triangle', freq: n(note), duration: 0.3 - i * 0.04, volume: 0.26, at: 0.06 + i * 0.04 })),
+  ],
+  /** A customer promise broken: two falling tones and a disappointed "wah-wah". */
+  promiseBroken: [
+    { wave: 'square', freq: n('E5'), duration: 0.1, volume: 0.18, envelope: 'hold', duty: 0.5 },
+    { wave: 'square', freq: n('C5'), duration: 0.12, volume: 0.18, envelope: 'hold', duty: 0.5, at: 0.13 },
+    { wave: 'saw', freq: n('A3'), to: n('E3'), duration: 0.45, volume: 0.2, at: 0.3, vibrato: { depth: 0.8, rate: 5 } },
+  ],
+  /** Every customer promise kept: a stamp and a fanfare. */
+  promisesKept: [
+    { wave: 'noise', freq: 600, duration: 0.07, volume: 0.5 },
+    ...arpeggio(['B4', 'E5', 'G#5', 'B5', 'E6'], 0.07, 'square', 0.22, 'hold'),
+    { wave: 'square', freq: n('G#6'), duration: 0.12, volume: 0.22, envelope: 'hold' },
+    { wave: 'square', freq: n('B6'), duration: 0.6, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
+  ],
+  /** Customer praise collected: a short applause, then a bright bell chord. */
+  praise: [
+    ...[0, 0.05, 0.09, 0.14, 0.2, 0.24].map((at): Tone => ({ wave: 'noise', freq: 3500, duration: 0.03, volume: 0.3, at })),
+    ...['C6', 'E6', 'G6'].map((note): Tone => ({ wave: 'triangle', freq: n(note), duration: 0.45, volume: 0.22, at: 0.3 })),
+  ],
+  /** A hit bounced off the praise: a soft "bong", like a rubber wall. */
+  praiseBlock: [{ wave: 'sine', freq: 330, to: 180, duration: 0.25, volume: 0.55, vibrato: { depth: 0.5, rate: 16 } }],
+  /** Customer praise runs out: two falling tones. */
+  praiseEnd: [
+    { wave: 'square', freq: n('E6'), duration: 0.08, volume: 0.16 },
+    { wave: 'square', freq: n('A5'), duration: 0.16, volume: 0.16, at: 0.09 },
+  ],
+  /** Post-it pad collected: leafing through the pad. */
+  notes: [0, 0.04, 0.08, 0.12, 0.16].map((at, i): Tone => ({ wave: 'noise', freq: 4000 + i * 500, duration: 0.025, volume: 0.3, at })),
+  /** A post-it stuck under the feet: torn off the pad and slapped on, "ratsch-klapp". */
+  postit: [
+    { wave: 'noise', freq: 6000, to: 2000, duration: 0.07, volume: 0.35 },
+    { wave: 'noise', freq: 500, duration: 0.04, volume: 0.5, at: 0.08 },
+  ],
+  /** A post-it comes off: a soft flutter going down. */
+  postitOff: [{ wave: 'triangle', freq: 900, to: 300, duration: 0.35, volume: 0.15, vibrato: { depth: 1.5, rate: 20 } }],
+  /** The post-it pad runs out: two falling tones. */
+  notesEnd: [
+    { wave: 'square', freq: n('G5'), duration: 0.08, volume: 0.16 },
+    { wave: 'square', freq: n('C5'), duration: 0.16, volume: 0.16, at: 0.09 },
+  ],
+  /** Standing on "Schnell weiter" cost points: a short, high double tick, like a clock pressing on. */
+  hurry: [
+    { wave: 'square', freq: 2200, duration: 0.02, volume: 0.15, duty: 0.25 },
+    { wave: 'square', freq: 1800, duration: 0.02, volume: 0.15, duty: 0.25, at: 0.06 },
+  ],
+  /** Scope creep shrank: a short squeak going down, like rubber being squeezed. */
+  scopeShrink: [{ wave: 'square', freq: 1400, to: 500, duration: 0.14, volume: 0.14, duty: 0.25, vibrato: { depth: 1, rate: 30 } }],
+  /** "Kommt in Q3" dodged: a whoosh up and the "ding" of a calendar reminder. */
+  later: [
+    { wave: 'noise', freq: 400, to: 3000, duration: 0.2, volume: 0.3 },
+    { wave: 'sine', freq: n('A6'), duration: 0.35, volume: 0.35, at: 0.18 },
+  ],
   jetpackIgnite: [{ wave: 'noise', freq: 5000, to: 900, duration: 0.3, volume: 0.45 }],
   /** Engine noise for the whole flight; stopped when the jetpack falls off. */
   jetpackLoop: [{ wave: 'noise', freq: 700, duration: 3.2, volume: 0.15, envelope: 'hold' }],

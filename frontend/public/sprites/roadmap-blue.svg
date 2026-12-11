@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Roadmap-Item (Produktmanagement): ein Post-it von der Roadmap-Wand, leicht schräg, mit Klebestreifen,
+       umgeknickter Ecke, zwei gekritzelten Zeilen und einem kleinen Roadmap-Pfeil. Kräftiger als die
+       Pastell-Post-its des Bilds und mit hellem Schein, damit es sich von der Wand abhebt. -->
+  <circle cx="12" cy="12" r="11.5" fill="#ffffff" opacity="0.55"/>
+  <g transform="rotate(-6 12 12)">
+    <path d="M4.5 4.5 H19.5 V15.5 L15.5 19.5 H4.5 Z" fill="#4aa3df" stroke="#3b3a2f" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M5.6 5.6 H18.4" stroke="#b5dcf5" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M19.5 15.5 H16.6 Q15.5 15.5 15.5 16.6 V19.5 Z" fill="#1d6fa5" stroke="#3b3a2f" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M7 9 Q8.2 8 9.4 9 T11.8 9 T14.2 9 T16.6 9" fill="none" stroke="#3b3a2f" stroke-width="0.9" stroke-linecap="round"/>
+    <path d="M7 12 Q8.2 11 9.4 12 T11.8 12 T13.6 12" fill="none" stroke="#3b3a2f" stroke-width="0.9" stroke-linecap="round"/>
+    <circle cx="7.4" cy="16" r="0.9" fill="#3b3a2f"/>
+    <path d="M8.6 16 H12.2" stroke="#3b3a2f" stroke-width="0.9" stroke-linecap="round" stroke-dasharray="1.2 0.9"/>
+    <path d="M12 14.6 L13.6 16 L12 17.4" fill="none" stroke="#3b3a2f" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="8.5" y="2.6" width="7" height="3.2" rx="0.4" fill="#ffffff" opacity="0.75" stroke="#9d9e9e" stroke-width="0.5"/>
+  </g>
+</svg>

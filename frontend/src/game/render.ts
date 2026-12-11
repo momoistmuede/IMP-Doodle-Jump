@@ -1,4 +1,5 @@
 import { drawBigDealGlow, drawCardRange, drawCurveTrail, drawRival, drawSalesBack, drawSalesPlatform } from './vertriebArt';
+import { drawPraiseShield, drawProductPlatform, drawRoadmapItem, isProductPlatform } from './produktmanagementArt';
 import {
   AGENT_WARNING,
   agentPlays,
@@ -218,6 +219,7 @@ export class Renderer {
       this.drawPlayer({ ...state.player, x: state.player.x + shift }, state, scale);
     }
     ctx.globalAlpha = 1;
+    drawPraiseShield(ctx, state); // customer praise of Produktmanagement, around the player
     if (state.meeting > 0) {
       drawMeetingBubble(ctx, state);
     }
@@ -362,6 +364,10 @@ export class Renderer {
     if (platform.kind === 'slump' || platform.kind === 'quarter') {
       drawSalesBack(ctx, platform);
       drawSalesPlatform(ctx, platform, this.sprites, scale);
+      return;
+    }
+    if (isProductPlatform(platform)) {
+      drawProductPlatform(ctx, platform, state, this.sprites, scale); // produktmanagementArt.ts
       return;
     }
     const sprite = platformSprite(platform);
@@ -613,6 +619,8 @@ export class Renderer {
     } else if (powerUp.kind === 'bigDeal') {
       drawBigDealGlow(ctx, powerUp, time, bob);
       this.sprites.draw(ctx, 'bigDeal', powerUp.x, powerUp.y + bob, scale);
+    } else if (powerUp.kind === 'roadmap' || powerUp.kind === 'promise') {
+      drawRoadmapItem(ctx, powerUp, time, bob, this.sprites, scale);
     } else {
       this.sprites.draw(ctx, powerUp.kind, powerUp.x, powerUp.y + bob, scale);
     }
@@ -1069,7 +1077,7 @@ function platformSprite(platform: Platform): SpriteName {
   if (platform.width === SHORT_PLATFORM_WIDTH) {
     return platform.kind === 'moving' ? 'platform-moving-short' : 'platform-normal-short';
   }
-  return `platform-${platform.kind as Exclude<Platform['kind'], 'branch' | 'merge' | 'trampoline' | 'raid' | 'quarter'>}`;
+  return `platform-${platform.kind as Exclude<Platform['kind'], 'branch' | 'merge' | 'trampoline' | 'raid' | 'quarter' | 'scope' | 'postit'>}`;
 }
 
 /** Signal bars of a fibre uplink at y: all SIGNAL.bars at the top of the screen (and above it), 0 at its bottom edge. */
