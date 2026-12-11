@@ -135,26 +135,26 @@ const RENTENHIMMEL_SPECIALS: readonly SpecialPlatform[] = [...ALL_SPECIALS, 'gre
 const ALL_MONSTERS: readonly MonsterKind[] = ['wobbler', 'flyer', 'chaser', 'shooter'];
 
 const RED = [PALETTE.red, PALETTE.redDark] as const;
-/** The imps of a zone in one colour; `overrides` swaps sprites, e.g. the pager imp in operations. */
-const imps = (body: readonly [string, string], overrides: Partial<Record<MonsterKind, ImpSprite>> = {}, horns: string = PALETTE.paper): Record<MonsterKind, ImpLook> => {
+/** Imps keep the same colours in every zone; `overrides` swaps sprites, e.g. the pager imp in operations. */
+const imps = (overrides: Partial<Record<MonsterKind, ImpSprite>> = {}): Record<MonsterKind, ImpLook> => {
   const sprites: Record<MonsterKind, ImpSprite> = { wobbler: 'telefon', flyer: 'flieger', chaser: 'deadline', shooter: 'bug', ...overrides };
   return {
-    wobbler: { sprite: sprites.wobbler, body, horns },
-    flyer: { sprite: sprites.flyer, body, horns },
-    chaser: { sprite: sprites.chaser, body, horns },
-    shooter: { sprite: sprites.shooter, body, horns },
+    wobbler: { sprite: sprites.wobbler, body: RED, horns: PALETTE.paper },
+    flyer: { sprite: sprites.flyer, body: RED, horns: PALETTE.paper },
+    chaser: { sprite: sprites.chaser, body: RED, horns: PALETTE.paper },
+    shooter: { sprite: sprites.shooter, body: RED, horns: PALETTE.paper },
   };
 };
 
 export const ZONES: readonly Zone[] = [
-  { name: 'HOTLINE', background: PALETTE.hotlineSky, picture: 'hotline.png', track: 'hotline', specials: ['cloud'], monsters: ['wobbler'], imps: imps(RED), params: p(40, 90, 0.1, 90, 0.06, 0.15, 0.04) },
-  { name: 'PROFESSIONAL SERVICE', background: PALETTE.servicePanel, picture: 'professional-service.png', track: 'service', specials: ['vanishing', 'conveyor'], monsters: ['wobbler', 'flyer'], imps: imps(RED), params: p(55, 110, 0.15, 110, 0.05, 0.2, 0.06) },
-  { name: 'PROJEKTMANAGEMENT', background: PALETTE.ganttPaper, picture: 'projektmanagement.png', track: 'projekt', specials: ['vanishing', 'crumbling', 'vertical', 'calendar', 'calendar'], monsters: ['flyer', 'chaser'], imps: imps(RED), params: p(70, 125, 0.2, 130, 0.05, 0.2, 0.08) },
-  { name: 'DEVELOPMENT', background: PALETTE.night, picture: 'development.png', track: 'development', specials: DEVELOPMENT_SPECIALS, monsters: ['chaser', 'shooter'], imps: imps(RED), params: p(80, 135, 0.3, 150, 0.04, 0.25, 0.11) },
-  { name: 'OPERATIONS', background: PALETTE.rack, picture: 'operations.png', track: 'operations', specials: OPERATIONS_SPECIALS, decoyChance: 0.6, monsters: ALL_MONSTERS, imps: imps([PALETTE.blue, PALETTE.blueDark], { wobbler: 'pager' }), params: p(90, 145, 0.35, 170, 0.04, 0.25, 0.13, 0.3) },
-  { name: 'VERTRIEB', background: PALETTE.salesBoard, picture: 'vertrieb.png', track: 'vertrieb', specials: VERTRIEB_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.green, PALETTE.greenDark], { chaser: 'quartalsziel' }), params: p(95, 155, 0.4, 180, 0.03, 0.3, 0.15, 0.4) },
-  { name: 'PRODUKTMANAGEMENT', background: PALETTE.roadmapPaper, picture: 'produktmanagement.png', track: 'produkt', specials: PRODUKT_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.pink, PALETTE.pinkDark], { flyer: 'feature' }), params: p(100, 160, 0.45, 190, 0.03, 0.3, 0.17, 0.5) },
-  { name: 'CHEFSESSEL', background: PALETTE.walnut, picture: 'chefsessel.png', track: 'chefsessel', specials: CHEFSESSEL_SPECIALS, monsters: ALL_MONSTERS, imps: imps(RED, { chaser: 'quartalsziel' }, PALETTE.gold), params: p(105, 165, 0.5, 200, 0.03, 0.3, 0.19, 0.55) },
+  { name: 'HOTLINE', background: PALETTE.hotlineSky, picture: 'hotline.png', track: 'hotline', specials: ['cloud'], monsters: ['wobbler'], imps: imps(), params: p(40, 90, 0.1, 90, 0.06, 0.15, 0.04) },
+  { name: 'PROFESSIONAL SERVICE', background: PALETTE.servicePanel, picture: 'professional-service.png', track: 'service', specials: ['vanishing', 'conveyor'], monsters: ['wobbler', 'flyer'], imps: imps(), params: p(55, 110, 0.15, 110, 0.05, 0.2, 0.06) },
+  { name: 'PROJEKTMANAGEMENT', background: PALETTE.ganttPaper, picture: 'projektmanagement.png', track: 'projekt', specials: ['vanishing', 'crumbling', 'vertical', 'calendar', 'calendar'], monsters: ['flyer', 'chaser'], imps: imps(), params: p(70, 125, 0.2, 130, 0.05, 0.2, 0.08) },
+  { name: 'DEVELOPMENT', background: PALETTE.night, picture: 'development.png', track: 'development', specials: DEVELOPMENT_SPECIALS, monsters: ['chaser', 'shooter'], imps: imps(), params: p(80, 135, 0.3, 150, 0.04, 0.25, 0.11) },
+  { name: 'OPERATIONS', background: PALETTE.rack, picture: 'operations.png', track: 'operations', specials: OPERATIONS_SPECIALS, decoyChance: 0.6, monsters: ALL_MONSTERS, imps: imps({ wobbler: 'pager' }), params: p(90, 145, 0.35, 170, 0.04, 0.25, 0.13, 0.3) },
+  { name: 'VERTRIEB', background: PALETTE.salesBoard, picture: 'vertrieb.png', track: 'vertrieb', specials: VERTRIEB_SPECIALS, monsters: ALL_MONSTERS, imps: imps({ chaser: 'quartalsziel' }), params: p(95, 155, 0.4, 180, 0.03, 0.3, 0.15, 0.4) },
+  { name: 'PRODUKTMANAGEMENT', background: PALETTE.roadmapPaper, picture: 'produktmanagement.png', track: 'produkt', specials: PRODUKT_SPECIALS, monsters: ALL_MONSTERS, imps: imps({ flyer: 'feature' }), params: p(100, 160, 0.45, 190, 0.03, 0.3, 0.17, 0.5) },
+  { name: 'CHEFSESSEL', background: PALETTE.walnut, picture: 'chefsessel.png', track: 'chefsessel', specials: CHEFSESSEL_SPECIALS, monsters: ALL_MONSTERS, imps: imps({ chaser: 'quartalsziel' }), params: p(105, 165, 0.5, 200, 0.03, 0.3, 0.19, 0.55) },
   { name: 'RENTENHIMMEL', background: PALETTE.heaven, picture: 'rentenhimmel.png', track: 'rentenhimmel', specials: RENTENHIMMEL_SPECIALS, monsters: [], imps: {}, params: p(108, 168, 0.55, 215, 0.03, 0.325, 0.205, 0.575) },
 ];
 

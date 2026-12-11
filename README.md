@@ -310,8 +310,8 @@ nur im Rentenhimmel: Golfgrün = mit Loch (Hole in One), Kreuzfahrtschiff = lang
 ab Operations: **Stacheln** – wer darauf landet, verliert ein Herz (vorerst aus, siehe oben).
 Ab 150 m tauchen **Imps** auf, alle im T-Shirt mit IMP-Logo: abschießen oder von oben draufspringen.
 Telefon-Imps wackeln auf der Stelle (50 Punkte), Flieger-Imps fliegen quer durchs Bild (75), Deadline-Imps
-verfolgen einen und brauchen zwei Schüsse (100), Bug-Imps werfen Exceptions nach unten (150). Ab Operations
-tragen die Imps die Farben ihrer Abteilung. Punkte = Höhe in Metern + Imp-Bonus + Fundstücke.
+verfolgen einen und brauchen zwei Schüsse (100), Bug-Imps werfen Exceptions nach unten (150). Ihre Farben
+bleiben in allen Zonen gleich. Punkte = Höhe in Metern + Imp-Bonus + Fundstücke.
 
 ## Schnellstart: klonen und ausführen
 
