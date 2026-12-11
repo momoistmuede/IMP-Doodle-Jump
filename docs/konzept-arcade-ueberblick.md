@@ -173,7 +173,7 @@ Operations kommen Plattformen mit Stacheln dazu, die ein Herz kosten.
 | 3 · Projektmanagement | 2000 m | Whiteboards, Zeitpläne, Kanban-Wand | Plattformen, die kurz nach der Landung zerbröseln, Plattformen, die auf und ab fahren, und Imps mit tickenden Deadline-Uhren, die einem folgen | Treibend, etwas düster |
 | 4 · Development | 3000 m | Dunkler Bildschirm voller Programmcode | Kürzere, schnellere Plattformen und Bug-Imps mit Käferflügeln, die von oben mit Fehlermeldungen werfen | Elektronisch |
 | 5 · Operations | 4000 m | Rechenzentrum mit Serverschränken und blinkenden Lämpchen | **Plattformen mit Stacheln**: Wer darauf landet, verliert ein Herz. Dazu alle bisherigen Imps in neuem Look, z. B. mit Alarm-Pager statt Telefon | Pulsierend |
-| 6 · Vertrieb | 5000 m | Messestand, Umsatzkurven, Pokale | Mehr Stacheln, Imps im Vertriebs-Look, z. B. mit Quartalsziel statt Deadline-Uhr | Schwungvoll |
+| 6 · Vertrieb | 5000 m | Vertriebs-Dashboard: steigende Umsatzkurve, Balken pro Quartal, Umsatz nach Branche, Sales-Funnel | **Deals** zum Einsammeln und ein **Konkurrent**, der sie einem vor der Nase wegschnappt. Plattformen, die beim **Preisverfall** absacken, solange man draufsteht, und **Quartalssäulen**, die einen von Q1 bis Q4 hochtragen. Imps im Vertriebs-Look, z. B. mit Quartalsziel statt Deadline-Uhr | Schwungvoll |
 | 7 · Produktmanagement | 6000 m | Roadmap-Wand voller Post-its | Mehr Stacheln, Imps im Produkt-Look, z. B. mit Feature-Requests statt Papierfliegern | Hektisch |
 | 8 · Chefsessel | 7000 m | Vorstandsetage über der Skyline. Im Hintergrund schwebt der Chefsessel, immer knapp außer Reichweite | Alles gemischt und dichter | Triumphal |
 
@@ -211,8 +211,9 @@ so, dass man sie erreichen kann.
 - Bringt sofort 200 Bonuspunkte. Es ist das häufigste Fundstück.
 - In jeder Zone sieht es anders aus, passend zur Abteilung: ein gelöstes Ticket an der Hotline, ein
   unterschriebenes Abnahmeprotokoll bei Professional Service, ein Meilenstein-Fähnchen im
-  Projektmanagement, ein grüner Build im Development, eine „99,9 % Uptime“-Lampe bei Operations, ein
-  Vertrag im Vertrieb, eine Glühbirne im Produktmanagement und ein Bonus-Scheck im Chefsessel.
+  Projektmanagement, ein grüner Build im Development, eine „99,9 % Uptime“-Lampe bei Operations, eine
+  Glühbirne im Produktmanagement und ein Bonus-Scheck im Chefsessel. Im Vertrieb gibt es stattdessen Deals
+  (siehe unten).
 - Bis diese Bilder gezeichnet sind, ist es ein einfacher bunter Kreis mit der Zonennummer, in jeder Zone in
   einer anderen Farbe.
 
@@ -223,6 +224,16 @@ so, dass man sie erreichen kann.
   können einem nichts anhaben. Herzen und Punkte unterwegs werden mitgenommen.
 - Kurz bevor der Treibstoff ausgeht, stottert die Flamme. Danach fällt der Rucksack ab und man springt
   normal weiter.
+
+**Im Vertrieb**
+
+- **Deals** (ein Handschlag) bringen Punkte; 30 liegen in der Zone, 5 davon sind goldene
+  **Großaufträge**, die mehr bringen. Verpasst man einen Großauftrag, gibt es Abzug, ebenso für jeden
+  Deal, den der Konkurrent wegschnappt. Am Ende der Zone fallen die Deals durch den Sales-Funnel aus
+  dem Hintergrund.
+- Die **Umsatzkurve** ist ein Turbo-Sprung: Die Figur reitet eine immer steiler werdende Kurve nach oben
+  und sammelt dabei alles ein.
+- Die **Visitenkarte** zieht 15 Sekunden lang Deals in der Nähe zur Figur, wie ein Magnet.
 
 Später können weitere Fundstücke dazukommen, die eine Zeit lang wirken, z. B. ein Propellerhut, ein
 Schutzschild oder ein Doppelschuss.
