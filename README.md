@@ -241,7 +241,7 @@ Stacheln tun nichts, ein Sturz kostet trotzdem ein Herz („PROST!“, Restzeit 
 unten aus dem Bild („HALLELUJA!“, Restzeit weiß); der **Angelhaken** senkt sich von oben und zieht die Figur
 60 m hoch („BEISST WAS?“). Als sechstes und danach jedes elfte kommt die **Rentenanpassung**: +5 % auf alle
 Punkte ab da, auch auf die Höhe, und sie stapelt sich (oben rechts `RENTE +15 %`). Häufig liegt
-**Kaffee & Kuchen** (+25). Der **Ehemalige Chef** schwebt auf einer Wolke heran, klingelt zweimal und hält
+**Kaffee & Kuchen** (+25). Imps gibt es hier keine mehr: Der einzige Gegner ist der **Ehemalige Chef**. Er schwebt auf einer Wolke heran, klingelt zweimal und hält
 die Figur mit „Nur eine kurze Frage …“ 3 s fest (Sprechblase mit Balken); das kostet kein Herz, er fragt
 nur einmal. Ein Schuss oder ein Sprung auf den Kopf erledigt ihn (+100), auch mitten in der Frage; mit dem
 Cocktail hält er niemanden auf. Nur hier liegen zwei eigene Plattformen in der Kette: Das **Golfgrün** mit
@@ -310,8 +310,8 @@ nur im Rentenhimmel: Golfgrün = mit Loch (Hole in One), Kreuzfahrtschiff = lang
 ab Operations: **Stacheln** – wer darauf landet, verliert ein Herz (vorerst aus, siehe oben).
 Ab 150 m tauchen **Imps** auf, alle im T-Shirt mit IMP-Logo: abschießen oder von oben draufspringen.
 Telefon-Imps wackeln auf der Stelle (50 Punkte), Flieger-Imps fliegen quer durchs Bild (75), Deadline-Imps
-verfolgen einen und brauchen zwei Schüsse (100), Bug-Imps werfen Exceptions nach unten (150). Ab Operations
-tragen die Imps die Farben ihrer Abteilung. Punkte = Höhe in Metern + Imp-Bonus + Fundstücke.
+verfolgen einen und brauchen zwei Schüsse (100), Bug-Imps werfen Exceptions nach unten (150). Ihre Farben
+bleiben in allen Zonen gleich. Punkte = Höhe in Metern + Imp-Bonus + Fundstücke.
 
 ## Schnellstart: klonen und ausführen
 

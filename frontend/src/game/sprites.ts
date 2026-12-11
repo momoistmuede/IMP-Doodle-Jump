@@ -1,6 +1,6 @@
 import { DEFAULT_SKIN, GLASSES, GLASSES_BOX, HAT_BOX, HATS, recolorSvg, skinColors, type FigureParts, type Pose, type SkinColors } from './skin';
 import { GREEN_WIDTH, MERGE_HALF, SHIP_WIDTH, TAG_BOX } from './engine';
-import { ZONES, impSkin, type ImpSprite, type MonsterKind } from './zones';
+import { ZONES, impSkin, type ImpLook, type ImpSprite, type MonsterKind } from './zones';
 
 /**
  * SVG sprites from public/sprites. Drawing an SVG every frame is slow, so each sprite is rasterised
@@ -208,8 +208,7 @@ export class Sprites {
     const impSvgs = new Map(await Promise.all(IMP_SPRITES.map(async (sprite) => [sprite, await fetchSvg(`imp-${sprite}.svg`)] as const)));
     await Promise.all(
       ZONES.flatMap((zone, index) =>
-        (Object.keys(zone.imps) as MonsterKind[]).map(async (kind) => {
-          const look = zone.imps[kind];
+        (Object.entries(zone.imps) as [MonsterKind, ImpLook][]).map(async ([kind, look]) => {
           const svg = impSvgs
             .get(look.sprite)!
             .replaceAll(IMP_PLACEHOLDERS.body, look.body[0])

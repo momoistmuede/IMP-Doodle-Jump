@@ -28,6 +28,7 @@ import {
   type GameEvent,
   type GameState,
   type Input,
+  type Monster,
   type Platform,
   type PowerUpKind,
 } from './engine';
@@ -623,6 +624,33 @@ describe('Rentenhimmel', () => {
         maybeAddFormerBoss(lower, { ...platform, y: lower.startY - 7000 * 10 - step * 9 });
       }
       expect(lower.retirement.bosses).toHaveLength(0);
+    });
+  });
+
+  describe('imps', () => {
+    /** Flies `distance` px up from the start of `zone` in cheat mode; returns the imps generated on the way, by zone. */
+    function impsOnTheWay(zone: number, distance: number): Map<number, Monster[]> {
+      const state = createGame(8);
+      toggleCheat(state);
+      jumpToZone(state, zone);
+      const input = createInput();
+      input.up = true;
+      const seen = new Set<Monster>();
+      for (let t = 0; t < distance / CHEAT_FLY_SPEED; t += DT) {
+        update(state, input, DT);
+        state.monsters.forEach((m) => seen.add(m));
+      }
+      const byZone = new Map<number, Monster[]>();
+      for (const imp of seen) {
+        const index = zoneIndexAtPx(state.startY - imp.baseY);
+        byZone.set(index, [...(byZone.get(index) ?? []), imp]);
+      }
+      return byZone;
+    }
+
+    it('there are none in Rentenhimmel, the former boss is its only enemy; Chefsessel still has them', () => {
+      expect(impsOnTheWay(RENTENHIMMEL, 30000).get(RENTENHIMMEL)).toBeUndefined();
+      expect(impsOnTheWay(RENTENHIMMEL - 1, 9000).get(RENTENHIMMEL - 1)?.length).toBeGreaterThan(3);
     });
   });
 
