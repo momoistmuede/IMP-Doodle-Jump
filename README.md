@@ -133,7 +133,7 @@ füllen sich in der Reihenfolge, in der die Stücke lagen: gepatchte Kupfer-Port
 Farbe und grüner LED, gepatchte Uplinks orange leuchtend, offene leer mit roter LED; darunter
 `23 GEPATCHT · 2 OFFEN · 4/5 UPLINKS`. Mit allen fünf Uplinks kommt danach `SLA ERFÜLLT!` als Stempel, mit
 Fanfare.
-Ein Punkte-Power-up gibt es hier nicht mehr (erst im Rentenhimmel).
+Ein Punkte-Power-up gibt es hier nicht mehr.
 Zweimal liegt der **Werkzeugkoffer** (blau), einmal in jeder Hälfte der Zone: 20 s lang
 wird jede braune, brechende Plattform, auf der man landet, repariert (+25) und trägt danach dauerhaft.
 Braune Plattformen gibt es hier gut doppelt so viele wie in den anderen Zonen.
@@ -227,6 +227,28 @@ geht es bei 8000 m weiter; `BEENDEN` beendet die Runde regulär mit `GAME OVER`,
 Wer vorher stirbt, hat ganz normal Game Over; wer nach dem Finale wieder unter 8000 m fällt, bekommt es
 nicht noch einmal.
 
+**Rentenhimmel:** Ab 8000 m geht es **endlos** weiter. Beim Zonenwechsel antwortet das Terminal in Gelb
+„Achtung: Ab hier geht es endlos weiter – keiner weiß, wie lange du noch lebst.“ und bleibt dafür 2,5 s
+länger offen. Der Hintergrund ist ein hellblauer Himmel mit Wolkeninseln: Hängematte („Mittagsschlaf“),
+Golfgrün („Golf um 10?“), Angelteich („Beißt was?“) und Sonnenschirm („Kaffee & Kuchen 15 Uhr“). Der
+Höhenmeter reicht hier von 8000 m bis **∞**: Er füllt sich immer langsamer und wird nie voll, die Marke
+zeigt die echte Höhe. Es gibt nichts zu sammeln, keinen Bericht und keine Abzüge. Stattdessen kommen alle
+250 bis 400 m (je Seed fest) die Power-ups des Ruhestands im Wechsel: Die **Hängematte** trägt 6 s lang
+gemütlich 150 m hoch, lenkbar und sorglos („MITTAGSSCHLAF“, Restzeit gelb); der **Golfschläger** schlägt
+die Figur auf einen Schlag etwa 147 m hoch („FORE!“); der **Cocktail** macht 10 s lang sorglos, Imps und
+Stacheln tun nichts, ein Sturz kostet trotzdem ein Herz („PROST!“, Restzeit rosa); mit den
+**Engelsflügeln** fliegt man 7 s frei, **↑** hoch, **↓** runter, ohne Taste langsam aufwärts, aber nie
+unten aus dem Bild („HALLELUJA!“, Restzeit weiß); der **Angelhaken** senkt sich von oben und zieht die Figur
+60 m hoch („BEISST WAS?“). Als sechstes und danach jedes elfte kommt die **Rentenanpassung**: +5 % auf alle
+Punkte ab da, auch auf die Höhe, und sie stapelt sich (oben rechts `RENTE +15 %`). Häufig liegt
+**Kaffee & Kuchen** (+25). Der **Ehemalige Chef** schwebt auf einer Wolke heran, klingelt zweimal und hält
+die Figur mit „Nur eine kurze Frage …“ 3 s fest (Sprechblase mit Balken); das kostet kein Herz, er fragt
+nur einmal. Ein Schuss oder ein Sprung auf den Kopf erledigt ihn (+100), auch mitten in der Frage; mit dem
+Cocktail hält er niemanden auf. Nur hier liegen zwei eigene Plattformen in der Kette: Das **Golfgrün** mit
+Fahne 18 hat am kurzen Ende ein Loch; wer hindurchfällt oder hineinläuft, bekommt `HOLE IN ONE +500`,
+einmal pro Loch. Das **Kreuzfahrtschiff** ist lang und fährt langsam hin und her; wer an Bord springt,
+hört sein Horn.
+
 **Seed:** Gleicher Seed, gleiche Map: dieselben Plattformen und Imps an denselben Stellen, auch nach einem
 Sturz. Nur die Fundstücke können abweichen, weil Herzen häufiger kommen, wenn welche fehlen. Runden mit
 eingegebenem Seed zählen ganz normal für die Bestenliste.
@@ -247,8 +269,8 @@ Noch einmal dreimal **Ü** schaltet ihn wieder aus. Eine Runde, in der der Cheat
 gespeichert**.
 
 Anzeige im Spiel: der Score groß in einem Reiter auf der oberen Rahmenkante, darunter `HI` (Platz 1) und `NEXT` (der nächste Platz der Top 10,
-den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine, in Development die Commits, in Operations die Patchkabel, im Vertrieb die Deals, im Produktmanagement die Roadmap-Items, im Chefsessel die Zahlen) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
-(10 px = 1 m).
+den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine, in Development die Commits, in Operations die Patchkabel, im Vertrieb die Deals, im Produktmanagement die Roadmap-Items, im Chefsessel die Zahlen, im Rentenhimmel die Rentenanpassung) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
+(10 px = 1 m; im Rentenhimmel von 8000 m bis ∞).
 
 Alle 1000 m beginnt eine neue **Zone**: Hotline, Professional Service, Projektmanagement, Development,
 Operations, Vertrieb, Produktmanagement, Chefsessel und – endlos – Rentenhimmel. An
@@ -258,16 +280,17 @@ weiter, auf einer Plattform genau an der Grenze. Den Hintergrund der neuen Zone 
 blendet über, während sich das Terminal schließt, und bleibt, auch wenn man wieder unter die Grenze fällt.
 In den letzten und ersten 50 m jeder Zone gibt es keine Fundstücke und keine Imps: Am Start einer Zone
 wartet nichts direkt neben einem, und Sterne oder Tickets lassen sich noch vor dem Zonenwechsel einsammeln. **Leertaste**/**Enter** überspringt die Pause. Jede
-Zone hat eigene Musik und einen eigenen Hintergrund (Rentenhimmel vorerst eine Platzhalterfarbe) und eigene
+Zone hat eigene Musik und einen eigenen Hintergrund und eigene
 Sonderplattformen und Imps. **Schwerer wird es vorerst nicht:** Abstände, bewegte Plattformen, Federn und
 die Zahl der Imps bleiben überall wie am Start der Hotline, Stacheln gibt es keine (Schalter
 `DIFFICULTY_RISES` in `frontend/src/game/zones.ts`; eingeschaltet werden die Zonen schwerer: größere
-Abstände, mehr bewegte Plattformen, mehr Imps). Im Rentenhimmel bringen **Punkte-Fundstücke** +200
-(vorerst ein farbiger Kreis mit der Zonennummer); in der Hotline steht an ihrer Stelle das Rückruf-Telefon,
-in Professional Service sind es Tickets und der Remote-Laptop, in Projektmanagement Meilensteine und die
-Ressource, in Development Commits, Release-Tags und Claude Code, in Operations Patchkabel, Werkzeugkoffer
-und USV, im Vertrieb Deals, Umsatzkurve und Visitenkarte, im Produktmanagement Roadmap-Items, Kundenlob
-und Post-it-Block, im Chefsessel Zahlen, Budget-Ordner und der Goldene Fallschirm.
+Abstände, mehr bewegte Plattformen, mehr Imps). **Punkte-Fundstücke** (+200, vorerst ein farbiger Kreis
+mit der Zonennummer) gibt es derzeit in keiner Zone; in der Hotline steht an ihrer Stelle das
+Rückruf-Telefon, in Professional Service sind es Tickets und der Remote-Laptop, in Projektmanagement
+Meilensteine und die Ressource, in Development Commits, Release-Tags und Claude Code, in Operations
+Patchkabel, Werkzeugkoffer und USV, im Vertrieb Deals, Umsatzkurve und Visitenkarte, im Produktmanagement
+Roadmap-Items, Kundenlob und Post-it-Block, im Chefsessel Zahlen, Budget-Ordner und der Goldene
+Fallschirm, im Rentenhimmel Kaffee & Kuchen und die Power-ups im Wechsel.
 
 Plattformen: grün = normal, blau = bewegt sich, braun = bricht weg (trägt nicht), Feder = Super-Sprung;
 in der Hotline weiße Wolke = „Bitte warten“ (friert immer wieder für 2 s ein, gehört aber zum Weg nach oben).
@@ -283,6 +306,7 @@ steht), rosa mit `+1` = Scope Creep (wird mit jedem Absprung schmaler), hellblau
 Q3“ (weicht einmal nach oben aus);
 nur im Chefsessel: Schreibtischschublade = fährt heraus und wieder hinein, ganz drin trägt sie nicht,
 Bürodrehstuhl = federt, dreht die Figur und wirft sie zur Seite;
+nur im Rentenhimmel: Golfgrün = mit Loch (Hole in One), Kreuzfahrtschiff = lang, fährt langsam hin und her;
 ab Operations: **Stacheln** – wer darauf landet, verliert ein Herz (vorerst aus, siehe oben).
 Ab 150 m tauchen **Imps** auf, alle im T-Shirt mit IMP-Logo: abschießen oder von oben draufspringen.
 Telefon-Imps wackeln auf der Stelle (50 Punkte), Flieger-Imps fliegen quer durchs Bild (75), Deadline-Imps

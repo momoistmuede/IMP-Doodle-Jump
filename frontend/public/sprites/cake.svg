@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Kaffee & Kuchen (Rentenhimmel): ein Stück Torte mit Sahne und Kirsche, daneben eine dampfende Tasse; warmer Schein. -->
+  <circle cx="12" cy="12" r="11.5" fill="#ffd6a5" opacity="0.45"/>
+  <path d="M17 3.4 Q16 5 17 6.4 M19.4 3.4 Q18.4 5 19.4 6.4" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-linecap="round"/>
+  <path d="M14.8 8 H21.6 V12.6 Q21.6 15 18.2 15 Q14.8 15 14.8 12.6 Z" fill="#ffffff" stroke="#3b3a2f" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M21.6 9.2 Q23.4 9.2 23.2 11 Q23 12.6 21.4 12.4" fill="none" stroke="#3b3a2f" stroke-width="1"/>
+  <path d="M15.6 8.8 H20.8" stroke="#6b4423" stroke-width="1.4"/>
+  <path d="M13.6 16 H22.8" stroke="#3b3a2f" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M2 20.6 L2 14.6 L12.6 11 L12.6 20.6 Z" fill="#a0703c" stroke="#3b3a2f" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M2 16.6 L12.6 13.4 M2 18.6 L12.6 17" stroke="#f8f4e6" stroke-width="1.1"/>
+  <path d="M2 14.6 L12.6 11 Q12.8 9.6 11.2 9.6 L2.6 12.6 Q1.6 13.2 2 14.6 Z" fill="#fefae0" stroke="#3b3a2f" stroke-width="1" stroke-linejoin="round"/>
+  <circle cx="8.6" cy="9.8" r="1.7" fill="#e63946" stroke="#3b3a2f" stroke-width="0.8"/>
+  <path d="M8.6 8.2 Q9.2 6.6 10.6 6.4" fill="none" stroke="#3e7d1f" stroke-width="0.7" stroke-linecap="round"/>
+  <path d="M1 21.4 H14" stroke="#3b3a2f" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

@@ -4,6 +4,7 @@ import { spinTurn } from './chefsessel';
 import { drawDrawer, drawSwivel } from './chefsesselArt';
 import { finaleShowing } from './finale';
 import { drawFinaleScene } from './finaleArt';
+import { drawFormerBoss, drawQuestion, drawRetirementBehind, drawRetirementFront, drawRetirementPlatform } from './rentenhimmelArt';
 import {
   AGENT_WARNING,
   agentPlays,
@@ -194,6 +195,11 @@ export class Renderer {
         drawRival(ctx, rival, state.time, this.sprites, scale);
       }
     }
+    for (const boss of state.retirement.bosses) {
+      if (near(boss)) {
+        drawFormerBoss(ctx, boss, this.sprites, scale); // Rentenhimmel
+      }
+    }
     drawCurveTrail(ctx, state); // the revenue curve of Vertrieb, behind what it collects
     for (const powerUp of state.powerUps) {
       if (near(powerUp)) {
@@ -233,6 +239,7 @@ export class Renderer {
     if (state.meeting > 0) {
       drawMeetingBubble(ctx, state);
     }
+    drawQuestion(ctx, state); // a former boss of Rentenhimmel holds the player
     // In its last AGENT_WARNING seconds the status line blinks, with the bar in the HUD.
     if (agentPlays(state) && !state.player.hit && (state.agent!.time >= AGENT_WARNING || Math.floor(state.time * 8) % 2 === 1)) {
       drawAgentStatus(ctx, state);
@@ -388,6 +395,10 @@ export class Renderer {
       drawSwivel(ctx, platform, time, this.sprites, scale);
       return;
     }
+    if (platform.green || platform.ship) {
+      drawRetirementPlatform(ctx, platform, this.sprites, scale);
+      return;
+    }
     const sprite = platformSprite(platform);
     if (platform.branch) {
       drawBranchPath(ctx, platform, time);
@@ -491,6 +502,7 @@ export class Renderer {
       }
       this.sprites.draw(ctx, 'jetpack', back - 12, player.y + 6, scale);
     }
+    drawRetirementBehind(ctx, state, player); // Rentenhimmel: wings, hammock, the cocktail's glow
     const pose: Pose = player.hit ? 'dead' : player.shootPose > 0 ? 'shoot' : player.vy < 0 ? 'jump' : player.vy > 300 ? 'fall' : 'stand';
     ctx.save();
     ctx.translate(player.x + PLAYER_WIDTH / 2, player.y);
@@ -523,6 +535,7 @@ export class Renderer {
       this.sprites.draw(ctx, 'laptop', -POWER_UP_SIZE / 2, -POWER_UP_SIZE / 2, scale * CARRIED_LAPTOP);
       ctx.restore();
     }
+    drawRetirementFront(ctx, state, player, this.sprites, scale); // Rentenhimmel: hammock, halo, cocktail, hook
   }
 
   /**

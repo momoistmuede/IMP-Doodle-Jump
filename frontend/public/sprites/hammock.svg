@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Hängematte (Rentenhimmel): in Bahnen gelb, orange, rot wie im Hintergrundbild, an zwei kleinen Wolken; ein "z" darüber; gelber Schein. -->
+  <circle cx="12" cy="12" r="11.5" fill="#f1c40f" opacity="0.3"/>
+  <path d="M2.6 8.2 Q1 8.2 1 6.8 Q1 5.2 2.8 5.4 Q3.4 3.6 5.4 4.2 Q7 4.4 6.6 6.2 Q7.6 7.6 6 8.2 Z" fill="#ffffff" stroke="#3b3a2f" stroke-width="0.9" stroke-linejoin="round"/>
+  <path d="M18 8.2 Q16.4 8.2 16.6 6.6 Q16.6 4.6 18.8 4.6 Q19.8 3.4 21.4 4.6 Q23.2 5 22.8 6.8 Q23 8.2 21.4 8.2 Z" fill="#ffffff" stroke="#3b3a2f" stroke-width="0.9" stroke-linejoin="round"/>
+  <path d="M4.4 8.2 L5.6 11.6 M19.6 8.2 L18.4 11.6" stroke="#6b4423" stroke-width="1" stroke-linecap="round"/>
+  <path d="M10.2 3.4 H13.2 L10.2 6.4 H13.2" fill="none" stroke="#3b3a2f" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M5 11.6 Q12 21 19 11.6 Q12 14.6 5 11.6 Z" fill="#f1c40f"/>
+  <path d="M6.2 13.2 Q12 20.2 17.8 13.2 Q12 16.6 6.2 13.2 Z" fill="#f39c12"/>
+  <path d="M7.8 14.8 Q12 19.4 16.2 14.8 Q12 17.8 7.8 14.8 Z" fill="#e63946"/>
+  <path d="M5 11.6 Q12 21 19 11.6 Q12 14.6 5 11.6 Z" fill="none" stroke="#3b3a2f" stroke-width="1.1" stroke-linejoin="round"/>
+</svg>

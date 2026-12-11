@@ -16,7 +16,7 @@ Künftig soll es sich anfühlen wie ein Spielautomat aus der Spielhalle:
 - Die **Punkte** stehen groß und gut sichtbar im Mittelpunkt.
 - Man hat **3 Leben** statt nur einem.
 - Je höher man kommt, desto **weiter steigt man durch die Abteilungen auf**, von der Hotline bis zum
-  Chefsessel. Mit jeder Abteilung wird es schwerer.
+  Chefsessel. Mit jeder Abteilung wird es schwerer. Darüber wartet der endlose Rentenhimmel.
 - **Jede Aktion macht ein Geräusch**, dazu läuft Musik.
 - Die **Bestenliste** lädt mit freien Plätzen zum Mitmachen ein.
 
@@ -124,8 +124,8 @@ Figur), den **Spieler wechseln** oder zurück zur Bestenliste.
 
 Nach „Los!“ geht es nicht sofort los. Zuerst kommt eine kurze Animation von etwa 10 Sekunden:
 
-- Die Spielfigur hängt an einem **Fallschirm ganz oben in der obersten Zone**, dem Chefsessel.
-- Sie schwebt **durch alle Zonen hinunter**: Produktmanagement, Vertrieb, Operations, Development,
+- Die Spielfigur hängt an einem **Fallschirm ganz oben in der obersten Zone**, dem Rentenhimmel.
+- Sie schwebt **durch alle Zonen hinunter**: Chefsessel, Produktmanagement, Vertrieb, Operations, Development,
   Projektmanagement, Professional Service und Hotline. Bei jeder Zone erscheint kurz ihr Name. So sieht man schon zu Beginn, was einen weiter oben erwartet.
 - Unten bei **0 Metern** landet sie auf der Startplattform, der Fallschirm verschwindet und es erscheint
   „GO!“. **Erst jetzt beginnt das eigentliche Spiel** und man kann die Figur steuern.
@@ -160,8 +160,9 @@ nicht wer am längsten durchhält.
 
 ## Die Welt wird höher und schwerer
 
-Der Weg nach oben ist in 8 Abschnitte („Zonen“) von je 1000 Metern eingeteilt. Jede Zone ist nach einer
-Abteilung benannt: Man fängt an der Hotline an und arbeitet sich bis in den Chefsessel hoch. Jede Zone hat
+Der Weg nach oben ist in 9 Abschnitte („Zonen“) eingeteilt, die ersten 8 je 1000 Meter hoch. Sie sind nach
+Abteilungen benannt: Man fängt an der Hotline an und arbeitet sich bis in den Chefsessel hoch. Darüber
+liegt als neunte, endlose Zone der Rentenhimmel. Jede Zone hat
 ein eigenes Aussehen, eigene Musik und eigene Gegner. Mit jeder Zone wird es spürbar schwerer: Die
 Plattformen liegen weiter auseinander, bewegen sich häufiger und schneller, und es gibt mehr Monster. Ab
 Operations kommen Plattformen mit Stacheln dazu, die ein Herz kosten.
@@ -176,6 +177,7 @@ Operations kommen Plattformen mit Stacheln dazu, die ein Herz kosten.
 | 6 · Vertrieb | 5000 m | Vertriebs-Dashboard: steigende Umsatzkurve, Balken pro Quartal, Umsatz nach Branche, Sales-Funnel | **Deals** zum Einsammeln und ein **Konkurrent**, der sie einem vor der Nase wegschnappt. Plattformen, die beim **Preisverfall** absacken, solange man draufsteht, und **Quartalssäulen**, die einen von Q1 bis Q4 hochtragen. Imps im Vertriebs-Look, z. B. mit Quartalsziel statt Deadline-Uhr | Schwungvoll |
 | 7 · Produktmanagement | 6000 m | Roadmap-Wand auf Karopapier: Post-its mit Kundenwünschen, Compliance, Account-Ideen und Quick Wins | **Roadmap-Items** zum Einsammeln. Plattformen, die Punkte kosten, solange man auf ihnen steht (**„Schnell weiter“**), die mit jedem Sprung schmaler werden (**„Nur noch ein kleines Feature“**) und die einmal nach oben ausweichen (**„Kommt in Q3“**). Imps im Produkt-Look, z. B. mit Feature-Requests statt Papierfliegern | Hektisch |
 | 8 · Chefsessel | 7000 m | Chefbüro bei Nacht: der Chef im roten Ledersessel fragt „Und? Wo sind meine Zahlen?“, auf dem Schreibtisch der Stapel „Budget 2027“ | **Zahlen** für den Chef, eine **Schreibtischschublade**, die immer wieder einfährt, und ein **Bürodrehstuhl**, der einen herumwirbelt und zur Seite wirft. Bei 8000 Metern das **Finale**: Man übernimmt den Chefsessel | Triumphal |
+| 9 · Rentenhimmel | 8000 m | Wolkeninseln mit Hängematte, Golfgrün, Angelteich und Kaffeetafel | Ein **Golfgrün**, durch dessen Loch man für ein „Hole in one“ fallen kann, ein langsames **Kreuzfahrtschiff** und der **Ehemalige Chef**, der einen mit „Nur eine kurze Frage …“ ein paar Sekunden festhält | Ruhige Harfenklänge |
 
 **Die Gegner sind Imps:** kleine Fabelwesen, eine Art Kobold mit Hörnchen, spitzen Ohren und Schwanz. In
 jeder Zone sehen sie anders aus und haben andere Dinge dabei, passend zur Abteilung. Alle tragen aber
@@ -192,6 +194,10 @@ Der Chefsessel endet bei 8000 Metern mit dem **Finale**: Die Figur springt auf d
 schwebt davon, und im Rahmen „Mitarbeiter des Monats“ hängt jetzt man selbst. Danach kommen alle Bilanzen
 der Runde noch einmal, und man entscheidet, ob man in den Rentenhimmel aufsteigt und endlos weiterspielt
 oder die Runde beendet.
+Der Rentenhimmel hat kein Ende. Beim Betreten warnt das Terminal: „Achtung: Ab hier geht es endlos
+weiter – keiner weiß, wie lange du noch lebst.“ Die Höhenleiste zeigt dort oben statt der nächsten Zone
+ein Unendlich-Zeichen und füllt sich immer langsamer. Hier gibt es nichts mehr zu sammeln und keine
+Bilanz, es zählen nur noch Punkte: Wer am längsten durchhält, gewinnt.
 
 Wichtig: Das Spiel bleibt immer schaffbar. Es gibt in jeder Höhe einen Weg nach oben, der mit normalen
 Sprüngen erreichbar ist.
@@ -214,8 +220,8 @@ so, dass man sie erreichen kann.
 - In jeder Zone sieht es anders aus, passend zur Abteilung: ein gelöstes Ticket an der Hotline, ein
   unterschriebenes Abnahmeprotokoll bei Professional Service, ein Meilenstein-Fähnchen im
   Projektmanagement, ein grüner Build im Development und eine „99,9 % Uptime“-Lampe bei Operations. Im
-  Vertrieb gibt es stattdessen Deals, im Produktmanagement Roadmap-Items, im Chefsessel Zahlen (siehe
-  unten).
+  Vertrieb gibt es stattdessen Deals, im Produktmanagement Roadmap-Items, im Chefsessel Zahlen und im
+  Rentenhimmel Kaffee & Kuchen (siehe unten).
 - Bis diese Bilder gezeichnet sind, ist es ein einfacher bunter Kreis mit der Zonennummer, in jeder Zone in
   einer anderen Farbe.
 
@@ -254,6 +260,16 @@ so, dass man sie erreichen kann.
 - Der **Goldene Fallschirm** fängt den nächsten Sturz ab, ohne Herz, und bringt eine Abfindung von 500
   Punkten.
 
+**Im Rentenhimmel**
+
+- Alle 250 bis 400 Meter liegt eins der Ruhestands-Fundstücke, immer im Wechsel: eine **Hängematte**, in
+  der man gemütlich nach oben schwebt, ein **Golfschläger**, dessen Abschlag einen hoch hinaufschießt, ein
+  **Cocktail**, mit dem einen 10 Sekunden lang nichts stresst, **Engelsflügel** für ein paar Sekunden
+  freien Flug und ein **Angelhaken**, der einen 60 Meter hochzieht.
+- Seltener kommt eine **Rentenanpassung**: Alle Punkte ab jetzt zählen 5 Prozent mehr, mit jeder weiteren
+  noch einmal 5 Prozent. Oben rechts steht, wie viel es schon sind, z. B. „RENTE +15 %“.
+- Überall liegen **Kaffee & Kuchen** herum, jedes Stück bringt ein paar Punkte.
+
 Später können weitere Fundstücke dazukommen, die eine Zeit lang wirken, z. B. ein Propellerhut oder ein
 Doppelschuss.
 
@@ -279,6 +295,8 @@ wie bei alten Spielautomaten und Konsolen.
 | Platz in der Bestenliste überholt | „Ding-Ding“ |
 | Monster in der Nähe | kurzes Knurren, bevor es zu sehen ist |
 | Neue Zone erreicht | Fanfare |
+| Hole in one im Rentenhimmel | Ball rollt, „Plopp“ und kurzer Applaus |
+| Ehemaliger Chef | altes Telefon klingelt, dann ein gemurmeltes „Ähm“ |
 | Game Over | absteigende Melodie |
 | Neuer Highscore | Jubel-Melodie |
 | Spielstart | „Insert Coin“ |

@@ -67,6 +67,8 @@ import { deliveredFigures } from './chefsessel';
 import { drawFiguresReport } from './chefsesselArt';
 import { finaleShowing } from './finale';
 import { drawFinale } from './finaleArt';
+import { COCKTAIL_DURATION, endlessFraction, HAMMOCK_DURATION, PENSION_RAISE_PERCENT, RENTENHIMMEL, RETIREMENT_WARNING, WINGS_DURATION } from './rentenhimmel';
+import { drawInfinity, drawPension } from './rentenhimmelArt';
 import {
   TERMINAL_CLOSE,
   TERMINAL_OPEN,
@@ -291,7 +293,7 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
         hud.banner = { title: 'GO!', age: 0, duration: 1 };
         break;
       case 'cheat':
-        hud.banner = event.on ? { title: 'CHEAT ON', subtitle: 'ZONE: TASTE 1-8', age: 0, duration: 2 } : { title: 'CHEAT OFF', age: 0, duration: 1 };
+        hud.banner = event.on ? { title: 'CHEAT ON', subtitle: 'ZONE: TASTE 1-9', age: 0, duration: 2 } : { title: 'CHEAT OFF', age: 0, duration: 1 };
         break;
       case 'zoneChange':
         hud.banner = null; // the zone change shows its own stages
@@ -307,6 +309,7 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
       case 'prio':
       case 'milestone':
       case 'repair':
+      case 'cake':
         hud.popups.push({ text: `+${event.points}`, x: event.x, y: event.y, age: 0 });
         hud.pulse = PULSE_SECONDS;
         break;
@@ -407,6 +410,29 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
         break;
       case 'severance':
         hud.penalties.push({ points: event.points, age: 0, label: 'ABFINDUNG' });
+        hud.pulse = PULSE_SECONDS;
+        break;
+      // Rentenhimmel.
+      case 'hammock':
+        hud.popups.push(label('MITTAGSSCHLAF', event.x, event.y));
+        break;
+      case 'golf':
+        hud.popups.push(label('FORE!', event.x, event.y));
+        break;
+      case 'cocktail':
+        hud.popups.push(label('PROST!', event.x, event.y));
+        break;
+      case 'wings':
+        hud.popups.push(label('HALLELUJA!', event.x, event.y));
+        break;
+      case 'hook':
+        hud.popups.push(label('BEISST WAS?', event.x, event.y));
+        break;
+      case 'raise':
+        hud.popups.push(label(`RENTE +${PENSION_RAISE_PERCENT} %`, event.x, event.y));
+        break;
+      case 'holeInOne':
+        hud.popups.push(label(`HOLE IN ONE +${event.points}`, event.x, event.y));
         hud.pulse = PULSE_SECONDS;
         break;
       case 'escalation':
@@ -589,6 +615,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
   }
   // Below the NEXT line, which reaches x = 320: a long seed at y = 50 would run into it.
   text(ctx, `SEED ${hud.seed}`, 392, 78, 8, PALETTE.white, 'right');
+  drawPension(ctx, state, sprites, scale); // Rentenhimmel: RENTE +15 %, under the seed
 
   if (hud.banner) {
     const { title, subtitle } = hud.banner;
@@ -785,9 +812,14 @@ function drawTerminal(ctx: CanvasRenderingContext2D, hud: Hud, timeline: ZoneCha
     ctx.fillStyle = color;
     ctx.fillText(c, padding + (i % columns) * char, bar + padding + Math.floor(i / columns) * line);
   });
-  // The cursor: after Enter at the start of the next line; it blinks while nobody types.
+  // After Enter the terminal's answer, in yellow, wrapped at the words (only before Rentenhimmel).
   const entered = time >= timeline.enter;
-  const cell = entered ? Math.ceil(cells.length / columns) * columns : cells.length;
+  const answer = entered && timeline.output ? wrapWords(timeline.output, columns) : [];
+  const answerRow = Math.ceil(cells.length / columns);
+  ctx.fillStyle = PALETTE.yellow;
+  answer.forEach((row, r) => [...row].forEach((c, i) => ctx.fillText(c, padding + i * char, bar + padding + (answerRow + r) * line)));
+  // The cursor: after Enter at the start of the next line; it blinks while nobody types.
+  const cell = entered ? (answerRow + answer.length) * columns : cells.length;
   const typing = time >= timeline.keys[0] - 0.1 && time < timeline.keys[timeline.keys.length - 1] + 0.1;
   if (typing || Math.floor(time * 2.5) % 2 === 0) {
     ctx.fillStyle = PALETTE.white;
@@ -798,6 +830,30 @@ function drawTerminal(ctx: CanvasRenderingContext2D, hud: Hud, timeline: ZoneCha
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
+}
+
+/** `text` in rows of at most `columns` characters, broken between words. */
+export function wrapWords(text: string, columns: number): string[] {
+  const rows: string[] = [];
+  for (const word of text.split(' ')) {
+    const last = rows.length - 1;
+    if (last >= 0 && rows[last].length + 1 + word.length <= columns) {
+      rows[last] += ` ${word}`;
+    } else {
+      rows.push(word);
+    }
+  }
+  return rows;
+}
+
+/** The bars of Rentenhimmel's power-ups with a duration: the cocktail (pink), the hammock (yellow), the angel wings (white). */
+function retirementTimers(state: GameState) {
+  const { cocktail, hammock, wings } = state.retirement;
+  return [
+    { left: cocktail / COCKTAIL_DURATION, color: PALETTE.pink, icon: 'cocktail' as const, blink: cocktail < RETIREMENT_WARNING },
+    { left: hammock / HAMMOCK_DURATION, color: PALETTE.yellow, icon: 'hammock' as const, blink: hammock < RETIREMENT_WARNING },
+    { left: wings / WINGS_DURATION, color: PALETTE.white, icon: 'wings' as const, blink: wings < RETIREMENT_WARNING },
+  ];
 }
 
 /** Small speaker at the top left; crossed out while the sound is off. A click on it opens the sound settings (GameScreen). */
@@ -880,8 +936,8 @@ function drawCount(ctx: CanvasRenderingContext2D, sprite: SpriteName, value: str
 /**
  * Time left of the power-ups with a duration, as bars under the hearts, one below the other, each
  * with its symbol in front: the jetpack, the toolbox, remote maintenance, the team mate, Claude Code,
- * the revenue curve, the business card, customer praise, the post-it pad. All but the jetpack's and the
- * curve's blink shortly before they run out.
+ * the revenue curve, the business card, customer praise, the post-it pad, the cocktail, the hammock and
+ * the angel wings. All but the jetpack's and the curve's blink shortly before they run out.
  */
 function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, sprites: Sprites, scale: number) {
   const timers = [
@@ -894,6 +950,7 @@ function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
     { left: state.card / CARD_DURATION, color: PALETTE.blueDark, icon: 'card' as const, blink: state.card < CARD_WARNING },
     { left: state.praise / PRAISE_DURATION, color: PALETTE.pink, icon: 'praise' as const, blink: state.praise < PRAISE_WARNING },
     { left: state.notes / NOTES_DURATION, color: PALETTE.yellow, icon: 'notes' as const, blink: state.notes < NOTES_WARNING },
+    ...retirementTimers(state),
   ].filter((timer) => timer.left > 0);
   const { x } = heartPosition(0);
   const width = MAX_LIVES * HEART_SPACING - (HEART_SPACING - HEART_SIZE);
@@ -1333,9 +1390,12 @@ function drawRating(ctx: CanvasRenderingContext2D, rating: number, center: numbe
 function drawMeter(ctx: CanvasRenderingContext2D, state: GameState) {
   const meters = Math.max(0, heightOf(state)) / PIXELS_PER_METER;
   const zone = zoneIndexAt(meters);
-  const start = Math.floor(meters / ZONE_HEIGHT_M) * ZONE_HEIGHT_M;
+  // The endless Rentenhimmel: from its start up to ∞, the bar fills ever slower (rentenhimmel.ts).
+  const endless = zone === RENTENHIMMEL;
+  const start = endless ? RENTENHIMMEL * ZONE_HEIGHT_M : Math.floor(meters / ZONE_HEIGHT_M) * ZONE_HEIGHT_M;
   const end = start + ZONE_HEIGHT_M;
-  const fraction = (meters - start) / ZONE_HEIGHT_M;
+  const share = (m: number) => (endless ? endlessFraction(m - start) : (m - start) / ZONE_HEIGHT_M);
+  const fraction = share(meters);
   const { x, top, bottom, width } = METER;
   const markerY = bottom - fraction * (bottom - top);
 
@@ -1350,7 +1410,11 @@ function drawMeter(ctx: CanvasRenderingContext2D, state: GameState) {
   ctx.strokeRect(x, top, width, bottom - top);
 
   const nextZone = zone < ZONE_NAMES.length - 1 ? ` ${ZONE_NAMES[zone + 1]}` : '';
-  text(ctx, `${end} m${nextZone}`, x, top - METER_LABEL_OFFSET, 8, PALETTE.white);
+  if (endless) {
+    drawInfinity(ctx, x, top - METER_LABEL_OFFSET);
+  } else {
+    text(ctx, `${end} m${nextZone}`, x, top - METER_LABEL_OFFSET, 8, PALETTE.white);
+  }
   text(ctx, `${start} m`, x, bottom + 4, 8, PALETTE.white);
 
   ctx.fillStyle = PALETTE.white;
@@ -1367,7 +1431,7 @@ function drawMeter(ctx: CanvasRenderingContext2D, state: GameState) {
   // Dashed: the highest point of this round, to be climbed again after a fall.
   if (state.maxHeight - Math.max(0, heightOf(state)) > BEST_MARKER_DISTANCE) {
     const best = state.maxHeight / PIXELS_PER_METER;
-    const bestY = Math.max(top, bottom - ((best - start) / ZONE_HEIGHT_M) * (bottom - top));
+    const bestY = Math.max(top, bottom - share(best) * (bottom - top));
     ctx.setLineDash([3, 2]);
     ctx.strokeStyle = PALETTE.white;
     ctx.lineWidth = 2;

@@ -174,7 +174,10 @@ haben (siehe Abschnitt 9).
 - Neben dem Marker für die aktuelle Höhe steht immer die **absolute Höhe ab 0 m als Zahl** (`483 m`).
 - Zweiter Marker nach einem Fallschirm-Absturz: der höchste Punkt dieser Runde (gestrichelt). Der Score sinkt
   beim Absturz nicht, man sieht aber, wie viel man wieder aufholen muss.
-- Im Chefsessel (ab 7000 m, endlos) läuft die Leiste von Meilenstein zu Meilenstein (alle 1000 m).
+- Im **Rentenhimmel** (ab 8000 m, endlos) steht unten der Zonenstart `8000 m` und oben `∞`. Der Füllstand
+  nähert sich dem oberen Ende, ohne es zu erreichen: Anteil `h / (h + 1000 m)` mit `h` als Höhe über
+  8000 m, also halb voll bei 9000 m und zu drei Vierteln bei 11 000 m. Die Zahl am Marker zeigt weiter die
+  absolute Höhe. Das `∞` ist gezeichnet, weil die Arcade-Schrift das Zeichen nicht hat.
 
 ## 2. Scoreboard und Spieler
 
@@ -446,13 +449,13 @@ Ablauf:
 
 1. Klick auf **Los** im Skin-Editor (2.4) oder **Nochmal** nach Game Over → Sound „Insert Coin“. Der
    Spieler hängt mit offenem Fallschirm bei
-   `INTRO_START = 7100 m` im Chefsessel (Zone 8).
+   `INTRO_START = 8100 m` im Rentenhimmel (Zone 9).
 2. Die Kamera folgt ihm nach unten durch alle Zonen. Die Hintergründe blenden wie beim Aufstieg weich
    ineinander über (4.1). An jeder Zonengrenze erscheint das Banner der Zone für etwa 1 s statt 2 s und ohne
-   Fanfare. So bleibt bei 8 Zonen jeder Name lesbar.
+   Fanfare. So bleibt bei 9 Zonen jeder Name lesbar.
 3. Der Abstieg dauert `INTRO_DURATION = 10 s`, ist also viel schneller als der Fallschirm aus 3.2 (mit
    120 px/s wären es fast 10 Minuten). Die Kamera beschleunigt am Anfang und bremst am Ende
-   (Ease-in-out). So sind oben der Chefsessel und unten die Landung gut zu sehen. Die Spielfigur pendelt
+   (Ease-in-out). So sind oben der Rentenhimmel und unten die Landung gut zu sehen. Die Spielfigur pendelt
    leicht am Schirm.
 4. Unterwegs sieht man die Map der Runde: Plattformen, Imps und Fundstücke, wie sie der Seed (2.3)
    erzeugt. Sie stehen still, das Intro ist zu schnell für Bewegung. Weil gleicher Seed gleiche Map heißt,
@@ -505,7 +508,7 @@ Auswirkungen auf die Engine:
 ## 4. Zonen: Höhe macht das Spiel schwerer
 
 Alle 1000 Höhenmeter beginnt eine neue Zone. Die Zonen sind nach den Abteilungen benannt: Man steigt von der
-Hotline ganz unten bis in den Chefsessel auf. Jede Zone hat einen eigenen Hintergrund, eigene Musik und eigene
+Hotline ganz unten bis in den Chefsessel auf und von dort in den endlosen Rentenhimmel. Jede Zone hat einen eigenen Hintergrund, eigene Musik und eigene
 Imps als Monster (4.3). Die Zonen 1–4 bringen außerdem neue Plattformtypen und neues Monster-Verhalten, ab
 Zone 5 kommen Stachelplattformen dazu. Innerhalb einer Zone steigt die Schwierigkeit weiter an, beim
 Zonenwechsel gibt es einen deutlichen Sprung.
@@ -522,12 +525,14 @@ Zonenwechsel gibt es einen deutlichen Sprung.
 | 6 | Vertrieb | 5000–6000 m | Vertriebs-Dashboard auf hellem Grund: Kachel „Umsatz 2026 (T€)“ mit steigender Kurve, gestrichelter Ziellinie und `+23 %`, „Abschlüsse pro Quartal“ als Balken Q1 bis Q4 (21, 30, 37, 54), „Umsatz nach Branche“ als Donut (Klinik-Labore, Pharma, Lebensmittel, Umwelt), „Sales-Funnel“ Leads → Termine → Angebote → Deals (fertig, `vertrieb.png`) | Mix aller Typen inkl. Stacheln, **Preisverfall** (sinkt, solange man draufsteht, 4.13), **Quartalssäule** (wächst von Q1 bis Q4, 4.14) | Alle vier als Vertriebs-Imps, z. B. **Quartalsziel-Imp** statt Deadline-Imp; dazu der **Konkurrent**, der Deals wegschnappt (4.15) | Upbeat, 155 BPM |
 | 7 | Produktmanagement | 6000–7000 m | Roadmap-Wand auf Karopapier: Post-it-Cluster „Kundenwünsche“ (Etiketten größer, HPLC-Import, Mobile Scan), „Compliance“ (21 CFR Part 11, ISO 17025, Audit-Trail), „Account-Ideen“ (Anwendertreffen, Kundenportal, Schulung) und „Quick Wins“ (PDF-Befund, Favoriten, Dark Mode), dazu Sprechblasen „Roadmap Q2“, „Upgrade auf 5.3?“, „Priorität?“ (fertig, `produktmanagement.png`) | Mix aller Typen inkl. Stacheln, **„Schnell weiter“** (kostet Punkte, solange man steht, 4.16), **Scope Creep** (wird mit jedem Absprung schmaler, 4.17), **„Kommt in Q3“** (weicht einmal nach oben aus, 4.18) | Alle vier als Produkt-Imps, z. B. **Feature-Request-Imp** statt Flieger-Imp | Hektisch, 160 BPM |
 | 8 | Chefsessel | 7000–8000 m | Chefbüro bei Nacht: der Chef im roten Ledersessel vor dem Fenster mit Skyline und Mond, Sprechblase „Und? Wo sind meine Zahlen?“, die Urkunde `ISO 17025`, der Schreibtisch mit Becher „No. 1“, Namensschild `CHEF` und dem Stapel `BUDGET 2027`, unten links der Rahmen „Mitarbeiter des Monats“, in dem der Chef selbst hängt (fertig, `chefsessel.png`) | Mix aller Typen inkl. Stacheln, **Schreibtischschublade** (fährt aus und ein, eingefahren trägt sie nicht, 4.19), **Bürodrehstuhl** (federt, dreht und wirft zur Seite, 4.20); am Ende das **Finale** (4.21) | Alle vier als Chef-Imps mit goldenen Hörnern, dichter | Triumphal, 165 BPM |
+| 9 | Rentenhimmel | ab 8000 m (endlos) | Wolkeninseln im hellblauen Himmel: Hängematte zwischen Palmen („Mittagsschlaf ✓“), Golfgrün mit Fahne 18 („Golf um 10?“), Angler am Teich („Beißt was?“), Kaffeetafel unter dem Sonnenschirm („Kaffee & Kuchen 15 Uhr“) (fertig, `rentenhimmel.png`) | Mix aller Typen inkl. Stacheln, **Golfgrün mit Loch** (durchfallen bringt `HOLE IN ONE +500`, 4.22), **Kreuzfahrtschiff** (lang und langsam, 4.23) | Alle vier als Himmels-Imps in Weiß mit goldenen Hörnern; dazu der **Ehemalige Chef**, der einen mit „Nur eine kurze Frage …“ festhält (4.24) | Ruhige, helle Harfen-Arpeggien |
 
 Die Zonen 5–8 bringen die Stachelplattformen (4.4), Operations dazu seine RAID-Plattform und sein
 Kabel-Trampolin (4.11, 4.12), der Vertrieb Preisverfall, Quartalssäule und den Konkurrenten (4.13–4.15),
 das Produktmanagement „Schnell weiter“, Scope Creep und „Kommt in Q3“ (4.16–4.18), der Chefsessel
-Schreibtischschublade und Bürodrehstuhl (4.19, 4.20) und an seinem Ende das Finale (4.21). Schwerer
-würden sie über die Werte in 4.2.
+Schreibtischschublade und Bürodrehstuhl (4.19, 4.20) und an seinem Ende das Finale (4.21), der
+Rentenhimmel Golfgrün, Kreuzfahrtschiff und den Ehemaligen Chef (4.22–4.24). Schwerer würden sie über die
+Werte in 4.2.
 
 **Hintergründe zunächst als Platzhalter:** Die Motive in der Tabelle sind das Ziel für später. Bis die Bilder
 fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
@@ -542,6 +547,7 @@ fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
 | 6 | Vertrieb | `#f1f5f9` Dashboard-Grau | Grundton des Dashboard-Bilds, das darüber liegt |
 | 7 | Produktmanagement | `#eef2f5` Karopapier | Grundton des Roadmap-Bilds, das darüber liegt |
 | 8 | Chefsessel | `#46332a` Nussbaum | Grundton der Wandvertäfelung im Bild, das darüber liegt |
+| 9 | Rentenhimmel | `#bee3fb` Himmelblau | Grundton des Rentenhimmel-Bilds, das darüber liegt |
 
 - Die Farben stehen als Feld `background` im jeweiligen Eintrag von `ZONES`. `render.ts` füllt das Canvas
   damit (`fillRect`) statt `drawPaper` aufzurufen. Der Übergang zwischen den Zonen (siehe unten) ist dann
@@ -592,19 +598,19 @@ eingefrorenen Stand (mit den Stacheln ab Operations). Eingeschaltet gilt die Tab
 Heute rechnet `difficulty()` eine Zahl von 0 bis 1 aus der Höhe. Künftig liefert eine Tabelle
 `ZONES` pro Zone die Parameter, innerhalb der Zone wird zwischen Anfangs- und Endwert interpoliert.
 
-| Parameter | 1 Hotline | 2 Prof. Service | 3 Projektmgmt. | 4 Development | 5 Operations | 6 Vertrieb | 7 Produktmgmt. | 8 Chefsessel (ab 7000 m) | Obergrenze (ab 8000 m) |
-|---|---|---|---|---|---|---|---|---|---|
-| Plattformabstand (px) | 40–90 | 55–110 | 70–125 | 80–135 | 90–145 | 95–155 | 100–160 | 105–165 | 110–170 |
-| Anteil bewegte Plattformen | 10 % | 15 % | 20 % | 30 % | 35 % | 40 % | 45 % | 50 % | 60 % |
-| Tempo bewegte Plattformen (px/s) | 90 | 110 | 130 | 150 | 170 | 180 | 190 | 200 | 230 |
-| Feder-Chance | 6 % | 5 % | 5 % | 4 % | 4 % | 3 % | 3 % | 3 % | 3 % |
-| Anteil Spezialplattformen | – | 20 % | 20 % | 25 % | 25 % | 30 % | 30 % | 30 % | 35 % |
-| Monster-Chance pro Plattform | 4 % | 6 % | 8 % | 11 % | 13 % | 15 % | 17 % | 19 % | 22 % |
-| Anteil Stachelplattformen an den Ködern | – | – | – | – | 30 % | 40 % | 50 % | 55 % | 60 % |
+| Parameter | 1 Hotline | 2 Prof. Service | 3 Projektmgmt. | 4 Development | 5 Operations | 6 Vertrieb | 7 Produktmgmt. | 8 Chefsessel | 9 Rentenhimmel (ab 8000 m) | Obergrenze (ab 9000 m) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Plattformabstand (px) | 40–90 | 55–110 | 70–125 | 80–135 | 90–145 | 95–155 | 100–160 | 105–165 | 108–168 | 110–170 |
+| Anteil bewegte Plattformen | 10 % | 15 % | 20 % | 30 % | 35 % | 40 % | 45 % | 50 % | 55 % | 60 % |
+| Tempo bewegte Plattformen (px/s) | 90 | 110 | 130 | 150 | 170 | 180 | 190 | 200 | 215 | 230 |
+| Feder-Chance | 6 % | 5 % | 5 % | 4 % | 4 % | 3 % | 3 % | 3 % | 3 % | 3 % |
+| Anteil Spezialplattformen | – | 20 % | 20 % | 25 % | 25 % | 30 % | 30 % | 30 % | 32,5 % | 35 % |
+| Monster-Chance pro Plattform | 4 % | 6 % | 8 % | 11 % | 13 % | 15 % | 17 % | 19 % | 20,5 % | 22 % |
+| Anteil Stachelplattformen an den Ködern | – | – | – | – | 30 % | 40 % | 50 % | 55 % | 57,5 % | 60 % |
 
 Der Bonus hängt am Verhalten, nicht an der Zone: Wackler 50, Flieger 75, Verfolger 100, Schütze 150.
 
-**Der Chefsessel ist endlos:** Von 7000 m bis 8000 m steigen die Werte linear auf die Obergrenze, danach
+**Der Rentenhimmel ist endlos:** Von 8000 m bis 9000 m steigen die Werte linear auf die Obergrenze, danach
 bleiben sie konstant. Das Spiel wird dort nicht mehr schwerer, sondern nur noch länger. So bleibt es
 schaffbar, und die Highscores entscheiden sich über Ausdauer und Fehlerfreiheit.
 
@@ -620,7 +626,9 @@ zerbröselnde und RAID-Plattformen (4.11) dürfen Teil der Kette sein, aber nie 
 Höhe eine normale Plattform als zweiter Weg. Sonst wäre die Kette nach dem Benutzen unterbrochen, und wer
 darunter zurückfällt, käme trotz übriger Herzen nie wieder nach oben. Preisverfall und Quartalssäule
 (4.13, 4.14) tragen immer und dürfen allein stehen; die Kette rechnet von ihrer Ruhehöhe aus, also von der
-tiefsten Stellung der Quartalssäule (Q1) und von der Höhe, auf die der Preisverfall immer wieder steigt. Die bestehenden
+tiefsten Stellung der Quartalssäule (Q1) und von der Höhe, auf die der Preisverfall immer wieder steigt. Golfgrün
+und Kreuzfahrtschiff (4.22, 4.23) tragen immer und dürfen ebenfalls allein stehen: Neben dem Loch bleibt
+auf dem Grün ein Stück, das breiter ist als eine normale Plattform, und das Schiff ist gut doppelt so breit. Die bestehenden
 Erreichbarkeits-Tests in `engine.test.ts` werden pro Zone und an der Obergrenze ausgeführt, einer davon
 ohne die verschwindenden, zerbröselnden und RAID-Plattformen.
 
@@ -765,7 +773,10 @@ am Ende des Chefsessels, kommt statt dieser Pause das Finale (4.21).
    Leerzeichen darin werden zu Bindestrichen. Jede Taste macht ein Tastaturklicken (Ereignis
    `terminalKey`), die Abstände schwanken leicht wie beim echten Tippen. Prompt grün und blau, Befehl weiß,
    Blockcursor, zu lange Zeilen brechen um.
-5. **Enter** (eigener, schwererer Klick), der Cursor springt in die nächste Zeile.
+5. **Enter** (eigener, schwererer Klick), der Cursor springt in die nächste Zeile. **Nur vor dem
+   Rentenhimmel** gibt das Terminal danach in Gelb aus: `Achtung: Ab hier geht es endlos weiter – keiner
+   weiß, wie lange du noch lebst.`, an Wortgrenzen umgebrochen; das Fenster bleibt dafür 2,5 s länger
+   offen. Ein Cheat-Sprung (Taste 9) zeigt kein Terminal und damit auch den Hinweis nicht.
 6. **Fenster schließt sich** (0,35 s), das Bild wird wieder hell, und erst jetzt blendet der Hintergrund auf
    die neue Zone über (4.1). In diesem Moment steht der Spieler am
    **Start der Zone**: auf einer normalen Plattform genau auf der Zonengrenze (1000 m, 2000 m, …), 60 px
@@ -1229,6 +1240,84 @@ Uhr. Vorher wird der Chefsessel abgeschlossen: Was der Raketenrucksack heranzieh
   Game Over; nicht noch einmal nach einem Sturz unter 8000 m; nicht nach dem Cheat-Sprung; wer vorher
   stirbt, hat normales Game Over.
 
+### 4.22 Golfgrün mit Loch (Rentenhimmel)
+
+Eine Wolkeninsel mit Golfgrün wie im Hintergrund („Golf um 10?“): sattgrüner Rasen auf einer weißen Wolke,
+ein dunkles Loch und daneben die Fahne mit der 18.
+
+- **Aufbau:** `GREEN_WIDTH = 128 px` breit; das Loch (`HOLE_WIDTH = 36 px`) liegt nicht in der Mitte,
+  sondern 16 px vor einem Ende, auf welchem, sagt der Seed. Daneben steckt die Fahne. Links und rechts
+  vom Loch trägt das Grün wie eine normale Plattform; das große Stück (76 px) ist breiter als eine
+  normale Plattform (68 px).
+- **Durchs Loch fallen:** Nur wer mit beiden Füßen (24 px) ganz über dem Loch ist, fällt hindurch, beim
+  Landen von oben wie beim Laufen über das Grün (einlochen). Wer durchfällt, verliert Höhe, bekommt aber
+  `HOLE_IN_ONE = +500` Punkte und das Popup `HOLE IN ONE +500`. **Jedes Loch zählt nur einmal**
+  (`green.holed`); danach fällt man nur noch hindurch. Darunter liegt die Stufe, von der man kam.
+- **Nicht im Flug:** Mit Hängematte, Engelsflügeln, Angelhaken, Raketenrucksack, Umsatzkurve oder im
+  Cheat-Modus zählt kein Loch; man fliegt nur hindurch.
+- **Fair:** Das Grün trägt immer und darf allein in der Kette stehen (4.2). Ein Fundstück schwebt über
+  seiner Mitte, also über dem großen Stück.
+- **Teamkollege und Claude Code:** Sie stehen nur auf dem großen Stück (ihr Stand auf der Plattform
+  endet vor dem Loch) und lochen nicht absichtlich ein. Fällt der Teamkollege doch hindurch, zählt das
+  Loch wie beim Spieler; Claude Code spielt ohnehin als Spieler.
+- **Spawn:** nur im Rentenhimmel, zweimal in seiner Liste der Sonderplattformen.
+- **Darstellung:** `platform-green.svg` (Wolke, Rasen mit hellen Streifen, das Loch) und `flag-18.svg`
+  (Stange mit roter Fahne und weißer 18). Liegt das Loch links, wird das Grün gespiegelt, die Fahne nicht.
+- **Sound:** Einlochen: der Ball rollt, „Plopp“ in den Becher und kurzer Applaus (Ereignis `holeInOne`).
+- **Tests:** Landung auf beiden Stücken trägt; ganz über dem Loch fällt man durch und bekommt einmal +500,
+  beim zweiten Mal nichts; Einlochen beim Laufen; nicht im Flug; der Teamkollege steht nie über dem Loch
+  und bekommt das Loch, wenn er durchfällt; nur im Rentenhimmel.
+
+### 4.23 Kreuzfahrtschiff (Rentenhimmel)
+
+Ein weißes Kreuzfahrtschiff mit blauem Streifen, Bullaugen und rotem Schornstein fährt durch die Wolken:
+eine Pause zum Durchatmen.
+
+- **Aufbau:** `SHIP_WIDTH = 150 px` lang, gut doppelt so breit wie eine normale Plattform. Das Deck ist die
+  Fläche, auf der man steht; Rumpf und Schornstein sind nur Bild.
+- **Bewegung:** gemächlich mit `SHIP_SPEED = 30 px/s` quer durchs Bild und an den Rändern wieder zurück,
+  wie eine Fähre; der Bug zeigt immer in Fahrtrichtung. Wer darauf steht, fährt mit.
+- **Fair:** Es trägt immer und darf allein in der Kette stehen (4.2). Weil es sich bewegt, liegen neben
+  ihm keine Stacheln und auf ihm kein Fundstück, wie bei allen bewegten Plattformen.
+- **Sound:** Das Schiffshorn, ein tiefes „Tuuut“, wenn der Spieler zum ersten Mal an Bord springt
+  (Ereignis `ship`, einmal pro Schiff).
+- **Teamkollege und Claude Code:** wie auf jeder bewegten Plattform.
+- **Spawn:** nur im Rentenhimmel, zweimal in seiner Liste der Sonderplattformen.
+- **Darstellung:** `platform-ship.svg`, beim Wenden gespiegelt.
+- **Tests:** fährt langsam hin und her und nimmt den Spieler mit; Horn einmal pro Schiff; trägt immer;
+  nur im Rentenhimmel.
+
+### 4.24 Ehemaliger Chef (Rentenhimmel)
+
+Der Gegner des Rentenhimmels ist kein Imp: der Chef von früher, jetzt selbst in Rente, mit Hawaiihemd auf
+einer kleinen Wolke und dem Telefon am Ohr. Loslassen kann er trotzdem nicht.
+
+- **Modell:** eine eigene Liste `state.retirement.bosses` (kein `Monster`, er hat keinen Imp-Look je
+  Zone), wie der Konkurrent des Vertriebs (4.15).
+- **Erscheint** nur im Rentenhimmel: mit `FORMER_BOSS_CHANCE = 6 %` pro Kettenschritt, höchstens einer
+  pro anderthalb Bildschirmhöhen (900 px), nicht in den Rändern der Zone (4.1). Ein eigener Zufallsstrom
+  pro Kettenschritt, die Imps bleiben, wie sie sind.
+- **Verhalten:** Er schwebt auf seiner Wolke und wippt leicht. Ist er im Bild, treibt er langsam
+  (40 px/s) seitwärts auf die Figur zu, auf seiner Höhe.
+- **Hält fest:** Berührt ihn der Spieler (nicht von oben), ruft er „Nur eine kurze Frage …“: Der Spieler
+  hängt `QUESTION_DURATION = 3 s` neben ihm in der Luft fest, kann weder laufen noch springen, wie im
+  Meeting auf dem Kalender (4.8). Über dem Chef steht die Frage in einer Sprechblase mit Restzeit-Balken.
+  Danach ein normaler Sprung, und der Chef legt auf und schwebt nach oben davon; jeder fragt nur einmal.
+- **Kostet kein Herz.** Ein Schuss oder ein Sprung auf den Kopf erledigt ihn (`FORMER_BOSS_BONUS = +100`,
+  Ereignis `kill` wie bei einem Imp). Wird er abgeschossen, während er fragt, ist man sofort frei.
+- **Hält nicht fest** mit dem Cocktail (5.32), mit Hängematte, Engelsflügeln, Angelhaken oder dem
+  Golfabschlag im Flug, mit Raketenrucksack, Umsatzkurve, am Fallschirm, am Rückruf-Telefon und im
+  Cheat-Modus: Dann schwebt er einfach vorbei. Unter Claude Code fragt er auch, Claude Code wartet.
+- **Teamkollege:** Er schießt auf ihn wie auf einen Imp, wenn er genau darunter steht. Den Teamkollegen
+  selbst hält der Chef nicht fest, er will nur den Spieler sprechen.
+- **Fällt** er unten aus dem Bild, ist er weg; der Cheat-Modus holt ihn nicht zurück.
+- **Sound:** Er taucht auf: ein altes Telefon klingelt zweimal (Ereignis `formerBossNear`, 150 px bevor er
+  ins Bild kommt). Er hält fest: Klingeln und ein gemurmeltes „Ähm“ aus drei tiefen Tönen
+  (`question`). Er legt auf: Klick des Hörers (`questionEnd`). Erledigt: wie ein Imp.
+- **Tests:** hält 3 s fest, ohne Herz, dann ein Sprung, und er fragt nicht noch einmal; von oben, mit dem
+  Cocktail und im Flug hält er nicht fest; ein Schuss erledigt ihn (+100), auch mitten in der Frage; der
+  Teamkollege schießt auf ihn; nur im Rentenhimmel, höchstens einer pro 900 px.
+
 ## 5. Power-ups
 
 ### 5.1 Allgemeines Konzept
@@ -1238,14 +1327,14 @@ durch Berührung. Es gibt zwei Arten:
 
 | Art | Wirkung | Power-ups |
 |---|---|---|
-| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 9), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement), Commit und Release-Tag (5.13, 5.14, nur Development), Patchkabel und Glasfaser-Uplink (5.16, 5.17, nur Operations), Deal und Großauftrag (5.19, 5.20, nur Vertrieb), Roadmap-Item und Kundenzusage (5.23, 5.24, nur Produktmanagement), Zahl und Budget-Ordner (5.27, 5.28, nur Chefsessel) |
-| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service), Teamkollege (5.12, nur Projektmanagement), Claude Code (5.15, nur Development), Umsatzkurve und Visitenkarte (5.21, 5.22, nur Vertrieb), Kundenlob und Post-it-Block (5.25, 5.26, nur Produktmanagement); später weitere (siehe Abschnitt 9) |
+| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, derzeit in keiner Zone), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement), Commit und Release-Tag (5.13, 5.14, nur Development), Patchkabel und Glasfaser-Uplink (5.16, 5.17, nur Operations), Deal und Großauftrag (5.19, 5.20, nur Vertrieb), Roadmap-Item und Kundenzusage (5.23, 5.24, nur Produktmanagement), Zahl und Budget-Ordner (5.27, 5.28, nur Chefsessel), Golfschläger, Angelhaken, Rentenanpassung und Kaffee & Kuchen (5.31, 5.34–5.36, nur Rentenhimmel) |
+| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service), Teamkollege (5.12, nur Projektmanagement), Claude Code (5.15, nur Development), Umsatzkurve und Visitenkarte (5.21, 5.22, nur Vertrieb), Kundenlob und Post-it-Block (5.25, 5.26, nur Produktmanagement), Hängematte, Cocktail und Engelsflügel (5.30, 5.32, 5.33, nur Rentenhimmel); später weitere (siehe Abschnitt 9) |
 | Auf Vorrat | Wirkt beim nächsten passenden Ereignis, bis dahin als Symbol im HUD | Rückruf-Telefon (5.6), USV (5.18, nur Operations), Goldener Fallschirm (5.29, nur Chefsessel) |
 
 Datenmodell:
 
 ```ts
-export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy' | 'agent' | 'tag' | 'commit' | 'ups' | 'uplink' | 'cable' | 'curve' | 'card' | 'bigDeal' | 'deal' | 'praise' | 'notes' | 'promise' | 'roadmap';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy' | 'agent' | 'tag' | 'commit' | 'ups' | 'uplink' | 'cable' | 'curve' | 'card' | 'bigDeal' | 'deal' | 'praise' | 'notes' | 'promise' | 'roadmap' | 'goldenChute' | 'budget' | 'figures' | 'hammock' | 'golf' | 'cocktail' | 'wings' | 'hook' | 'raise' | 'cake';
 
 export interface PowerUp {
   id: number;
@@ -1277,7 +1366,7 @@ Erzeugt werden Power-ups in `generatePlatforms`, eingesammelt in einer neuen Fun
 `collectPowerUps(state)`. Jeder neue Typ braucht nur einen Eintrag in einer Tabelle (Größe, Spawn-Chance,
 Mindestabstand, Wirkung, Ereignis für den Sound), keine Änderung an der Spielschleife. Pro Kettenplattform
 entsteht höchstens ein Power-up. Die Prüfung läuft in der Reihenfolge Raketenrucksack, Herz,
-Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, Claude Code, Release-Tag, Commit, USV, Glasfaser-Uplink, Patchkabel, Umsatzkurve, Visitenkarte, Großauftrag, Deal, Kundenlob, Post-it-Block, Kundenzusage, Roadmap-Item, Goldener Fallschirm, Budget-Ordner, Zahl, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
+Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, Claude Code, Release-Tag, Commit, USV, Glasfaser-Uplink, Patchkabel, Umsatzkurve, Visitenkarte, Großauftrag, Deal, Kundenlob, Post-it-Block, Kundenzusage, Roadmap-Item, Goldener Fallschirm, Budget-Ordner, Zahl, Hängematte, Golfschläger, Cocktail, Engelsflügel, Angelhaken, Rentenanpassung, Kaffee & Kuchen, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
 
 **Feste Plätze:** Alles außer Herz, Raketenrucksack und Punkten kommt nicht per Zufall, sondern garantiert
 in fester Zahl (`FIXED_SPAWNS`): in der Hotline das Telefon dreimal und `STAR_COUNT = 15` Sterne, in
@@ -1304,12 +1393,20 @@ erzeugt keine zweiten. Über 1500 Seeds kamen immer alle, auch mit steigender Sc
 42 m vor dem Rand. Die Tests prüfen 30 Seeds (alle Typen) und 200 Seeds (Sterne, Tickets, Meilensteine,
 Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
 
+**Im Rentenhimmel im Wechsel:** Die endlose Zone hat keine festen Teile, ihre Power-ups kommen in
+regelmäßigen Abständen. Das n-te ist bei `8000 m + Summe der Abstände` fällig, jeder Abstand 250–400 m aus
+dem Seed (eigener Zufallsstrom); es liegt dann auf der nächsten Kettenplattform, die ein Power-up tragen
+kann. Die Reihenfolge ist fest: Hängematte, Golfschläger, Cocktail, Engelsflügel, Angelhaken, dann die
+seltenere Rentenanpassung, danach zweimal die fünf und wieder eine Rentenanpassung (sie ist jedes elfte).
+Gezählt wird über `powerUpsPlaced` aller sechs zusammen, ein spätes verschluckt also keins. Dazu kommen
+häufig Kaffee & Kuchen per Zufall (5.36).
+
 Übersicht (Startwerte). In den 50 m unter und über jeder Zonengrenze entsteht keins (4.1):
 
 | Power-up | Wirkung | Chance pro Kettenplattform | Mindestabstand | Ab Höhe |
 |---|---|---|---|---|
 | Herz | +1 Herz, bei vollen Leben +100 Punkte | 0,5–3 % (siehe 5.2) | 80 m | 0 m |
-| Punkte | +200 Punkte | 2 % | 30 m | 8000 m (ab Zone 9, nur in Zonen mit `pointsSkin`, 5.3) |
+| Punkte | +200 Punkte | 2 % | 30 m | – (nur in Zonen mit `pointsSkin`, derzeit keine, 5.3) |
 | Raketenrucksack | 3 s Flug nach oben | 0,4 % | 500 m | 300 m |
 | Rückruf-Telefon | Extra-Leben für einen Sturz (5.6); man trägt höchstens zwei, jedes weitere: +100 Punkte | fest dreimal, ab einer Höhe aus dem Seed | 150 m | 0 m, nur bis 1000 m |
 | Stern | +50 Punkte, ein zufriedener Kunde (5.5) | fest 15-mal, ab einer Höhe aus dem Seed | 20 m | 50 m, nur bis 850 m (spät bis 950 m) |
@@ -1336,6 +1433,13 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
 | Goldener Fallschirm | Der nächste Sturz kostet kein Herz, +500 Punkte (5.29); man hält höchstens einen, jeder weitere: +100 Punkte | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 7000 m, nur bis 8000 m |
 | Budget-Ordner | +150 Punkte, eine gelieferte Zahl; verpasst −100 (5.28) | fest fünfmal, ab einer Höhe aus dem Seed | 30 m | 7050 m, nur bis 7850 m (spät bis 7950 m) |
 | Zahl | +50 Punkte, eine gelieferte Zahl (5.27) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 7050 m, nur bis 7850 m (spät bis 7950 m) |
+| Hängematte | 6 s gemütlich nach oben, 150 m, lenkbar (5.30) | im Wechsel alle 250–400 m | – | 8000 m |
+| Golfschläger | ein Abschlag, etwa 147 m hoch (5.31) | im Wechsel alle 250–400 m | – | 8000 m |
+| Cocktail | 10 s unverwundbar, der Ehemalige Chef hält nicht fest (5.32) | im Wechsel alle 250–400 m | – | 8000 m |
+| Engelsflügel | 7 s freier Flug (5.33) | im Wechsel alle 250–400 m | – | 8000 m |
+| Angelhaken | zieht 60 m nach oben (5.34) | im Wechsel alle 250–400 m | – | 8000 m |
+| Rentenanpassung | +5 % auf alle Punkte ab jetzt, stapelbar (5.35) | jedes elfte im Wechsel | – | 8000 m |
+| Kaffee & Kuchen | +25 Punkte (5.36) | 10 % | 30 m | 8000 m |
 
 ### 5.2 Herz
 
@@ -1361,7 +1465,7 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
   allen Zonen gleich und steht als Startwert im Eintrag `points` der Power-up-Tabelle.
 - Spawn: 2 % pro Kettenplattform, mindestens 30 m Abstand zum letzten Punkte-Power-up. Es ist damit das
   häufigste Power-up und belohnt Spieler, die nicht nur stur nach oben springen.
-- **Erst ab Zone 9.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
+- **Derzeit in keiner Zone.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
   Stelle steht dort das Rückruf-Telefon (5.6). In Professional Service auch nicht (keinen Kreis mit der
   „2“): Dort sammelt man Tickets (5.7, 5.8), und der Remote-Laptop (5.10) ist das Fundstück der Zone. In
   Projektmanagement ebenso wenig (keinen Kreis mit der „3“): Dort sind es Meilensteine (5.11) und die
@@ -1373,7 +1477,8 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
   Umsatzkurve und Visitenkarte (5.21, 5.22). Im Produktmanagement ebenso wenig (keine Glühbirne, kein
   Kreis mit der „7“): Dort sind es Roadmap-Items und Kundenzusagen (5.23, 5.24), dazu Kundenlob und
   Post-it-Block (5.25, 5.26). Im Chefsessel ebenso wenig: Dort sind es Zahlen und Budget-Ordner (5.27,
-  5.28), dazu der Goldene Fallschirm (5.29).
+  5.28), dazu der Goldene Fallschirm (5.29). Im Rentenhimmel auch nicht (kein Rentenbescheid `pension`):
+  Dort sind es Kaffee & Kuchen (5.36) und die Power-ups im Wechsel (5.30–5.35).
 - **Welche Zone es hat, steht an ihrem Eintrag in `ZONES`:** Es kommt nur in Zonen mit `pointsSkin`. Eine
   Zone mit eigenem Sammelstück lässt `pointsSkin` und `pointsColor` einfach weg; die Chance der Zonen
   davor und danach bleibt, wie sie ist.
@@ -1394,11 +1499,12 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
   | 6 | Vertrieb | – (stattdessen Deals, Großaufträge, Umsatzkurve und Visitenkarte, 5.19–5.22) | – | – |
   | 7 | Produktmanagement | – (stattdessen Roadmap-Items, Kundenzusagen, Kundenlob und Post-it-Block, 5.23–5.26) | – | – |
   | 8 | Chefsessel | – (stattdessen Zahlen, Budget-Ordner und Goldener Fallschirm, 5.27–5.29) | – | – |
+  | 9 | Rentenhimmel | – (stattdessen Kaffee & Kuchen, 5.36) | – | – |
 
   Die Platzhalterfarben heben sich vom Platzhalter-Hintergrund der jeweiligen Zone (4.1) ab. Beim
   Festlegen der Palette („Name und Stil“) werden sie wie die Hintergrundfarben auf die nächste
   Palettenfarbe gesetzt.
-- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service, Projektmanagement, Development, Operations, Vertrieb, Produktmanagement und Chefsessel haben keine.
+- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service, Projektmanagement, Development, Operations, Vertrieb, Produktmanagement, Chefsessel und Rentenhimmel haben keine.
 
 ### 5.4 Raketenrucksack
 
@@ -2303,6 +2409,105 @@ Rückruf-Telefon und USV.
   den Fallschirm in Gold; er kommt vor dem Rückruf-Telefon; er bleibt über die Zonengrenze; nur im
   Chefsessel, genau zwei.
 
+### 5.30 Hängematte (Rentenhimmel)
+
+„Mittagsschlaf ✓“: Die Figur liegt in einer gelb-roten Hängematte, die an zwei kleinen Wolken hängt, und
+schwebt gemütlich nach oben.
+
+- **Wirkung:** `HAMMOCK_DURATION = 6 s` lang steigt die Figur mit `HAMMOCK_SPEED = 250 px/s`, zusammen
+  150 m, also langsamer als der Raketenrucksack (900 px/s, 270 m in 3 s). Lenkbar mit ← →; keine
+  Plattformen, kein Springen. Imps, Exceptions und Stacheln können ihr nichts, sie schwebt hindurch.
+  Anders als beim Rucksack zieht sie nichts an: Fundstücke holt man durch Lenken.
+- **Ende:** ein normaler Sprung und 1 s unverwundbar, wie nach dem Raketenrucksack.
+- **Restzeit:** gelber Balken mit dem Hängematten-Symbol unter den Herzen, blinkt in den letzten 3 s.
+- **Darstellung:** `hammock.svg`; beim Einsammeln steigt `MITTAGSSCHLAF` auf, über der Figur schweben
+  „Z z z“.
+- **Sound:** Einsammeln: ein leises Wiegenlied aus vier Tönen; Ende: zwei helle Töne.
+
+### 5.31 Golfschläger (Rentenhimmel)
+
+„Golf um 10?“: ein Abschlag, und die Figur fliegt wie der Ball.
+
+- **Wirkung:** einmal kräftig nach oben mit `GOLF_VELOCITY = 2300 px/s`, also etwa 147 m hoch; eine Feder
+  schafft 62 m (1500 px/s). Solange der Abschlag schneller steigt als ein normaler Sprung, können Imps,
+  Exceptions und Stacheln nichts. Danach fällt die Figur wie nach jedem Sprung und landet normal.
+- **Darstellung:** `golf.svg` (Schläger und Ball auf dem Tee); beim Einsammeln steigt `FORE!` auf, ein
+  kleiner Ball fliegt mit.
+- **Sound:** „Swoosh“ des Schwungs, „Klack“ beim Treffen, dann ein steigender Pfiff.
+
+### 5.32 Cocktail (Rentenhimmel)
+
+Ein Cocktail mit Schirmchen: Die Figur ist so entspannt, dass sie nichts mehr stresst.
+
+- **Wirkung:** `COCKTAIL_DURATION = 10 s` unverwundbar gegen Imps, Exceptions und Stacheln, ohne Blinken
+  und ohne Rückstoß; ein Sturz kostet weiter ein Herz. Der Ehemalige Chef hält einen nicht fest (4.24).
+  Ein zweiter Cocktail füllt die Zeit wieder auf.
+- **Restzeit:** rosa Balken mit dem Cocktail-Symbol unter den Herzen, blinkt in den letzten 3 s.
+- **Darstellung:** `cocktail.svg`; beim Einsammeln steigt `PROST!` auf. Solange er wirkt, hält die Figur
+  das Glas in der Hand, und ein rosa Schimmer liegt um sie.
+- **Sound:** Eiswürfel klirren, dann ein entspanntes „Aaah“ nach unten; Ende: das Glas wird abgestellt.
+
+### 5.33 Engelsflügel (Rentenhimmel)
+
+Der Endspurt in den Himmel: Die Figur bekommt Flügel und einen Heiligenschein.
+
+- **Wirkung:** `WINGS_DURATION = 7 s` freier Flug: ↑/W/Leertaste nach oben (500 px/s), ↓/S nach unten
+  (400 px/s), ohne Taste steigt sie langsam (120 px/s); ← → wie immer. Keine Plattformen, unten aus dem
+  Bild fällt sie nicht (sie hält am unteren Rand an). Imps, Exceptions und Stacheln können ihr nichts.
+- **Ende:** ein normaler Sprung und 1 s unverwundbar, wie nach dem Raketenrucksack.
+- **Restzeit:** weißer Balken mit dem Flügel-Symbol unter den Herzen, blinkt in den letzten 3 s.
+- **Claude Code** fliegt damit nach oben und lenkt zu seinem Ziel.
+- **Darstellung:** `wings.svg` als Fundstück; im Flug schlagen große weiße Flügel hinter der Figur, über
+  dem Kopf schwebt ein goldener Heiligenschein. Beim Einsammeln steigt `HALLELUJA!` auf.
+- **Sound:** Einsammeln: Harfe nach oben; Ende: Harfe nach unten.
+
+### 5.34 Angelhaken (Rentenhimmel)
+
+„Beißt was?“: Von oben kommt ein Angelhaken an der Schnur, und die Figur beißt an.
+
+- **Wirkung:** Der Haken kommt in `HOOK_LOWER = 0,4 s` vom oberen Bildrand herunter, die Figur hält still.
+  Dann zieht die Schnur sie in `HOOK_PULL = 1,2 s` um `HOOK_LIFT = 60 m` nach oben, leicht pendelnd. Danach
+  ein normaler Sprung. Solange sie hängt, können Imps, Exceptions und Stacheln nichts.
+- **Darstellung:** `hook.svg` (Haken mit rot-weißem Schwimmer); die Schnur ist eine dünne Linie vom oberen
+  Bildrand mit dem Schwimmer darauf, gezeichnet wie die Telefonschnur des Rückrufs (`cord.ts`), nur
+  gerade. Beim Einsammeln steigt `BEISST WAS?` auf.
+- **Sound:** die Rolle rattert, solange sie zieht, am Ende ein „Plopp“.
+
+### 5.35 Rentenanpassung (Rentenhimmel)
+
+Ein Bescheid mit Siegel: Die Rente steigt.
+
+- **Wirkung:** Alle Punkte, die ab jetzt dazukommen, bringen `PENSION_RAISE = +5 %`, und das stapelt sich
+  mit jeder weiteren: nach drei `+15 %`. **Die Höhenpunkte zählen mit:** Im endlosen Rentenhimmel kommen
+  die meisten Punkte aus der Höhe, ohne sie wäre die Anpassung kaum etwas wert; und „alle Punkte“ ist
+  leichter zu verstehen als eine Ausnahme. Dazu zählen Kills, Fundstücke und `HOLE IN ONE`. Der Zuschlag
+  selbst wird nicht noch einmal erhöht, und Abzüge (z. B. nach einem Cheat-Sprung nach unten) bringen
+  nichts zurück. Er wird in ganzen Punkten zu `bonus` gezählt, der Rest wartet auf den nächsten Frame.
+- **HUD:** oben rechts unter dem Seed `RENTE +15 %` in Gold mit dem Bescheid-Symbol; es bleibt bis zum
+  Ende der Runde. Nicht am Platz des Zählers der anderen Zonen: Die NEXT-Zeile reicht bis x = 320 und
+  liefe in einen so langen Wert hinein.
+- **Seltener als die anderen:** Sie kommt als sechstes Power-up und dann nach jedem zehnten (5.1).
+- **Darstellung:** `raise.svg`; beim Einsammeln steigt `RENTE +5 %` auf.
+- **Sound:** ein Stempel und ein kurzes „Ka-ching“ mit einer Terz nach oben.
+
+### 5.36 Kaffee & Kuchen (Rentenhimmel)
+
+„Kaffee & Kuchen 15 Uhr“: Tasse und ein Stück Torte, das Punkte-Fundstück des Rentenhimmels.
+
+- **Wirkung:** `CAKE_BONUS = +25` Punkte mit Popup.
+- **Spawn:** häufig, mit `CAKE_CHANCE = 10 %` pro Kettenplattform und mindestens 30 m Abstand, nur im
+  Rentenhimmel. Es ersetzt dort das Punkte-Power-up (der Platzhalter `pension` entfällt, 5.3).
+- **Darstellung:** `cake.svg`.
+- **Sound:** Porzellan, ein helles „Kling“.
+
+**Tests (5.30–5.36):** Die Power-ups kommen im Wechsel, im Abstand von 250–400 m aus dem Seed, die
+Rentenanpassung als sechste und dann jede elfte; gleicher Seed, gleiche Plätze; nur im Rentenhimmel.
+Hängematte steigt 150 m in 6 s, lenkbar, unverwundbar; der Golfschläger schießt höher als eine Feder;
+der Cocktail schützt 10 s vor Imp, Exception und Stacheln, nicht vor einem Sturz; Engelsflügel fliegen
+hoch, runter und seitwärts, nicht unten aus dem Bild; der Angelhaken zieht 60 m hoch; die
+Rentenanpassung gibt +5 % auf neue Punkte (auch Höhe), dreimal +15 %; Kaffee & Kuchen +25; Teamkollege
+und Claude Code sammeln alles ein.
+
 ## 6. Sound
 
 Sound ist für das Spielgefühl zentral. Jede Aktion des Spielers und jedes wichtige Ereignis bekommt einen
@@ -2411,6 +2616,17 @@ eigenen, kurzen 8-Bit-Retro-Effekt, dazu ein Chiptune-Loop pro Zone (Klangvorgab
 | „Schnell weiter“ kostet Punkte | kurzes, hohes Doppel-Ticken | Alle 0,5 s im Stand |
 | Scope Creep wird schmaler | kurzes Quietschen nach unten | Beim Absprung |
 | „Kommt in Q3“ weicht aus | „Wusch“ nach oben, Kalender-„Ding“ | Nur einmal pro Plattform |
+| Hängematte eingesammelt / Ende | leises Wiegenlied aus vier Tönen / zwei helle Töne | |
+| Golfschläger eingesammelt | „Swoosh“, „Klack“, steigender Pfiff | |
+| Cocktail eingesammelt / Ende | Eiswürfel klirren, „Aaah“ nach unten / Glas wird abgestellt | |
+| Engelsflügel eingesammelt / Ende | Harfe nach oben / Harfe nach unten | |
+| Angelhaken | Rolle rattert, am Ende „Plopp“ | |
+| Rentenanpassung | Stempel und kurzes „Ka-ching“ mit Terz nach oben | |
+| Kaffee & Kuchen | Porzellan, helles „Kling“ | |
+| Hole in one | Ball rollt, „Plopp“ in den Becher, kurzer Applaus | Einmal pro Loch |
+| Kreuzfahrtschiff | tiefes Schiffshorn „Tuuut“ | Wenn der Spieler zum ersten Mal an Bord springt |
+| Ehemaliger Chef taucht auf | altes Telefon klingelt zweimal | Bevor er im Bild ist |
+| Ehemaliger Chef hält fest / legt auf | Klingeln und gemurmeltes „Ähm“ / Klick des Hörers | |
 | Werkzeugkoffer eingesammelt | Klappern, Ratsche nach oben | |
 | Plattform repariert | zwei Ratschen-Klicks und „Kling“ | |
 | Werkzeugkoffer läuft ab | Deckel fällt zu | |
@@ -2478,8 +2694,8 @@ Zu jeder Etappe gehören: Engine-Tests (vitest) für die neue Logik, Aktualisier
 | Zeigt der Höhenmeter die aktuelle Zone oder die absolute Höhe ab 0 m? | Aktuelle Zone, die absolute Höhe steht als Zahl daneben | 1.3 |
 | Gibt es nach dem Tod ein „Continue?“? | Nein, damit Highscores ihren Wert behalten | 2.2 |
 | Erscheinen Herzen auch bei vollen Leben? | Ja, dann +100 Punkte | 5.2 |
-| Welche Zonen? | 8 Zonen, benannt nach den Abteilungen von Hotline bis Chefsessel, je 1000 m | 4.1 |
-| Letzte Zone: endlos schwerer oder Zonen im Kreis? | Endlos: Chefsessel ab 7000 m, Schwierigkeit steigt bis 8000 m und bleibt dann konstant | 4.2 |
+| Welche Zonen? | 9 Zonen: 8 nach den Abteilungen von Hotline bis Chefsessel, je 1000 m, darüber der endlose Rentenhimmel | 4.1 |
+| Letzte Zone: endlos schwerer oder Zonen im Kreis? | Endlos: Rentenhimmel ab 8000 m, Schwierigkeit steigt (eingeschaltet) bis 9000 m und bleibt dann konstant | 4.2 |
 | Touch-Geräte? | Nicht in diesem Konzept, das HUD hält aber unten Platz frei | 1, 9 |
 | Wie viele Plätze zeigt das Scoreboard immer an? | Alle 10, auch leere | 2.1 |
 | Bestenliste auch im Spiel sichtbar? | Ja, als Zeile `NEXT #3 004210` unter `HI` | 1.1 |
@@ -2531,6 +2747,16 @@ Zu jeder Etappe gehören: Engine-Tests (vitest) für die neue Logik, Aktualisier
 | Woher kennt der Rückblick die Bilanzen? | Jede Pause legt ihre Bilanz in `state.reports` ab, und der Rückblick zeichnet sie mit derselben Funktion wie die Pause. So kommen die Bilanzen späterer Zonen (Produktmanagement) ohne eigene Liste dazu, und übersprungene Zonen fehlen von selbst | 4.6, 4.21 |
 | Wie kommt der Chef aus dem Bild? | Aus dem Hintergrundbild freigestellt (`chef.png`), dazu das Bild mit leerem Sessel (`chefsessel-leer.png`), in dem die Polsterung weiterläuft; im Rahmen „Mitarbeiter des Monats“ hängt sein Porträt statt des Smileys, im Bild selbst, nicht als Sprite darüber | 4.1, 4.21 |
 | Warum keine Grafiken mehr auf dem Game-Over-Screen? | Bei acht Zonen würde der Screen zu lang; die Grafiken bleiben in Pause und Rückblick, der Game-Over-Screen zeigt je Zone eine Zeile mit dem Symbol aus dem HUD | 2.3 |
+| Was bringt der Rentenhimmel mit? | Golfgrün mit Loch und Kreuzfahrtschiff als eigene Plattformen, den Ehemaligen Chef als Gegner, sechs Power-ups im Wechsel (Hängematte, Golfschläger, Cocktail, Engelsflügel, Angelhaken, Rentenanpassung) und Kaffee & Kuchen als häufiges Punkte-Fundstück; kein Sammelstück, keine Bilanz, keine Zeile auf dem Game-Over-Screen, keine Abzüge: Hier zählen nur Punkte | 4.22–4.24, 5.30–5.36 |
+| Wie zeigt der Höhenmeter eine endlose Zone? | Unten 8000 m, oben ∞; der Füllstand ist `h / (h + 1000 m)` mit der Höhe `h` über 8000 m, halb voll bei 9000 m. So bewegt er sich immer, wird aber nie voll | 1.3 |
+| Wo steht der Hinweis „Ab hier geht es endlos weiter“? | Als gelbe Ausgabe im Terminal nach `jump rentenhimmel`, 2,5 s länger lesbar; das Banner bleibt zweizeilig wie bei jeder Zone | 4.6 |
+| In welchen Abständen kommen die Power-ups? | Im Wechsel alle 250–400 m (Seed), fest in der Reihenfolge Hängematte, Golfschläger, Cocktail, Engelsflügel, Angelhaken; die Rentenanpassung ist jedes elfte, zuerst als sechstes, also halb so oft wie jedes andere | 5.1 |
+| Zählen die Höhenpunkte bei der Rentenanpassung mit? | Ja: Im endlosen Rentenhimmel kommen die meisten Punkte aus der Höhe, und „alle Punkte“ ist leichter zu verstehen als eine Ausnahme. Der Zuschlag wird nicht selbst wieder erhöht | 5.35 |
+| Wie stark sind die Ruhestands-Power-ups? | Hängematte 6 s mit 250 px/s (150 m, langsamer als der Rucksack), Golfschläger 2300 px/s (147 m, gut doppelt so hoch wie eine Feder), Cocktail 10 s wie das Kundenlob, Engelsflügel 7 s (500 px/s hoch, 400 runter, 120 ohne Taste), Angelhaken 60 m in 1,6 s | 5.30–5.34 |
+| Wie oft gibt es Kaffee & Kuchen? | 10 % pro Kettenplattform, mindestens 30 m Abstand: etwa alle 60–80 m, also häufiger als das alte Punkte-Power-up (2 %), dafür nur +25 | 5.36 |
+| Wie fair ist das Golfgrün? | Das Loch liegt 16 px vor einem Ende, das Stück daneben (76 px) ist breiter als eine normale Plattform; durch fällt nur, wer mit beiden Füßen ganz über dem 36 px breiten Loch ist. Jedes Loch zählt einmal | 4.22 |
+| Wie bewegt sich das Kreuzfahrtschiff? | Wie eine Fähre hin und her, 30 px/s, 150 px lang; das Horn nur beim ersten Aufspringen, damit es nicht nervt | 4.23 |
+| Wie lange hält der Ehemalige Chef fest? | 3 s wie das Meeting auf dem Kalender, ohne Herz, mit Restzeit-Balken in der Sprechblase; danach ein Sprung und er schwebt davon, damit er nicht sofort wieder fragt. Ein Schuss oder ein Sprung auf den Kopf erledigt ihn (+100), mit dem Cocktail und in jedem Flug schwebt er vorbei | 4.24 |
 
 ## 9. Spätere Erweiterungen (nicht Teil dieses Konzepts)
 
@@ -2539,5 +2765,5 @@ Zu jeder Etappe gehören: Engine-Tests (vitest) für die neue Logik, Aktualisier
   als Visitenkarte im Vertrieb (5.22), nur für Deals, den **Schild** als Kundenlob im Produktmanagement
   (5.25).
 - **Loop-System:** Nach dem Produktmanagement beginnen die Zonen 2–7 von vorn, schneller und mit Hinweis
-  „LOOP 2“. Alternative zum endlosen Chefsessel, falls der sich auf Dauer zu gleichförmig anfühlt.
+  „LOOP 2“. Alternative zum endlosen Rentenhimmel, falls der sich auf Dauer zu gleichförmig anfühlt.
 - **Touch-Steuerung:** Buttons für links, rechts, springen und schießen im freigehaltenen unteren Bereich.
