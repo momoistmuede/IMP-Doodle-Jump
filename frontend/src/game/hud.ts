@@ -7,6 +7,7 @@ import {
   BUDDY_WARNING,
   CABLE_TOTAL,
   COMMIT_TOTAL,
+  DEAL_TOTAL,
   heightOf,
   JETPACK_DURATION,
   MAX_LIVES,
@@ -56,6 +57,8 @@ import {
   UPLINK_LABEL,
 } from './scoreboard';
 import type { SpriteName, Sprites } from './sprites';
+import { CARD_DURATION, CARD_WARNING, closedDeals, CURVE_DURATION } from './vertrieb';
+import { drawDealReport } from './vertriebArt';
 import {
   TERMINAL_CLOSE,
   TERMINAL_OPEN,
@@ -119,13 +122,13 @@ const RATING_STARS = 5;
  * red with what it was, and the tab flashes red and shakes (GameScreen.tsx) this long.
  */
 const PENALTY_SECONDS = 1.2;
-/** What the points deducted were for, before them: "ESKALIERT -100", "HOTFIX -100", "UPLINK DOWN -100". */
-const PENALTY_LABELS = { escalation: 'ESKALIERT', hotfix: 'HOTFIX', uplinkDown: 'UPLINK DOWN' } as const;
+/** What the points deducted were for, before them: "ESKALIERT -100", "HOTFIX -100", "UPLINK DOWN -100", "DEAL VERLOREN -100". */
+const PENALTY_LABELS = { escalation: 'ESKALIERT', hotfix: 'HOTFIX', uplinkDown: 'UPLINK DOWN', dealLost: 'DEAL VERLOREN' } as const;
 export const SCORE_ALARM_SECONDS = 0.6;
 const SCORE_SHAKE = 4;
 /** The ticket report: its bar fills (and the number counts up) over this time, after a short moment. */
-const REPORT_DELAY = 0.3;
-const REPORT_FILL = 1.2;
+export const REPORT_DELAY = 0.3;
+export const REPORT_FILL = 1.2;
 const REPORT_BAR = { x: 50, y: 272, width: 300, height: 18 };
 /** On the project's progress bar a diamond marks each milestone, like the milestones of a Gantt chart. */
 const MILESTONE_DIAMOND = 5;
@@ -344,9 +347,27 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
       case 'buddyEnd':
         hud.popups.push(label('TSCHÜSS!', event.x, event.y));
         break;
+      case 'deal':
+        hud.popups.push({ text: `+${event.points}`, sub: event.sector, x: event.x, y: event.y, age: 0 });
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'bigDeal':
+        hud.popups.push({ text: `+${event.points}`, sub: 'GROSSAUFTRAG', x: event.x, y: event.y, age: 0 });
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'curve':
+        hud.popups.push(label('UMSATZ +23 %', event.x, event.y));
+        break;
+      case 'card':
+        hud.popups.push(label('NETWORKING', event.x, event.y));
+        break;
       case 'escalation':
       case 'hotfix':
-      case 'uplinkDown': {
+      case 'uplinkDown':
+      case 'dealLost': {
+        if (event.type === 'dealLost' && event.snatched) {
+          hud.popups.push(label('MEINER!', event.x, event.y)); // over the rival who snatched it
+        }
         const why = PENALTY_LABELS[event.type];
         const last = hud.penalties.at(-1);
         if (last && last.age < PENALTY_MERGE_SECONDS && last.label === why) {
@@ -502,6 +523,8 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
     drawCount(ctx, 'commit-blue', `${mergedCommits(state)}/${COMMIT_TOTAL}`, sprites, scale);
   } else if (state.phase === 'playing' && state.zone === 4 && !state.cables.final) {
     drawCount(ctx, 'cable-blue', `${patchedCables(state)}/${CABLE_TOTAL}`, sprites, scale);
+  } else if (state.phase === 'playing' && state.zone === 5 && !state.deals.final) {
+    drawCount(ctx, 'deal', `${closedDeals(state)}/${DEAL_TOTAL}`, sprites, scale);
   }
   // Below the NEXT line, which reaches x = 320: a long seed at y = 50 would run into it.
   text(ctx, `SEED ${hud.seed}`, 392, 78, 8, PALETTE.white, 'right');
@@ -598,8 +621,10 @@ function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneCha
       drawMilestoneReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
     } else if (summary.kind === 'commits') {
       drawCommitReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
-    } else {
+    } else if (summary.kind === 'cables') {
       drawCableReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
+    } else {
+      drawDealReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM, sprites, scale);
     }
   }
   ctx.globalAlpha = 1;
@@ -758,8 +783,9 @@ function drawCount(ctx: CanvasRenderingContext2D, sprite: SpriteName, value: str
 
 /**
  * Time left of the power-ups with a duration, as bars under the hearts, one below the other, each
- * with its symbol in front: the jetpack, the toolbox, remote maintenance, the team mate, Claude Code.
- * All but the jetpack's blink shortly before they run out.
+ * with its symbol in front: the jetpack, the toolbox, remote maintenance, the team mate, Claude Code,
+ * the revenue curve, the business card. All but the jetpack's and the curve's blink shortly before they
+ * run out.
  */
 function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, sprites: Sprites, scale: number) {
   const timers = [
@@ -768,6 +794,8 @@ function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
     { left: state.remote / REMOTE_DURATION, color: PALETTE.teal, icon: 'laptop' as const, blink: state.remote < REMOTE_WARNING },
     { left: (state.buddy?.time ?? 0) / BUDDY_DURATION, color: PALETTE.violet, icon: 'buddy' as const, blink: (state.buddy?.time ?? 0) < BUDDY_WARNING },
     { left: agentPlays(state) ? state.agent!.time / AGENT_DURATION : 0, color: PALETTE.claude, icon: 'agent' as const, blink: (state.agent?.time ?? 0) < AGENT_WARNING },
+    { left: state.curve / CURVE_DURATION, color: PALETTE.green, icon: 'curve' as const, blink: false },
+    { left: state.card / CARD_DURATION, color: PALETTE.blueDark, icon: 'card' as const, blink: state.card < CARD_WARNING },
   ].filter((timer) => timer.left > 0);
   const { x } = heartPosition(0);
   const width = MAX_LIVES * HEART_SPACING - (HEART_SPACING - HEART_SIZE);

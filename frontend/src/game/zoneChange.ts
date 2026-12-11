@@ -1,3 +1,4 @@
+import type { DealReport } from './vertrieb';
 import { ZONE_NAMES } from './zones';
 
 /**
@@ -70,18 +71,19 @@ export interface StarReport {
 /**
  * What the zone just finished brings, shown before the terminal: the customer satisfaction of the
  * hotline (1 to 5) with its stars, the ticket report of Professional Service, the milestones of
- * Projektmanagement, the commits of Development, or the patch cables of Operations.
+ * Projektmanagement, the commits of Development, the patch cables of Operations, or the deals of Vertrieb.
  */
 export type ZoneSummary =
   | { kind: 'satisfaction'; rating: number; stars: StarReport }
   | { kind: 'tickets'; report: TicketReport }
   | { kind: 'milestones'; report: MilestoneReport }
   | { kind: 'commits'; report: CommitReport }
-  | { kind: 'cables'; report: CableReport };
+  | { kind: 'cables'; report: CableReport }
+  | { kind: 'deals'; report: DealReport };
 
 /**
  * The pause between two zones (see docs/konzept-arcade.md, 4.6): the screen dims; after the hotline,
- * Professional Service, Projektmanagement, Development and Operations their summary is shown; then a terminal window opens, the command
+ * Professional Service, Projektmanagement, Development, Operations and Vertrieb their summary is shown; then a terminal window opens, the command
  * `jump <zone>` is typed after the prompt and confirmed with Enter; the window closes and the round
  * goes on at the start of the new zone. The engine runs the clock and puts the player at the start of
  * the zone, the HUD draws the stages, the sound plays a key click per character. All times in seconds
@@ -113,8 +115,8 @@ export interface ZoneChangeTimeline {
 }
 
 export const ZONE_CHANGE_DIM = 0.3;
-/** The ticket report, the milestones, the commits and the cables take a little longer: their bar, graph or panel fills first. */
-const SUMMARY_SECONDS: Record<ZoneSummary['kind'], number> = { satisfaction: 3, tickets: 3.5, milestones: 3.5, commits: 3.5, cables: 3.5 };
+/** The ticket report, the milestones, the commits, the cables and the deals take a little longer: their bar, graph, panel or funnel fills first. */
+const SUMMARY_SECONDS: Record<ZoneSummary['kind'], number> = { satisfaction: 3, tickets: 3.5, milestones: 3.5, commits: 3.5, cables: 3.5, deals: 3.5 };
 export const TERMINAL_OPEN = 0.35;
 /** The prompt stands alone for a moment before the first key. */
 const PROMPT_SECONDS = 0.5;

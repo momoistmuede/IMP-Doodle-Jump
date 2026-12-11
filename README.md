@@ -42,7 +42,8 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
    Projektfortschritt als Balken, der sich füllt (mit allen zehn danach „PROJEKT ABGESCHLOSSEN!“), wer bis
    Development kam, die gemergten **Commits** als Git-Graph (mit allen fünf Release-Tags danach „RELEASE
    AUSGELIEFERT!“), wer bis Operations kam, die gepatchten **Ports** als Patchpanel (mit allen fünf
-   Glasfaser-Uplinks danach „SLA ERFÜLLT!“).
+   Glasfaser-Uplinks danach „SLA ERFÜLLT!“), wer bis in den Vertrieb kam, nur eine kompakte Zeile mit den
+   abgeschlossenen **Deals** (`🤝 27 / 30`).
 
 **Hotline:** Der Hintergrund ist ein Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife.
 Über Plattformen schweben **15 Sterne**, einer in jedem Fünfzehntel der Zone von 50 m bis 850 m (wo genau,
@@ -133,7 +134,7 @@ füllen sich in der Reihenfolge, in der die Stücke lagen: gepatchte Kupfer-Port
 Farbe und grüner LED, gepatchte Uplinks orange leuchtend, offene leer mit roter LED; darunter
 `23 GEPATCHT · 2 OFFEN · 4/5 UPLINKS`. Mit allen fünf Uplinks kommt danach `SLA ERFÜLLT!` als Stempel, mit
 Fanfare.
-Ein Punkte-Power-up gibt es hier nicht mehr (erst ab Vertrieb).
+Ein Punkte-Power-up gibt es hier nicht mehr (erst ab Produktmanagement).
 Zweimal liegt der **Werkzeugkoffer** (blau), einmal in jeder Hälfte der Zone: 20 s lang
 wird jede braune, brechende Plattform, auf der man landet, repariert (+25) und trägt danach dauerhaft.
 Braune Plattformen gibt es hier gut doppelt so viele wie in den anderen Zonen.
@@ -151,6 +152,29 @@ so hoch. Ab Operations gibt es außerdem **Stachelplattformen** unter den Köder
 verliert ein Herz und springt ab. Sie liegen nie im Weg nach oben, und schwerer wird das Spiel dadurch
 nicht (es bleibt beim Stand vom Start der Hotline).
 
+**Vertrieb:** Der Hintergrund ist ein Sales-Dashboard: Umsatzkurve mit `+23 %`, Balken der Abschlüsse pro
+Quartal, ein Donut der Branchen und ein Sales-Funnel. Über Plattformen schweben **30 Deals**, an festen
+Plätzen je Seed zwischen 50 m und 850 m der Zone: 25 Deals (Handschlag über einem Vertrag) und 5
+**Großaufträge** (in Gold mit rotem Siegel, pulsierend). Ein Deal bringt +50 und zeigt die Branche des
+Kunden (`PHARMA`), ein Großauftrag +150 (`GROSSAUFTRAG`); oben rechts zählt der Handschlag mit (`5/30`).
+Ein verpasster Deal kostet nichts, ein verpasster Großauftrag geht an die Konkurrenz: −100, der Score wird
+rot, wackelt und lässt `DEAL VERLOREN -100` fallen. Dazu läuft ab und zu ein **Konkurrent** im dunklen
+Anzug über die Plattformen: Ist er eine Sekunde im Bild, springt er zum nächsten Deal in Reichweite und
+schnappt ihn weg (`MEINER!`, ebenfalls −100). Er kostet kein Herz; ein Schuss oder ein Sprung auf den Kopf
+erledigt ihn (+100). Was schon zur Figur fliegt, ist vor ihm sicher. Bei 6000 m zeigt die Pause
+`27 / 30 ABGESCHLOSSENE DEALS` und den **Sales-Funnel** des Hintergrunds: `LEADS`, `TERMINE`, `ANGEBOTE`
+leuchten nacheinander auf, und in der Stufe `DEALS` füllt sich für jeden Deal ein Feld (abgeschlossen ein
+Handschlag, Großaufträge in Gold, verloren ein rotes Kreuz, verpasst leer); darunter
+`25 ABGESCHLOSSEN · 3 VERLOREN · 2 VERPASST`. Mit allen fünf Großaufträgen kommt danach `QUOTE ERFÜLLT!`
+als Stempel, mit Fanfare. Zweimal liegt die **Umsatzkurve**: ein Turbo-Sprung von 2,5 s, immer schneller,
+etwa 225 m hoch, lenkbar und unverwundbar; sie sammelt im Vorbeiflug alles ein und zeichnet hinter sich eine
+grüne Kurve mit Datenpunkten. Ebenfalls zweimal liegt die **Visitenkarte**: 15 s lang fliegen Deals im
+Umkreis zur Figur (gestrichelter Kreis, drei kreisende Kärtchen, Restzeit blau unter den Herzen). Nur hier
+liegen zwei eigene Plattformen in der Kette: Der **Preisverfall** (weiße Kachel mit roter Kurve) sinkt,
+solange man darauf steht, bis zu 15 m und zeigt darunter `-14 %`; verlassen steigt er zurück. Die
+**Quartalssäule** ist ein blauer Balken, der Q1 → Q2 → Q3 → Q4 je 3 m wächst und dann auf Q1 zurückfällt;
+wer darauf steht, fährt mit.
+
 **Seed:** Gleicher Seed, gleiche Map: dieselben Plattformen und Imps an denselben Stellen, auch nach einem
 Sturz. Nur die Fundstücke können abweichen, weil Herzen häufiger kommen, wenn welche fehlen. Runden mit
 eingegebenem Seed zählen ganz normal für die Bestenliste.
@@ -161,15 +185,15 @@ Seite. Nach unten geht es bis zurück zum Start; Plattformen, Imps und Fundstüc
 verlassen hat. Sie fliegt durch Imps und Exceptions, verliert keine Herzen und kann nicht unten aus dem Bild fallen.
 Mit den Tasten **1** bis **9** (auch auf dem Ziffernblock) springt sie direkt an den Start der Zone 1 bis 9,
 nach oben wie nach unten (`CHEAT ON` erinnert daran). Die Welt dazwischen ist dieselbe wie beim Klettern.
-Übersprungene Zonen werden ohne Pause abgeschlossen: Ihre Sterne, Tickets, Meilensteine, Commits und
-Patchkabel gelten als verpasst, Prio-Tickets eskalieren still, Release-Tags brauchen still ihren Hotfix,
-Glasfaser-Uplinks bleiben still down. Hintergrund, Musik und Banner sind die der Zone, und der Score
+Übersprungene Zonen werden ohne Pause abgeschlossen: Ihre Sterne, Tickets, Meilensteine, Commits,
+Patchkabel und Deals gelten als verpasst, Prio-Tickets eskalieren still, Release-Tags brauchen still ihren
+Hotfix, Glasfaser-Uplinks bleiben still down, Großaufträge gehen still verloren. Hintergrund, Musik und Banner sind die der Zone, und der Score
 zählt ab ihrer Höhe. Geht es danach über die nächste Zonengrenze, kommt der Zonenwechsel wie gewohnt.
 Noch einmal dreimal **Ü** schaltet ihn wieder aus. Eine Runde, in der der Cheat an war, wird **nicht
 gespeichert**.
 
 Anzeige im Spiel: der Score groß in einem Reiter auf der oberen Rahmenkante, darunter `HI` (Platz 1) und `NEXT` (der nächste Platz der Top 10,
-den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine, in Development die Commits) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
+den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine, in Development die Commits, in Operations die Patchkabel, im Vertrieb die Deals) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
 (10 px = 1 m).
 
 Alle 1000 m beginnt eine neue **Zone**: Hotline, Professional Service, Projektmanagement, Development,
@@ -180,14 +204,15 @@ weiter, auf einer Plattform genau an der Grenze. Den Hintergrund der neuen Zone 
 blendet über, während sich das Terminal schließt, und bleibt, auch wenn man wieder unter die Grenze fällt.
 In den letzten und ersten 50 m jeder Zone gibt es keine Fundstücke und keine Imps: Am Start einer Zone
 wartet nichts direkt neben einem, und Sterne oder Tickets lassen sich noch vor dem Zonenwechsel einsammeln. **Leertaste**/**Enter** überspringt die Pause. Jede
-Zone hat eigene Musik und einen eigenen Hintergrund (bis auf Hotline, Professional Service, Projektmanagement und Development vorerst eine Platzhalterfarbe) und eigene
+Zone hat eigene Musik und einen eigenen Hintergrund (Produktmanagement, Chefsessel und Rentenhimmel vorerst eine Platzhalterfarbe) und eigene
 Sonderplattformen und Imps. **Schwerer wird es vorerst nicht:** Abstände, bewegte Plattformen, Federn und
 die Zahl der Imps bleiben überall wie am Start der Hotline, Stacheln gibt es keine (Schalter
 `DIFFICULTY_RISES` in `frontend/src/game/zones.ts`; eingeschaltet werden die Zonen schwerer: größere
-Abstände, mehr bewegte Plattformen, mehr Imps). Ab Zone 5 bringen **Punkte-Fundstücke** +200
+Abstände, mehr bewegte Plattformen, mehr Imps). Ab Zone 7 bringen **Punkte-Fundstücke** +200
 (vorerst ein farbiger Kreis mit der Zonennummer); in der Hotline steht an ihrer Stelle das Rückruf-Telefon,
 in Professional Service sind es Tickets und der Remote-Laptop, in Projektmanagement Meilensteine und die
-Ressource, in Development Commits, Release-Tags und Claude Code.
+Ressource, in Development Commits, Release-Tags und Claude Code, in Operations Patchkabel, Werkzeugkoffer
+und USV, im Vertrieb Deals, Umsatzkurve und Visitenkarte.
 
 Plattformen: grün = normal, blau = bewegt sich, braun = bricht weg (trägt nicht), Feder = Super-Sprung;
 in der Hotline weiße Wolke = „Bitte warten“ (friert immer wieder für 2 s ein, gehört aber zum Weg nach oben).
@@ -196,6 +221,8 @@ Förderband = zieht nach links oder rechts; ab Projektmanagement: Stein =
 zerbröselt 1 s nach der Landung, gelb = fährt auf und ab; nur in Projektmanagement: Kalender = 3 s Meeting; ab Development: kurze, schnellere Plattformen;
 nur in Development: Branch-Kurve = fährt auf ihrer Linie von Commit zu Commit, Merge-Plattform = zwei Hälften
 laufen auseinander und wieder zusammen;
+nur im Vertrieb: Preisverfall = sinkt, solange man darauf steht, Quartalssäule = wächst von Q1 bis Q4 und
+fällt zurück;
 ab Operations: **Stacheln** – wer darauf landet, verliert ein Herz (vorerst aus, siehe oben).
 Ab 150 m tauchen **Imps** auf, alle im T-Shirt mit IMP-Logo: abschießen oder von oben draufspringen.
 Telefon-Imps wackeln auf der Stelle (50 Punkte), Flieger-Imps fliegen quer durchs Bild (75), Deadline-Imps

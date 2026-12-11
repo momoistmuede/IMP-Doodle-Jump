@@ -1,3 +1,4 @@
+import { drawBigDealGlow, drawCardRange, drawCurveTrail, drawRival, drawSalesBack, drawSalesPlatform } from './vertriebArt';
 import {
   AGENT_WARNING,
   agentPlays,
@@ -177,6 +178,12 @@ export class Renderer {
         this.drawMonster(monster, state.time, scale);
       }
     }
+    for (const rival of state.rivals) {
+      if (near(rival)) {
+        drawRival(ctx, rival, state.time, this.sprites, scale);
+      }
+    }
+    drawCurveTrail(ctx, state); // the revenue curve of Vertrieb, behind what it collects
     for (const powerUp of state.powerUps) {
       if (near(powerUp)) {
         this.drawPowerUp(powerUp, state, scale);
@@ -203,6 +210,7 @@ export class Renderer {
     if (agentPlays(state)) {
       drawAgentGlow(ctx, state);
     }
+    drawCardRange(ctx, state); // the business card of Vertrieb
     this.drawPlayer(state.player, state, scale);
     // Wrapped around the edge: also draw the part that shows on the other side.
     if (state.player.x < 0 || state.player.x + PLAYER_WIDTH > WORLD_WIDTH) {
@@ -349,6 +357,11 @@ export class Renderer {
     }
     if (platform.raid) {
       drawRaid(ctx, platform, time, repairing);
+      return;
+    }
+    if (platform.kind === 'slump' || platform.kind === 'quarter') {
+      drawSalesBack(ctx, platform);
+      drawSalesPlatform(ctx, platform, this.sprites, scale);
       return;
     }
     const sprite = platformSprite(platform);
@@ -597,6 +610,9 @@ export class Renderer {
       this.sprites.draw(ctx, `cable-${powerUp.skin ?? 'blue'}` as SpriteName, powerUp.x, powerUp.y + bob, scale);
     } else if (powerUp.kind === 'tag') {
       this.drawTag(powerUp, time, bob, scale);
+    } else if (powerUp.kind === 'bigDeal') {
+      drawBigDealGlow(ctx, powerUp, time, bob);
+      this.sprites.draw(ctx, 'bigDeal', powerUp.x, powerUp.y + bob, scale);
     } else {
       this.sprites.draw(ctx, powerUp.kind, powerUp.x, powerUp.y + bob, scale);
     }
@@ -1053,7 +1069,7 @@ function platformSprite(platform: Platform): SpriteName {
   if (platform.width === SHORT_PLATFORM_WIDTH) {
     return platform.kind === 'moving' ? 'platform-moving-short' : 'platform-normal-short';
   }
-  return `platform-${platform.kind as Exclude<Platform['kind'], 'branch' | 'merge' | 'trampoline' | 'raid'>}`;
+  return `platform-${platform.kind as Exclude<Platform['kind'], 'branch' | 'merge' | 'trampoline' | 'raid' | 'quarter'>}`;
 }
 
 /** Signal bars of a fibre uplink at y: all SIGNAL.bars at the top of the screen (and above it), 0 at its bottom edge. */

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Umsatzkurve (Vertrieb): eine weiße Kachel wie im Dashboard mit grüner, steigender Kurve, Datenpunkten
+       und grünem Pfeil nach oben, in einem grünen Schein. -->
+  <circle cx="12" cy="12" r="11.5" fill="#6fbf3a" opacity="0.35"/>
+  <rect x="2" y="3.5" width="20" height="17" rx="2.5" fill="#ffffff" stroke="#3b3a2f" stroke-width="1.2"/>
+  <path d="M4.5 17.6 L8 15.6 L11 15.4 L14 12.2 L16.8 11 L19 7 V18.4 H4.5 Z" fill="#6fbf3a" opacity="0.3"/>
+  <path d="M4.5 17.6 L8 15.6 L11 15.4 L14 12.2 L16.8 11 L19 7" fill="none" stroke="#3e7d1f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16.6 6.4 L19.6 5.6 L20 8.7" fill="none" stroke="#3e7d1f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="8" cy="15.6" r="1.1" fill="#ffffff" stroke="#3e7d1f" stroke-width="0.8"/>
+  <circle cx="11" cy="15.4" r="1.1" fill="#ffffff" stroke="#3e7d1f" stroke-width="0.8"/>
+  <circle cx="14" cy="12.2" r="1.1" fill="#ffffff" stroke="#3e7d1f" stroke-width="0.8"/>
+  <circle cx="16.8" cy="11" r="1.1" fill="#ffffff" stroke="#3e7d1f" stroke-width="0.8"/>
+</svg>

@@ -16,6 +16,7 @@ import { submitScore, type Highscore, type SubmitResult } from '../api';
 import { sound } from '../audio/sound';
 import { TICKET_TOTAL, type ZoneResults } from '../game/engine';
 import { GIT_COLORS, PALETTE, PATCH_COLORS } from '../game/palette';
+import { formatDeals, type DealReport } from '../game/vertrieb';
 import {
   cableLegend,
   commitLegend,
@@ -88,7 +89,7 @@ type SaveState = { kind: 'saving' } | { kind: 'saved'; result: SubmitResult } | 
  * dies starts again.
  */
 export function GameOverScreen({ name, score, cheated, seed, zones, highscores, onSaved, onReplay, onReplaySeed, onChangePlayer, onHighscores }: Props) {
-  const { satisfaction, stars, tickets, milestones, commits, cables } = zones;
+  const { satisfaction, stars, tickets, milestones, commits, cables, deals } = zones;
   const [state, setState] = useState<SaveState>({ kind: 'saving' });
   const place = cheated
     ? null
@@ -176,6 +177,7 @@ export function GameOverScreen({ name, score, cheated, seed, zones, highscores, 
             {milestones !== null && <MilestoneSummary report={milestones} />}
             {commits !== null && <CommitSummary report={commits} />}
             {cables !== null && <CableSummary report={cables} />}
+            {deals !== null && <DealSummary report={deals} />}
             <Typography variant="body2" color="text.secondary">
               SEED {seed}
             </Typography>
@@ -469,6 +471,16 @@ function CableSummary({ report }: { report: CableReport }) {
           {SLA_MET}
         </Typography>
       )}
+    </Stack>
+  );
+}
+
+/** The deals of Vertrieb: only a compact line with the handshake of the HUD, "27 / 30"; the funnel is for the pause. */
+function DealSummary({ report }: { report: DealReport }) {
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <Box component="img" src="/sprites/deal.svg" alt="" sx={{ width: 16, height: 16 }} />
+      <Typography variant="body2">{formatDeals(report)}</Typography>
     </Stack>
   );
 }
