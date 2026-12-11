@@ -8,6 +8,7 @@ import {
   CABLE_TOTAL,
   COMMIT_TOTAL,
   DEAL_TOTAL,
+  FIGURES_TOTAL,
   heightOf,
   JETPACK_DURATION,
   MAX_LIVES,
@@ -62,6 +63,10 @@ import { drawRoadmapReport } from './produktmanagementArt';
 import type { SpriteName, Sprites } from './sprites';
 import { CARD_DURATION, CARD_WARNING, closedDeals, CURVE_DURATION } from './vertrieb';
 import { drawDealReport } from './vertriebArt';
+import { deliveredFigures } from './chefsessel';
+import { drawFiguresReport } from './chefsesselArt';
+import { finaleShowing } from './finale';
+import { drawFinale } from './finaleArt';
 import {
   TERMINAL_CLOSE,
   TERMINAL_OPEN,
@@ -125,8 +130,8 @@ const RATING_STARS = 5;
  * red with what it was, and the tab flashes red and shakes (GameScreen.tsx) this long.
  */
 const PENALTY_SECONDS = 1.2;
-/** What the points deducted were for, before them: "ESKALIERT -100", "HOTFIX -100", "UPLINK DOWN -100", "DEAL VERLOREN -100", "ZUSAGE GEBROCHEN -100". */
-const PENALTY_LABELS = { escalation: 'ESKALIERT', hotfix: 'HOTFIX', uplinkDown: 'UPLINK DOWN', dealLost: 'DEAL VERLOREN', promiseBroken: 'ZUSAGE GEBROCHEN' } as const;
+/** What the points deducted were for, before them: "ESKALIERT -100", "HOTFIX -100", "UPLINK DOWN -100", "DEAL VERLOREN -100", "ZUSAGE GEBROCHEN -100", "BUDGET GESTRICHEN -100". */
+const PENALTY_LABELS = { escalation: 'ESKALIERT', hotfix: 'HOTFIX', uplinkDown: 'UPLINK DOWN', dealLost: 'DEAL VERLOREN', promiseBroken: 'ZUSAGE GEBROCHEN', budgetCut: 'BUDGET GESTRICHEN' } as const;
 export const SCORE_ALARM_SECONDS = 0.6;
 const SCORE_SHAKE = 4;
 /** The ticket report: its bar fills (and the number counts up) over this time, after a short moment. */
@@ -184,7 +189,7 @@ interface Popup {
   color?: string;
 }
 
-/** Points deducted (negative), dropping out of the score tab; `label` says why, e.g. HOTFIX. */
+/** Points deducted (negative), dropping out of the score tab; `label` says why, e.g. HOTFIX. A severance (positive) drops out in gold. */
 interface Penalty {
   points: number;
   age: number;
@@ -389,11 +394,27 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
       case 'card':
         hud.popups.push(label('NETWORKING', event.x, event.y));
         break;
+      case 'figures':
+        hud.popups.push({ text: `+${event.points}`, sub: event.kpi, x: event.x, y: event.y, age: 0 });
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'budget':
+        hud.popups.push({ text: `+${event.points}`, sub: 'BUDGET 2027', x: event.x, y: event.y, age: 0 });
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'goldenChute':
+        hud.popups.push(label('GOLDENER FALLSCHIRM', event.x, event.y));
+        break;
+      case 'severance':
+        hud.penalties.push({ points: event.points, age: 0, label: 'ABFINDUNG' });
+        hud.pulse = PULSE_SECONDS;
+        break;
       case 'escalation':
       case 'hotfix':
       case 'uplinkDown':
       case 'dealLost':
-      case 'promiseBroken': {
+      case 'promiseBroken':
+      case 'budgetCut': {
         if (event.type === 'dealLost' && event.snatched) {
           hud.popups.push(label('MEINER!', event.x, event.y)); // over the rival who snatched it
         }
@@ -507,6 +528,10 @@ export function scoreShake(hud: Hud): number {
 export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, sprites: Sprites, scale: number) {
   const blinkOn = Math.floor(hud.time * 8) % 2 === 0;
   const center = 200;
+  if (finaleShowing(state)) {
+    drawZoneChange(ctx, hud, state.zoneChange!, sprites, scale); // the finale has the screen to itself
+    return;
+  }
 
   if (hud.flash > 0) {
     ctx.globalAlpha = (hud.flash / FLASH_SECONDS) * 0.4;
@@ -536,6 +561,9 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
   for (let i = 0; i < state.ups; i++) {
     drawUps(ctx, hud, sprites, scale, i);
   }
+  for (let i = 0; i < state.goldenChutes; i++) {
+    drawGoldenChute(ctx, hud, sprites, scale, i);
+  }
   drawMeter(ctx, state);
   drawSpeaker(ctx, hud.muted);
   if (state.cheat) {
@@ -556,6 +584,8 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
     drawCount(ctx, 'deal', `${closedDeals(state)}/${DEAL_TOTAL}`, sprites, scale);
   } else if (state.phase === 'playing' && state.zone === 6 && !state.roadmap.final) {
     drawCount(ctx, 'roadmap-yellow', `${doneItems(state)}/${ROADMAP_TOTAL}`, sprites, scale);
+  } else if (state.phase === 'playing' && state.zone === 7 && !state.figures.final) {
+    drawCount(ctx, 'figures', `${deliveredFigures(state)}/${FIGURES_TOTAL}`, sprites, scale);
   }
   // Below the NEXT line, which reaches x = 320: a long seed at y = 50 would run into it.
   text(ctx, `SEED ${hud.seed}`, 392, 78, 8, PALETTE.white, 'right');
@@ -583,6 +613,9 @@ function skippable(state: GameState): boolean {
   const change = state.zoneChange;
   if (!change) {
     return state.phase === 'intro';
+  }
+  if (change.finale && change.finale.stage !== 'terminal') {
+    return false; // the finale says itself what can be skipped
   }
   return change.time >= ZONE_CHANGE_SKIP_GRACE && change.time < zoneChangeTimeline(change.zone, change.summary).close;
 }
@@ -622,12 +655,40 @@ function drawUps(ctx: CanvasRenderingContext2D, hud: Hud, sprites: Sprites, scal
 }
 
 /**
+ * A golden parachute the player holds: in a third row under the UPS (beside the "Rückruf" phones the
+ * score tab could cover it); it sways a little, and a glint runs over it now and then.
+ */
+function drawGoldenChute(ctx: CanvasRenderingContext2D, hud: Hud, sprites: Sprites, scale: number, index: number) {
+  const { x, size, spacing } = CALLBACK_ICON;
+  const left = x + index * spacing;
+  const y = CALLBACK_ICON.y + 2 * spacing;
+  ctx.save();
+  ctx.translate(left + size / 2, y);
+  ctx.rotate(Math.sin(hud.time * 2 + index) * 0.1);
+  ctx.scale(size / POWER_UP_ICON, size / POWER_UP_ICON);
+  sprites.draw(ctx, 'goldenChute', -POWER_UP_ICON / 2, 0, scale * (size / POWER_UP_ICON));
+  ctx.restore();
+  const glint = ((hud.time + index * 0.3) % 2.5) / 0.4;
+  if (glint < 1) {
+    ctx.globalAlpha = 0.6 * Math.sin(glint * Math.PI);
+    ctx.fillStyle = PALETTE.white;
+    ctx.fillRect(left + 3 + glint * (size - 8), y + 3, 2, size / 2 - 3);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/**
  * The zone change (zoneChange.ts): the screen dims; after the hotline its customer satisfaction, after
  * Professional Service its ticket report, after Projektmanagement its milestones, after Development its
  * commits, after Operations its patch cables; then the terminal opens, the command is typed and the window closes again over the start of
  * the zone.
  */
 function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneChange, sprites: Sprites, scale: number) {
+  if (change.finale && change.finale.stage !== 'terminal') {
+    // The finale (finaleArt.ts); its review shows the reports as their pauses did.
+    drawFinale(ctx, hud, change.finale, (report) => drawZoneChange(ctx, hud, report, sprites, scale));
+    return;
+  }
   const timeline = zoneChangeTimeline(change.zone, change.summary);
   const time = change.time;
   const fadeIn = Math.min(1, time / ZONE_CHANGE_DIM);
@@ -656,8 +717,10 @@ function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneCha
       drawCableReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
     } else if (summary.kind === 'deals') {
       drawDealReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM, sprites, scale);
-    } else {
+    } else if (summary.kind === 'roadmap') {
       drawRoadmapReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
+    } else {
+      drawFiguresReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM, sprites, scale);
     }
   }
   ctx.globalAlpha = 1;
@@ -859,7 +922,8 @@ function drawPenalties(ctx: CanvasRenderingContext2D, hud: Hud) {
   for (const penalty of hud.penalties) {
     const t = penalty.age / PENALTY_SECONDS;
     ctx.globalAlpha = Math.min(1, 3 * (1 - t));
-    text(ctx, `${penalty.label} ${penalty.points}`, 200, 30 + 30 * Math.sqrt(t), 16, PALETTE.red, 'center');
+    const gain = penalty.points > 0; // the severance of the golden parachute
+    text(ctx, `${penalty.label} ${gain ? '+' : ''}${penalty.points}`, 200, 30 + 30 * Math.sqrt(t), 16, gain ? PALETTE.gold : PALETTE.red, 'center');
   }
   ctx.globalAlpha = 1;
 }

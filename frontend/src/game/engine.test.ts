@@ -1745,7 +1745,7 @@ describe('engine', () => {
       state.powerUps.push({ id: 901, kind: 'milestone', x: state.player.x, y: state.player.y, milestone: 10 });
       update(state, createInput(), DT);
       expect(state.milestones).toEqual({ reached: 8, missed: 2, final: true });
-      expect(zoneResults(state)).toEqual({ satisfaction: null, stars: null, tickets: null, milestones: report, commits: null, cables: null, deals: null, roadmap: null });
+      expect(zoneResults(state)).toEqual({ satisfaction: null, stars: null, tickets: null, milestones: report, commits: null, cables: null, deals: null, roadmap: null, figures: null });
     });
 
     it('the team mate joins for 30 s where the resource was, drops down and lands; a second one fills it up again', () => {

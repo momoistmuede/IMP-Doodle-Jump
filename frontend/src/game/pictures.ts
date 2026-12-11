@@ -1,13 +1,14 @@
+import { FINALE_PICTURES } from './finale';
 import { ZONES } from './zones';
 
 /**
- * Background pictures of the zones (public/backgrounds), by file name. Unlike the pixel-art layer
- * they are drawn sharp (render.ts), so the speech bubbles of the hotline stay readable.
+ * Background pictures of the zones (public/backgrounds) and of the finale, by file name. Unlike the
+ * pixel-art layer they are drawn sharp (render.ts), so the speech bubbles of the hotline stay readable.
  */
 export type Pictures = ReadonlyMap<string, HTMLImageElement>;
 
 export async function loadPictures(): Promise<Pictures> {
-  const files = [...new Set(ZONES.flatMap((zone) => (zone.picture ? [zone.picture] : [])))];
+  const files = [...new Set([...ZONES.flatMap((zone) => (zone.picture ? [zone.picture] : [])), ...FINALE_PICTURES])];
   return new Map(await Promise.all(files.map(async (file) => [file, await loadPicture(file)] as const)));
 }
 

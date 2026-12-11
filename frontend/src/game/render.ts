@@ -1,5 +1,9 @@
 import { drawBigDealGlow, drawCardRange, drawCurveTrail, drawRival, drawSalesBack, drawSalesPlatform } from './vertriebArt';
 import { drawPraiseShield, drawProductPlatform, drawRoadmapItem, isProductPlatform } from './produktmanagementArt';
+import { spinTurn } from './chefsessel';
+import { drawDrawer, drawSwivel } from './chefsesselArt';
+import { finaleShowing } from './finale';
+import { drawFinaleScene } from './finaleArt';
 import {
   AGENT_WARNING,
   agentPlays,
@@ -160,6 +164,12 @@ export class Renderer {
   render(state: GameState, hud: Hud, scale: number) {
     const ctx = this.ctx;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    if (finaleShowing(state)) {
+      // The finale: a fixed picture instead of the world (finaleArt.ts), the HUD draws what is over it.
+      drawFinaleScene(ctx, state.zoneChange!.finale!, this.pictures, (pose, size) => this.drawFigure(pose, size), scale);
+      drawHud(ctx, hud, state, this.sprites, scale);
+      return;
+    }
     this.drawBackground(state);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.background, 0, 0, WORLD_WIDTH, VIEW_HEIGHT);
@@ -370,6 +380,14 @@ export class Renderer {
       drawProductPlatform(ctx, platform, state, this.sprites, scale); // produktmanagementArt.ts
       return;
     }
+    if (platform.drawer) {
+      drawDrawer(ctx, platform, time);
+      return;
+    }
+    if (platform.swivel) {
+      drawSwivel(ctx, platform, time, this.sprites, scale);
+      return;
+    }
     const sprite = platformSprite(platform);
     if (platform.branch) {
       drawBranchPath(ctx, platform, time);
@@ -459,7 +477,7 @@ export class Renderer {
       ctx.save();
       ctx.translate(player.x + PLAYER_WIDTH / 2, player.y);
       ctx.rotate(Math.sin(time * 2) * 0.08);
-      this.sprites.draw(ctx, 'parachute', 0, 0, scale);
+      this.sprites.draw(ctx, state.goldParachute ? 'parachute-gold' : 'parachute', 0, 0, scale);
       this.drawFigure('stand', scale);
       ctx.restore();
       return;
@@ -479,6 +497,7 @@ export class Renderer {
     if (player.hit) {
       ctx.rotate(Math.sin(time * 20) * 0.3);
     }
+    spin(ctx, spinTurn(state.throws.player)); // thrown by a swivel chair
     if (player.facing < 0 && pose !== 'shoot') {
       ctx.scale(-1, 1);
     }
@@ -584,6 +603,7 @@ export class Renderer {
       }
       ctx.save();
       ctx.translate(x + PLAYER_WIDTH / 2, y);
+      spin(ctx, spinTurn(state.throws.buddy));
       if (buddy.facing < 0 && pose !== 'shoot') {
         ctx.scale(-1, 1);
       }
@@ -616,9 +636,9 @@ export class Renderer {
       this.sprites.draw(ctx, `cable-${powerUp.skin ?? 'blue'}` as SpriteName, powerUp.x, powerUp.y + bob, scale);
     } else if (powerUp.kind === 'tag') {
       this.drawTag(powerUp, time, bob, scale);
-    } else if (powerUp.kind === 'bigDeal') {
-      drawBigDealGlow(ctx, powerUp, time, bob);
-      this.sprites.draw(ctx, 'bigDeal', powerUp.x, powerUp.y + bob, scale);
+    } else if (powerUp.kind === 'bigDeal' || powerUp.kind === 'budget') {
+      drawBigDealGlow(ctx, powerUp, time, bob); // the same golden glow for the budget folder of Chefsessel
+      this.sprites.draw(ctx, powerUp.kind, powerUp.x, powerUp.y + bob, scale);
     } else if (powerUp.kind === 'roadmap' || powerUp.kind === 'promise') {
       drawRoadmapItem(ctx, powerUp, time, bob, this.sprites, scale);
     } else {
@@ -1077,7 +1097,14 @@ function platformSprite(platform: Platform): SpriteName {
   if (platform.width === SHORT_PLATFORM_WIDTH) {
     return platform.kind === 'moving' ? 'platform-moving-short' : 'platform-normal-short';
   }
-  return `platform-${platform.kind as Exclude<Platform['kind'], 'branch' | 'merge' | 'trampoline' | 'raid' | 'quarter' | 'scope' | 'postit'>}`;
+  return `platform-${platform.kind as Exclude<Platform['kind'], 'branch' | 'merge' | 'trampoline' | 'raid' | 'quarter' | 'scope' | 'postit' | 'drawer' | 'swivel'>}`;
+}
+
+/** A figure turning once around itself (`turn` 0 to 1, null: not turning): it narrows and widens, as seen from the front. */
+function spin(ctx: CanvasRenderingContext2D, turn: number | null) {
+  if (turn !== null) {
+    ctx.scale(Math.cos(turn * Math.PI * 2) || 0.01, 1);
+  }
 }
 
 /** Signal bars of a fibre uplink at y: all SIGNAL.bars at the top of the screen (and above it), 0 at its bottom edge. */
