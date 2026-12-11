@@ -512,13 +512,13 @@ Zonenwechsel gibt es einen deutlichen Sprung.
 | 4 | Development | 3000–4000 m | Git-Graph auf dunklem Grund: farbige Branches (blau, rot, lila, grün) mit Commit-Kreisen, die sich in S-Kurven abspalten und wieder zusammenlaufen, gelbe Release-Tags (`v4.2.1`) und Commit-Messages (`fix: Barcode-Scanner Timeout`, `hotfix: Freitag 16:59`) (fertig, `development.png`) | **kurze** Plattformen (48 px), schneller bewegt, **Branch-Kurve** (fährt eine S-Kurve, 4.9), **Merge-Plattform** (zwei Hälften laufen zusammen, 4.10) | Deadline-Imp, **Bug-Imp** (Käferflügel und Fühler) · wirft Exceptions nach unten | Synth, 145 BPM |
 | 5 | Operations | 4000–5000 m | Serverrack auf dunklem Grund: Patchpanels `PP-01` bis `PP-06`, bunte Patchkabel (cyan, rot, grün, gelb, lila, weiß, orange) in Bögen, Kabelstränge an den Rackschienen links und rechts, grüne und orange LEDs über den Ports (fertig, `operations.png`) | Mix aller Typen, **Stachelplattform** (−1 Herz bei Landung, 4.4), **RAID-Plattform** (jede Landung kostet eine Festplatte, 4.11), **Kabel-Trampolin** (wirft höher, 4.12) | Alle vier Verhalten als Operations-Imps, z. B. **Pager-Imp** statt Telefon-Imp | Pulsierend, 150 BPM |
 | 6 | Vertrieb | 5000–6000 m | Vertriebs-Dashboard auf hellem Grund: Kachel „Umsatz 2026 (T€)“ mit steigender Kurve, gestrichelter Ziellinie und `+23 %`, „Abschlüsse pro Quartal“ als Balken Q1 bis Q4 (21, 30, 37, 54), „Umsatz nach Branche“ als Donut (Klinik-Labore, Pharma, Lebensmittel, Umwelt), „Sales-Funnel“ Leads → Termine → Angebote → Deals (fertig, `vertrieb.png`) | Mix aller Typen inkl. Stacheln, **Preisverfall** (sinkt, solange man draufsteht, 4.13), **Quartalssäule** (wächst von Q1 bis Q4, 4.14) | Alle vier als Vertriebs-Imps, z. B. **Quartalsziel-Imp** statt Deadline-Imp; dazu der **Konkurrent**, der Deals wegschnappt (4.15) | Upbeat, 155 BPM |
-| 7 | Produktmanagement | 6000–7000 m | Roadmap-Wand, Post-it-Cluster, Persona-Steckbriefe | Mix aller Typen inkl. Stacheln | Alle vier als Produkt-Imps, z. B. **Feature-Request-Imp** statt Flieger-Imp | Hektisch, 160 BPM |
+| 7 | Produktmanagement | 6000–7000 m | Roadmap-Wand auf Karopapier: Post-it-Cluster „Kundenwünsche“ (Etiketten größer, HPLC-Import, Mobile Scan), „Compliance“ (21 CFR Part 11, ISO 17025, Audit-Trail), „Account-Ideen“ (Anwendertreffen, Kundenportal, Schulung) und „Quick Wins“ (PDF-Befund, Favoriten, Dark Mode), dazu Sprechblasen „Roadmap Q2“, „Upgrade auf 5.3?“, „Priorität?“ (fertig, `produktmanagement.png`) | Mix aller Typen inkl. Stacheln, **„Schnell weiter“** (kostet Punkte, solange man steht, 4.16), **Scope Creep** (wird mit jedem Absprung schmaler, 4.17), **„Kommt in Q3“** (weicht einmal nach oben aus, 4.18) | Alle vier als Produkt-Imps, z. B. **Feature-Request-Imp** statt Flieger-Imp | Hektisch, 160 BPM |
 | 8 | Chefsessel | ab 7000 m (endlos) | Vorstandsetage über der Skyline, Holz und Gold. Im Hintergrund schwebt der Ledersessel, immer knapp außer Reichweite | Mix aller Typen inkl. Stacheln, dichter | Alle vier als Chef-Imps mit goldenen Hörnern, dichter | Triumphal, 165 BPM |
 
 Die Zonen 5–8 bringen die Stachelplattformen (4.4), Operations dazu seine RAID-Plattform und sein
-Kabel-Trampolin (4.11, 4.12), der Vertrieb Preisverfall, Quartalssäule und den Konkurrenten (4.13–4.15);
-sonst bringen die Zonen 7–8 keine neue Spielmechanik, sondern ein neues Aussehen. Schwerer würden sie über
-die Werte in 4.2.
+Kabel-Trampolin (4.11, 4.12), der Vertrieb Preisverfall, Quartalssäule und den Konkurrenten (4.13–4.15),
+das Produktmanagement „Schnell weiter“, Scope Creep und „Kommt in Q3“ (4.16–4.18); sonst bringt Zone 8
+keine neue Spielmechanik, sondern ein neues Aussehen. Schwerer würden sie über die Werte in 4.2.
 
 **Hintergründe zunächst als Platzhalter:** Die Motive in der Tabelle sind das Ziel für später. Bis die Bilder
 fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
@@ -531,7 +531,7 @@ fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
 | 4 | Development | `#1e1e2e` Fast-Schwarz | Dunkler Editor |
 | 5 | Operations | `#111317` Rack-Schwarz | Grundton des Rack-Bilds, das darüber liegt |
 | 6 | Vertrieb | `#f1f5f9` Dashboard-Grau | Grundton des Dashboard-Bilds, das darüber liegt |
-| 7 | Produktmanagement | `#8e7cc3` Lila | Roadmap-Wand |
+| 7 | Produktmanagement | `#eef2f5` Karopapier | Grundton des Roadmap-Bilds, das darüber liegt |
 | 8 | Chefsessel | `#4a2c1a` Dunkles Holz | Vorstandsetage |
 
 - Die Farben stehen als Feld `background` im jeweiligen Eintrag von `ZONES`. `render.ts` füllt das Canvas
@@ -548,7 +548,8 @@ Zonenwechsel:
 - An der Zonengrenze pausiert das Spiel kurz für die **Terminal-Animation** (4.6); nach der Hotline zeigt
   sie zuerst die Kundenzufriedenheit (5.5), nach Professional Service die Ticket-Bilanz (5.7), nach
   Projektmanagement die Meilensteine (5.11), nach Development die Commits (5.13), nach Operations die
-  Patchkabel (5.16), nach dem Vertrieb die Deals (5.19). Danach geht es am Start der neuen Zone weiter.
+  Patchkabel (5.16), nach dem Vertrieb die Deals (5.19), nach dem Produktmanagement die Roadmap-Items
+  (5.23). Danach geht es am Start der neuen Zone weiter.
 - **Der Hintergrund der neuen Zone erscheint erst nach dem Terminal:** Bis sich das Fenster schließt, bleibt
   der alte stehen, auch wenn die Grenze schon im Bild ist. Während es sich schließt (0,35 s, der Spieler
   steht dann schon am Start der neuen Zone), blenden Farbe und Bild über. Beim Spielen zeigt der
@@ -612,6 +613,12 @@ darunter zurückfällt, käme trotz übriger Herzen nie wieder nach oben. Preisv
 tiefsten Stellung der Quartalssäule (Q1) und von der Höhe, auf die der Preisverfall immer wieder steigt. Die bestehenden
 Erreichbarkeits-Tests in `engine.test.ts` werden pro Zone und an der Obergrenze ausgeführt, einer davon
 ohne die verschwindenden, zerbröselnden und RAID-Plattformen.
+
+Die Plattformen des Produktmanagements halten die Regel ebenso: „Schnell weiter“ (4.16) trägt immer und
+darf allein stehen, sie kostet nur Punkte. Scope Creep (4.17) wird verbraucht und steht deshalb wie die
+verschwindende nie allein. „Kommt in Q3“ (4.18) weicht höchstens 60 px nach oben aus; die Kette rechnet von
+ihrer Höhe davor, und bis zur ausgewichenen Höhe reicht ein Sprung (eingefroren höchstens 90 + 60 px, auch
+an der Obergrenze 170 + 60 = 230 px, ein Sprung schafft 235 px). Post-its (5.26) gehören nie zur Kette.
 
 ### 4.3 Monster: Imps
 
@@ -734,6 +741,10 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
    `ABGESCHLOSSENE DEALS` und der Sales-Funnel aus dem Hintergrund, durch den die Deals bis in die Stufe
    `DEALS` fallen (siehe 5.19, Sound „Bericht“); mit allen fünf Großaufträgen danach `QUOTE ERFÜLLT!` in
    Gold (Sound „Quote“).
+   **Nur nach dem Produktmanagement: Roadmap** (3,5 s): `PRODUKTMANAGEMENT` / `GESCHAFFT!`, `24 / 30`
+   zählt hoch, darunter `UMGESETZTE ROADMAP-ITEMS` und ein Kanban-Board, auf dem die Post-its von
+   `BACKLOG` über `IN ARBEIT` nach `DONE` wandern (siehe 5.23, Sound „Bericht“); mit allen fünf
+   Kundenzusagen danach `ZUSAGEN GEHALTEN!` in Gold (Sound „Zusagen gehalten“).
    Ohne ein Sammelstück, an dem man vorbeigekommen ist, entfällt die Stufe.
 3. **Terminal öffnet sich** (0,35 s): ein dunkles Fenster mit Titelleiste (drei Punkte, Titel
    `<name>@jump:~`) wächst aus der Bildmitte.
@@ -751,7 +762,7 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
    nächste Stufe ist also erreichbar. Mit Raketenrucksack fliegt er von dort weiter, ebenso im Cheat-Modus.
 7. Danach Zonenbanner, Fanfare und Musik der neuen Zone (Ereignis `zoneEnter`).
 
-Ohne Bilanz dauert die Pause etwa 3–4 s, nach der Hotline, Professional Service, Projektmanagement, Development, Operations und dem Vertrieb etwa 6–7 s. **Leertaste** oder **Enter**
+Ohne Bilanz dauert die Pause etwa 3–4 s, nach der Hotline, Professional Service, Projektmanagement, Development, Operations, dem Vertrieb und dem Produktmanagement etwa 6–7 s. **Leertaste** oder **Enter**
 überspringen sie (erst nach 0,5 s, damit ein Sprung an der Grenze nicht aus Versehen überspringt) und gehen
 direkt zum Schließen des Fensters; übersprungene Tasten klicken nicht.
 
@@ -1045,6 +1056,80 @@ dieselben Deals.
   `dealLost`, der Deal zählt als verloren); ein angezogener Deal ist sicher; ein Schuss und ein Sprung von
   oben erledigen ihn (+100), Berühren kostet kein Herz; er springt nie über den oberen Rand; nur im
   Vertrieb, höchstens einer pro Bildschirmhöhe.
+### 4.16 „Schnell weiter“ (Produktmanagement)
+
+Eine Plattform nur für das Produktmanagement: Wer hier stehen bleibt, verliert Zeit, und Zeit ist Geld.
+„Schnell weiter, nächstes Thema!“
+
+- **Typ:** `PlatformKind` bekommt `'hurry'`, `Platform` das Feld `hurry`: wie lange der Spieler schon
+  darauf steht (s).
+- **Kostet Punkte:** Steht der Spieler darauf, kostet sie nach `HURRY_INTERVAL = 0,5 s` und danach alle
+  0,5 s `HURRY_PENALTY = 10` Punkte vom `bonus`; an der Figur steigt rot `-10` auf (Ereignis `hurry`). Wer
+  gleich weiterspringt, zahlt nichts, gehaltene Sprungtaste reicht. Ein Herz kostet sie nie. Der
+  Score-Reiter bleibt ruhig: Die Abzüge sind klein und häufig, das Popup an der Figur zeigt sie.
+- **Warnung:** In der Mitte ein Warndreieck. Solange jemand darauf steht, blinkt sie rot, und über ihr steht
+  `SCHNELL WEITER!`.
+- **Erzeugung:** eine Sonderplattform der Kette nur für das Produktmanagement. Es bekommt statt
+  `ALL_SPECIALS` die Liste `['vanishing', 'crumbling', 'vertical', 'short', 'hurry', 'hurry', 'scope',
+  'scope', 'later', 'later']`: jede seiner drei Plattformen doppelt, wie in Development und Operations. Sie
+  trägt immer und darf allein stehen. Sie bewegt sich nicht und trägt weder Feder noch Power-up (man soll
+  auf ihr nicht warten müssen).
+- **Darstellung:** `platform-hurry.svg`: eine gelbe Kachel mit schwarz-gelben Warnstreifen an den Enden und
+  einem Warndreieck in der Mitte; beim Blinken liegt ein roter Schimmer darüber.
+- **Teamkollege und Claude Code (5.12, 5.15):** Claude Code steht für den Spieler; bleibt es stehen, kostet
+  es wie beim Spieler. Unter dem Teamkollegen blinkt sie, kostet aber nichts: Er spielt mit, seine Wege
+  soll der Spieler nicht bezahlen.
+- **Sound:** pro Abzug ein kurzes, hohes Doppel-Ticken, wie eine Uhr, die drängelt.
+- **Tests:** die ersten 0,5 s kosten nichts, danach −10 alle 0,5 s mit `hurry`; Weiterspringen beendet es;
+  der Teamkollege zahlt nichts; nur im Produktmanagement.
+
+### 4.17 Scope Creep: „Nur noch ein kleines Feature“ (Produktmanagement)
+
+Die zweite Plattform nur für das Produktmanagement: Jedes „kleine Feature“ frisst etwas vom Platz, bis
+nichts mehr übrig ist.
+
+- **Typ:** `PlatformKind` bekommt `'scope'`. Sie beginnt mit `SCOPE_WIDTH = 80 px`, etwas breiter als eine
+  normale Plattform.
+- **Wird schmaler:** Mit jedem Absprung (Spieler oder Teamkollege) wird sie um `SCOPE_SHRINK = 12 px`
+  schmaler, gleichmäßig von beiden Seiten. Über ihr erscheint für 1,5 s eine Sprechblase
+  `NUR NOCH EIN KLEINES FEATURE …` (Ereignis `scopeShrink`). Wäre sie danach schmaler als
+  `SCOPE_MIN = 30 px`, verschwindet sie wie eine verschwindende Plattform (Ereignis `vanish`). Sie trägt
+  so fünf Landungen: 80, 68, 56, 44 und 32 px.
+- **Erzeugung:** eine Sonderplattform der Kette (Liste in 4.16). Weil sie verbraucht wird, steht sie
+  **nie allein**: Wie neben einer verschwindenden steht auf derselben Höhe eine normale Plattform als
+  zweiter Weg (4.2). Sie bewegt sich nicht und trägt weder Feder noch Power-up.
+- **Darstellung:** gezeichnet, damit sie schmaler werden kann: eine rosa Post-it-Kachel mit dunkler Kontur
+  und einem kleinen `+1` am rechten Ende. Die Sprechblase ist weiß mit dunkler Kontur, wie die Sprechblasen
+  im Hintergrund.
+- **Teamkollege und Claude Code (5.12, 5.15):** Sie lassen sie beim Absprung schrumpfen wie der Spieler.
+- **Sound:** ein kurzes Quietschen nach unten, wie ein Gummi, das gestaucht wird.
+- **Tests:** jeder Absprung −12 px, mittig, mit `scopeShrink`; nach fünf Absprüngen ist sie weg; nie ohne
+  zweiten Weg; nur im Produktmanagement.
+
+### 4.18 „Kommt in Q3“ (Produktmanagement)
+
+Die dritte Plattform nur für das Produktmanagement: ein Feature, das man fast erreicht hätte, und dann
+heißt es „kommt in Q3“, und wenn Q3 da ist, „kommt in Q4“.
+
+- **Typ:** `PlatformKind` bekommt `'later'`, `Platform` das Feld `later = { dodged, at }`: ob sie schon
+  ausgewichen ist und wann.
+- **Weicht aus:** Kommt der Spieler oder der Teamkollege von unten heran (steigend, der Kopf höchstens
+  `LATER_NOTICE = 100 px` unter ihr und waagerecht unter ihr), weicht sie in `LATER_TIME = 0,3 s` um
+  `LATER_DODGE = 60 px` nach oben aus. Aus `Q3` wird `Q4`, und kurz steht `KOMMT IN Q4` über ihr
+  (Ereignis `later`). Das tut sie **nur einmal**; danach bleibt sie, wo sie ist. Wer von oben auf ihr
+  landet, bevor sie ausgewichen ist, steht sicher, und sie weicht nicht mehr aus.
+- **Fair:** siehe 4.2. Sie weicht nur senkrecht aus; Stacheln (4.4) liegen ohnehin nie waagerecht neben
+  oder unter einer Kettenplattform, auch nach dem Ausweichen nicht.
+- **Erzeugung:** eine Sonderplattform der Kette (Liste in 4.16). Sie trägt immer und darf allein stehen.
+  Sie trägt weder Feder noch Power-up.
+- **Darstellung:** `platform-later.svg`: eine hellblaue Roadmap-Karte mit Kalenderblatt links; das Quartal
+  steht gezeichnet darauf (`Q3`, nach dem Ausweichen `Q4`).
+- **Teamkollege und Claude Code (5.12, 5.15):** Der Teamkollege lässt sie ausweichen wie der Spieler. Claude
+  Code plant nach dem Ausweichen neu.
+- **Sound:** ein „Wusch“ nach oben und das „Ding“ einer Kalender-Erinnerung.
+- **Tests:** weicht beim Anflug von unten einmal um 60 px aus, `Q3` → `Q4`, mit `later`; ein zweiter
+  Anflug ändert nichts; von oben gelandet, weicht sie nicht aus; der neue Abstand ist mit einem Sprung zu
+  schaffen; nur im Produktmanagement.
 
 ## 5. Power-ups
 
@@ -1055,14 +1140,14 @@ durch Berührung. Es gibt zwei Arten:
 
 | Art | Wirkung | Power-ups |
 |---|---|---|
-| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 7), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement), Commit und Release-Tag (5.13, 5.14, nur Development), Patchkabel und Glasfaser-Uplink (5.16, 5.17, nur Operations), Deal und Großauftrag (5.19, 5.20, nur Vertrieb) |
-| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service), Teamkollege (5.12, nur Projektmanagement), Claude Code (5.15, nur Development), Umsatzkurve und Visitenkarte (5.21, 5.22, nur Vertrieb); später weitere (siehe Abschnitt 9) |
+| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 8), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement), Commit und Release-Tag (5.13, 5.14, nur Development), Patchkabel und Glasfaser-Uplink (5.16, 5.17, nur Operations), Deal und Großauftrag (5.19, 5.20, nur Vertrieb), Roadmap-Item und Kundenzusage (5.23, 5.24, nur Produktmanagement) |
+| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service), Teamkollege (5.12, nur Projektmanagement), Claude Code (5.15, nur Development), Umsatzkurve und Visitenkarte (5.21, 5.22, nur Vertrieb), Kundenlob und Post-it-Block (5.25, 5.26, nur Produktmanagement); später weitere (siehe Abschnitt 9) |
 | Auf Vorrat | Wirkt beim nächsten passenden Ereignis, bis dahin als Symbol im HUD | Rückruf-Telefon (5.6), USV (5.18, nur Operations) |
 
 Datenmodell:
 
 ```ts
-export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy' | 'agent' | 'tag' | 'commit' | 'ups' | 'uplink' | 'cable' | 'curve' | 'card' | 'bigDeal' | 'deal';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy' | 'agent' | 'tag' | 'commit' | 'ups' | 'uplink' | 'cable' | 'curve' | 'card' | 'bigDeal' | 'deal' | 'praise' | 'notes' | 'promise' | 'roadmap';
 
 export interface PowerUp {
   id: number;
@@ -1085,6 +1170,8 @@ export interface PowerUp {
   port?: string;
   /** Branche des Kunden eines Deals, z. B. "PHARMA", aus dem Seed (5.19). */
   sector?: string;
+  /** Feature des Roadmap-Items, z. B. "DARK MODE", aus dem Seed (5.23); seine Post-it-Farbe steht in `skin`. */
+  feature?: string;
 }
 ```
 
@@ -1092,7 +1179,7 @@ Erzeugt werden Power-ups in `generatePlatforms`, eingesammelt in einer neuen Fun
 `collectPowerUps(state)`. Jeder neue Typ braucht nur einen Eintrag in einer Tabelle (Größe, Spawn-Chance,
 Mindestabstand, Wirkung, Ereignis für den Sound), keine Änderung an der Spielschleife. Pro Kettenplattform
 entsteht höchstens ein Power-up. Die Prüfung läuft in der Reihenfolge Raketenrucksack, Herz,
-Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, Claude Code, Release-Tag, Commit, USV, Glasfaser-Uplink, Patchkabel, Umsatzkurve, Visitenkarte, Großauftrag, Deal, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
+Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, Claude Code, Release-Tag, Commit, USV, Glasfaser-Uplink, Patchkabel, Umsatzkurve, Visitenkarte, Großauftrag, Deal, Kundenlob, Post-it-Block, Kundenzusage, Roadmap-Item, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
 
 **Feste Plätze:** Alles außer Herz, Raketenrucksack und Punkten kommt nicht per Zufall, sondern garantiert
 in fester Zahl (`FIXED_SPAWNS`): in der Hotline das Telefon dreimal und `STAR_COUNT = 15` Sterne, in
@@ -1100,14 +1187,16 @@ Professional Service der Laptop zweimal, `TICKET_COUNT = 25` Tickets und `PRIO_C
 Projektmanagement 10 Meilensteine und die Ressource zweimal, in Development `COMMIT_COUNT = 25` Commits,
 `TAG_COUNT = 5` Release-Tags und Claude Code zweimal, in Operations der Koffer und die USV zweimal,
 `CABLE_COUNT = 25` Patchkabel und `UPLINK_COUNT = 5` Glasfaser-Uplinks, im Vertrieb Umsatzkurve und
-Visitenkarte zweimal, `DEAL_COUNT = 25` Deals und `BIG_DEAL_COUNT = 5` Großaufträge. So steht
+Visitenkarte zweimal, `DEAL_COUNT = 25` Deals und `BIG_DEAL_COUNT = 5` Großaufträge, im Produktmanagement
+Kundenlob und Post-it-Block zweimal, `ROADMAP_COUNT = 25` Roadmap-Items und `PROMISE_COUNT = 5`
+Kundenzusagen. So steht
 die Gesamtzahl der Sammelstücke schon am Anfang fest, und das HUD zählt `3/15`, `5/30`, `3/10`, `5/30`, `5/30`, `5/30`. Die Zone
 (von `start` bis `span`) wird dafür in so viele gleich große Teile geteilt; in jedem wird es ab einer Höhe
 aus dem Seed fällig (`fixedHeights`, mit eigenem Zufallsstrom) und liegt dann auf der nächsten
 Kettenplattform, die ein Power-up tragen kann (auch die normale Plattform, die als zweiter Weg neben einer einmaligen liegt,
-4.2). Bis zum Ende seines Teils bleiben dafür 150 m Luft (`slack`; Sterne 20 m, Tickets, Commits, Patchkabel und Deals 10 m, Prio-Tickets,
-Meilensteine, Release-Tags, Uplinks und Großaufträge 30 m), und die 50 m an den Zonengrenzen bleiben frei. Die Teile der Sterne, Tickets, Commits, Release-Tags,
-Patchkabel, Uplinks, Deals und Großaufträge reichen von 50 m bis 850 m der Zone, die der Meilensteine von 0 bis 850 m (der Projektplan): So hat auch
+4.2). Bis zum Ende seines Teils bleiben dafür 150 m Luft (`slack`; Sterne 20 m, Tickets, Commits, Patchkabel, Deals und Roadmap-Items 10 m, Prio-Tickets,
+Meilensteine, Release-Tags, Uplinks, Großaufträge und Kundenzusagen 30 m), und die 50 m an den Zonengrenzen bleiben frei. Die Teile der Sterne, Tickets, Commits, Release-Tags,
+Patchkabel, Uplinks, Deals, Großaufträge, Roadmap-Items und Kundenzusagen reichen von 50 m bis 850 m der Zone, die der Meilensteine von 0 bis 850 m (der Projektplan): So hat auch
 ein spätes letztes Stück noch Platz vor dem Rand. Fällig ist eins, solange weniger gelegt sind, als bis zu
 dieser Höhe fällig waren (`powerUpsPlaced` zählt mit): Kommt eins spät, weil keine passende Plattform kam,
 verschluckt es nicht das nächste. Gleicher Seed, gleiche Plätze; auch der Weg zurück nach einem Sturz
@@ -1121,7 +1210,7 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
 | Power-up | Wirkung | Chance pro Kettenplattform | Mindestabstand | Ab Höhe |
 |---|---|---|---|---|
 | Herz | +1 Herz, bei vollen Leben +100 Punkte | 0,5–3 % (siehe 5.2) | 80 m | 0 m |
-| Punkte | +200 Punkte | 2 % | 30 m | 6000 m (ab Zone 7, nur in Zonen mit `pointsSkin`, 5.3) |
+| Punkte | +200 Punkte | 2 % | 30 m | 7000 m (ab Zone 8, nur in Zonen mit `pointsSkin`, 5.3) |
 | Raketenrucksack | 3 s Flug nach oben | 0,4 % | 500 m | 300 m |
 | Rückruf-Telefon | Extra-Leben für einen Sturz (5.6); man trägt höchstens zwei, jedes weitere: +100 Punkte | fest dreimal, ab einer Höhe aus dem Seed | 150 m | 0 m, nur bis 1000 m |
 | Stern | +50 Punkte, ein zufriedener Kunde (5.5) | fest 15-mal, ab einer Höhe aus dem Seed | 20 m | 50 m, nur bis 850 m (spät bis 950 m) |
@@ -1141,6 +1230,10 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
 | Visitenkarte | 15 s Networking: Deals in der Nähe fliegen zur Figur (5.22) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 5000 m, nur bis 6000 m |
 | Großauftrag | +150 Punkte, ein abgeschlossener Deal; verpasst −100 (5.20) | fest fünfmal, ab einer Höhe aus dem Seed | 30 m | 5050 m, nur bis 5850 m (spät bis 5950 m) |
 | Deal | +50 Punkte, ein abgeschlossener Deal (5.19) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 5050 m, nur bis 5850 m (spät bis 5950 m) |
+| Kundenlob | 10 s Schild: Treffer kosten kein Herz (5.25) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 6000 m, nur bis 7000 m |
+| Post-it-Block | 15 s lang klebt ↓/S ein Post-it unter die Figur (5.26) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 6000 m, nur bis 7000 m |
+| Kundenzusage | +150 Punkte, ein umgesetztes Roadmap-Item; verpasst −100 (5.24) | fest fünfmal, ab einer Höhe aus dem Seed | 30 m | 6050 m, nur bis 6850 m (spät bis 6950 m) |
+| Roadmap-Item | +50 Punkte, ein umgesetztes Roadmap-Item (5.23) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 6050 m, nur bis 6850 m (spät bis 6950 m) |
 
 ### 5.2 Herz
 
@@ -1166,7 +1259,7 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
   allen Zonen gleich und steht als Startwert im Eintrag `points` der Power-up-Tabelle.
 - Spawn: 2 % pro Kettenplattform, mindestens 30 m Abstand zum letzten Punkte-Power-up. Es ist damit das
   häufigste Power-up und belohnt Spieler, die nicht nur stur nach oben springen.
-- **Erst ab Zone 7.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
+- **Erst ab Zone 8.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
   Stelle steht dort das Rückruf-Telefon (5.6). In Professional Service auch nicht (keinen Kreis mit der
   „2“): Dort sammelt man Tickets (5.7, 5.8), und der Remote-Laptop (5.10) ist das Fundstück der Zone. In
   Projektmanagement ebenso wenig (keinen Kreis mit der „3“): Dort sind es Meilensteine (5.11) und die
@@ -1175,7 +1268,9 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
   Operations auch nicht (keine Uptime-LED, kein Kreis mit der „5“): Dort sind es Patchkabel und
   Glasfaser-Uplinks (5.16, 5.17), dazu Werkzeugkoffer und USV (5.9, 5.18). Im Vertrieb ebenso wenig (kein
   Vertrag mit Münze, kein Kreis mit der „6“): Dort sind es Deals und Großaufträge (5.19, 5.20), dazu
-  Umsatzkurve und Visitenkarte (5.21, 5.22).
+  Umsatzkurve und Visitenkarte (5.21, 5.22). Im Produktmanagement ebenso wenig (keine Glühbirne, kein
+  Kreis mit der „7“): Dort sind es Roadmap-Items und Kundenzusagen (5.23, 5.24), dazu Kundenlob und
+  Post-it-Block (5.25, 5.26).
 - **Welche Zone es hat, steht an ihrem Eintrag in `ZONES`:** Es kommt nur in Zonen mit `pointsSkin`. Eine
   Zone mit eigenem Sammelstück lässt `pointsSkin` und `pointsColor` einfach weg; die Chance der Zonen
   davor und danach bleibt, wie sie ist.
@@ -1194,13 +1289,13 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
   | 4 | Development | – (stattdessen Commits, Release-Tags und Claude Code, 5.13–5.15) | – | – |
   | 5 | Operations | – (stattdessen Patchkabel, Glasfaser-Uplinks und USV, 5.16–5.18) | – | – |
   | 6 | Vertrieb | – (stattdessen Deals, Großaufträge, Umsatzkurve und Visitenkarte, 5.19–5.22) | – | – |
-  | 7 | Produktmanagement | Glühbirne (gute Idee) | `idea` | `#fefae0` Cremeweiß |
+  | 7 | Produktmanagement | – (stattdessen Roadmap-Items, Kundenzusagen, Kundenlob und Post-it-Block, 5.23–5.26) | – | – |
   | 8 | Chefsessel | Bonus-Scheck | `bonus-check` | `#ffd700` Gold |
 
   Die Platzhalterfarben heben sich vom Platzhalter-Hintergrund der jeweiligen Zone (4.1) ab. Beim
   Festlegen der Palette („Name und Stil“) werden sie wie die Hintergrundfarben auf die nächste
   Palettenfarbe gesetzt.
-- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service, Projektmanagement, Development, Operations und Vertrieb haben keine.
+- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service, Projektmanagement, Development, Operations, Vertrieb und Produktmanagement haben keine.
 
 ### 5.4 Raketenrucksack
 
@@ -1907,6 +2002,129 @@ für Deals.
   bei der Fernwartung.
 - **Tests:** zieht Deals im Umkreis an und sammelt sie ein, weiter entfernte und andere Power-ups nicht;
   15 s, eine zweite füllt auf; nur im Vertrieb, genau zwei.
+### 5.23 Roadmap-Item (Produktmanagement)
+
+Das Sammelstück des Produktmanagements, wie Sterne, Tickets, Meilensteine, Commits und Patchkabel: jedes
+Post-it ein Feature von der Roadmap-Wand. Am Ende der Zone wandert es über das Kanban-Board nach `DONE`.
+
+- **Wirkung:** `ROADMAP_BONUS = +50` mit Popup, darunter klein das Feature (`PowerUp.feature`), eins der
+  zwölf Post-its des Hintergrunds: `ETIKETTEN GRÖSSER`, `HPLC-IMPORT`, `MOBILE SCAN`, `21 CFR PART 11`,
+  `ISO 17025`, `AUDIT-TRAIL`, `ANWENDERTREFFEN`, `KUNDENPORTAL`, `SCHULUNG`, `PDF-BEFUND`, `FAVORITEN`,
+  `DARK MODE`, aus dem Seed, wie der Port beim Patchkabel. Die Post-it-Farbe (`skin`) ist die des Features
+  im Bild: gelb, rosa, blau, grün oder orange.
+- **Verpasst:** Ein Item, das unten aus dem Bild verschwindet, bleibt **im Backlog**. Es kostet nichts.
+  `state.roadmap` führt jedes Item und jede Kundenzusage (5.24) in der Reihenfolge, in der es liegt:
+  umgesetzt, im Backlog oder noch offen; im Cheat-Modus zurückgeholte gelten wieder als offen.
+- **Spawn:** nur im Produktmanagement, fest `ROADMAP_COUNT = 25`, dazu die 5 Kundenzusagen, zusammen
+  `ROADMAP_TOTAL = 30`: eins in jedem Fünfundzwanzigstel von 6050 m bis 6850 m, wo genau aus dem Seed
+  (feste Plätze, 5.1), mindestens 10 m auseinander. Das Feature kommt aus einem eigenen Zufallsstrom
+  (`roadmapFeature`), gleicher Seed, gleiche Features. Auch Raketenrucksack, Teamkollege und Claude Code
+  sammeln sie ein.
+- **Darstellung:** `roadmap-yellow.svg`, `-pink`, `-blue`, `-green`, `-orange` (24 × 24): ein quadratisches
+  Post-it, leicht schräg, mit Klebestreifen oben, umgeknickter Ecke und zwei gekritzelten Zeilen, darunter
+  ein kleiner Roadmap-Pfeil. Kräftiger als die Pastell-Post-its des Bilds, mit dunkler Kontur und einem
+  hellen Schein, damit es sich von der Wand abhebt; es wippt wie die anderen Sammelstücke.
+- **HUD:** Im Produktmanagement steht unter den Herzen ein Post-it mit `5/30`, an der Stelle der Sterne:
+  umgesetzt von allen 30, Kundenzusagen eingeschlossen.
+- **Bilanz bei 7000 m:** Was dann noch nicht eingesammelt ist, bleibt im Backlog, Kundenzusagen mit Abzug
+  (5.24); danach ist der Stand fest (`final`). Die Pause (4.6) zeigt `PRODUKTMANAGEMENT` / `GESCHAFFT!`,
+  `24 / 30` (zählt hoch) und `UMGESETZTE ROADMAP-ITEMS`, darunter ein **Kanban-Board** auf Karopapier wie
+  das Bild: drei Spalten `BACKLOG`, `IN ARBEIT` und `DONE`. Am Anfang kleben alle 30 Post-its im Backlog
+  (fünf Reihen à sechs, in der Reihenfolge, in der sie lagen). In 1,2 s wandern die umgesetzten nacheinander
+  durch `IN ARBEIT` nach `DONE` und kleben dort in derselben Reihenfolge; die übrigen bleiben blass im
+  Backlog, eine gebrochene Kundenzusage mit rotem Kreuz. Darunter die Legende
+  `24 UMGESETZT · 6 IM BACKLOG · 4/5 ZUSAGEN`. Mit allen fünf Kundenzusagen kommt danach in Gold
+  `ZUSAGEN GEHALTEN!` und setzt sich wie ein Stempel (wie `SLA ERFÜLLT!`, 5.16).
+- **Game Over:** nur eine kompakte Zeile `24 / 30` mit dem Post-it-Symbol aus dem HUD, ohne Grafik; das
+  Board bleibt der Pause vorbehalten. Wie bei den anderen Zonen nur, wenn man an einem Item vorbeikam.
+- **Ereignisse:** `{ type: 'roadmap', x, y, points, feature }` beim Einsammeln, `{ type: 'promiseBroken',
+  points }` (verpasste Kundenzusage), `{ type: 'roadmapReport', report }` bei 7000 m (`report = { done,
+  total, promises, items }`; `items` je Stück in der Reihenfolge der Höhe: Kundenzusage oder nicht, seine
+  Farbe, umgesetzt, im Backlog oder offen). Report, Legende und Stempel rechnet `produktmanagement.ts`,
+  gezeichnet wird in `produktmanagementArt.ts`.
+- **Sound:** Einsammeln: das Post-it wird abgezogen (kurzes Ratschen) und klebt mit einem hellen „Plopp“.
+  Bilanz: „Bericht“; mit allen Kundenzusagen danach „Zusagen gehalten“: Stempel und Fanfare.
+- **Tests:** genau 25 Items und 5 Kundenzusagen, nur im Produktmanagement außerhalb der Ränder, über viele
+  Seeds; Features aus den zwölf, Farben passend, gleicher Seed, gleiche Features; +50 mit Feature; unten
+  aus dem Bild im Backlog, im Cheat-Modus zurückgeholt wieder offen. Die Bilanz entsteht einmal bei 7000 m
+  und ändert sich danach nicht mehr; überspringt der Cheat-Modus die Zone, wird sie still abgeschlossen.
+
+### 5.24 Kundenzusage (Produktmanagement)
+
+Das seltene Sammelstück zwischen den Roadmap-Items, wie Prio-Ticket, Release-Tag und Uplink:
+ein Feature, das einem Kunden fest zugesagt ist.
+
+- **Wirkung:** `PROMISE_BONUS = +150` mit Popup, darunter `KUNDENZUSAGE`; zählt als umgesetztes Item
+  (eins der 30) und klebt im Board als rotes Post-it mit Pin in `DONE`.
+- **Verpasst: Zusage gebrochen.** Verschwindet eine Kundenzusage unten aus dem Bild, ist das Versprechen
+  gebrochen: `PROMISE_PENALTY = −100` vom `bonus`, wie Hotfix und Uplink down. Aus dem Score-Reiter fällt
+  `ZUSAGE GEBROCHEN -100`. Der Cheat-Modus gibt die Punkte zurück, wenn er sie zurückholt.
+- **Spawn:** fest `PROMISE_COUNT = 5`, eine in jedem Fünftel von 6050 m bis 6850 m, wo genau aus dem Seed,
+  mindestens 30 m auseinander. Sind ein Item und eine Zusage zugleich fällig, bekommt die Zusage die
+  Plattform.
+- **Darstellung:** `promise.svg`: ein rotes Post-it mit goldenem Pin oben und weißem Ausrufezeichen, in
+  einem goldenen Schein, der langsam pulsiert.
+- **Claude Code** holt Kundenzusagen zuerst, wie Release-Tags und Uplinks (5.15).
+- **Sound:** Einsammeln: der Pin wird eingedrückt („Tock“) und ein heller Akkord nach oben. Gebrochen: zwei
+  fallende Töne und ein enttäuschtes „Wah-wah“.
+- **Tests:** +150 beim Einsammeln; unten aus dem Bild −100 und genau ein `promiseBroken`; im Cheat-Modus
+  zurückgeholt gibt es die Punkte zurück; mit allen fünf meldet die Bilanz `ZUSAGEN GEHALTEN!`.
+
+### 5.25 Kundenlob (Produktmanagement)
+
+Das Schutz-Power-up des Produktmanagements: Ein zufriedener Kunde lobt das Produkt, und für eine Weile
+prallt alles ab. Der Schild aus Abschnitt 9.
+
+- **Wirkung:** `PRAISE_DURATION = 10 s` lang kostet kein Treffer ein Herz: Imp von der Seite oder von
+  unten, Exception, Stacheln. Der Treffer prallt am Lob ab: Popup `KUNDENLOB!` an der Figur (höchstens
+  einmal alle 0,5 s), Ereignis `praiseBlock`, kein `hurt`. Der Rückstoß vom Imp bleibt, damit man nicht in
+  ihm hängen bleibt; die Exception ist weg, von Stacheln springt man wie immer ab. Eine zweite Sprechblase
+  füllt die Zeit wieder auf.
+- **Anders als die USV (5.18):** Die USV liegt **auf Vorrat** (höchstens zwei, auch über die Zone hinaus)
+  und fängt genau **einen** Treffer ab, mit Stromausfall-Flackern und 2 s Blinken. Das Kundenlob wirkt
+  **sofort und nur auf Zeit**, fängt in diesen 10 s **beliebig viele** Treffer ab, ohne Flackern und ohne
+  Blinken, und ist danach weg. Solange es läuft, bleibt eine gehaltene USV unberührt: erst das Lob, dann die
+  USV. Gegen einen Sturz hilft keins von beiden.
+- **Restzeit:** rosa Balken mit dem Sprechblasen-Symbol unter den Herzen, blinkt in den letzten 3 s.
+- **Darstellung:** `praise.svg`: eine weiße Sprechblase mit rosa Rand, darin fünf goldene Sterne und ein
+  Herz. Solange es wirkt, umgibt die Figur ein rosa Schimmer aus kleinen Sprechblasen, die um sie kreisen;
+  blockt es einen Treffer, leuchtet der Schimmer kurz auf.
+- **Spawn:** nur im Produktmanagement, fest zweimal, einmal in jeder Hälfte der Zone (feste Plätze, 5.1).
+- **Teamkollege und Claude Code:** Sammeln sie es ein, wirkt es für den Spieler. Unter Claude Code ist die
+  Figur ohnehin unverwundbar (5.15); die Zeit läuft trotzdem.
+- **Sound:** Einsammeln: kurzer Applaus und ein heller Glockenakkord. Treffer abgeprallt: ein weiches
+  „Bong“ wie an einer Gummiwand. Läuft ab: zwei fallende Töne.
+- **Tests:** 10 s lang kosten Imp, Exception und Stacheln kein Herz, auch mehrere hintereinander; die USV
+  bleibt dabei; danach kostet ein Treffer wieder; eine zweite füllt auf; nur im Produktmanagement, genau
+  zwei.
+
+### 5.26 Post-it-Block (Produktmanagement)
+
+Das zweite Power-up mit Dauer des Produktmanagements: Wer einen Block Post-its hat, klebt sich seine
+Plattformen selbst.
+
+- **Wirkung:** `NOTES_DURATION = 15 s` lang klebt ein neuer Druck auf **↓** oder **S** ein Post-it direkt
+  unter die Füße der Figur, solange sie in der Luft ist: eine Plattform von `POSTIT_WIDTH = 44 px`, mittig
+  unter ihr. Wer fällt, landet sofort darauf; wer steigt, kann gleich darauf zurückfallen.
+- **Grenzen:** höchstens eins pro `POSTIT_COOLDOWN = 1 s` (ein Druck in dieser Zeit klebt nichts); nur ein
+  neuer Druck zählt, nicht das Halten. Jedes Post-it hält `POSTIT_LIFETIME = 3 s`, die letzte Sekunde
+  flattert es, dann löst es sich und fällt wie eine gebrochene Plattform. So bleibt es eine Rettung, keine
+  Treppe. Es zählt nie zur Kette, trägt nichts und lässt sich nicht reparieren. Im Cheat-Modus klebt
+  keins (dort fliegt ↓ nach unten). Läuft der Block ab, halten die geklebten noch ihre Zeit.
+- **Restzeit:** gelber Balken mit dem Block-Symbol unter den Herzen, blinkt in den letzten 3 s.
+- **Darstellung:** `notes.svg`: ein Block gelber Post-its, das oberste mit umgeknickter Ecke. Das geklebte
+  Post-it ist gezeichnet: ein gelbes Rechteck mit dunkler Kontur, Klebestreifen und Schatten; beim
+  Flattern hebt sich eine Ecke.
+- **Steuerung:** Die Legende der Tasten (Startbildschirm) bekommt **↓ / S: Post-it kleben**.
+- **Spawn:** nur im Produktmanagement, fest zweimal, einmal in jeder Hälfte der Zone (feste Plätze, 5.1).
+- **Teamkollege und Claude Code:** Sammeln sie den Block ein, wirkt er für den Spieler. Der Teamkollege
+  kann auf geklebten Post-its landen wie auf jeder Plattform. Claude Code klebt keine (Stürze kosten unter
+  ihm nichts); die Zeit läuft trotzdem, danach kann der Spieler den Rest nutzen.
+- **Sound:** Kleben: das Post-it wird abgerissen und klatscht an („Ratsch-Klapp“). Ablösen: ein leises
+  Flattern nach unten.
+- **Tests:** ein Druck klebt ein Post-it unter die Füße, die Figur landet darauf; ein zweiter Druck vor
+  Ablauf der Sekunde klebt keins, danach wieder; nach 3 s fällt es; ohne Block und im Stand klebt keins;
+  nur im Produktmanagement, genau zwei.
 
 ## 6. Sound
 
@@ -1989,6 +2207,19 @@ eigenen, kurzen 8-Bit-Retro-Effekt, dazu ein Chiptune-Loop pro Zone (Klangvorgab
 | Konkurrent taucht auf | selbstzufriedenes Pfeifen, zwei Töne nach oben | Bevor er im Bild ist |
 | Landung auf Preisverfall | Posaune „wah-wah“ nach unten | |
 | Quartalssäule wächst / fällt zurück | heller Ton, mit jeder Stufe höher / Sweep nach unten | Nur, wenn der Spieler darauf steht |
+| Roadmap-Item eingesammelt | kurzes Ratschen, helles „Plopp“ | |
+| Kundenzusage eingesammelt | „Tock“ des Pins, heller Akkord nach oben | |
+| Kundenzusage gebrochen | zwei fallende Töne, „Wah-wah“ | Dazu wird der Score-Reiter rot und wackelt |
+| Roadmap-Bilanz | wie Ticket-Bilanz; mit allen Kundenzusagen danach „Zusagen gehalten“: Stempel und Fanfare | In der Pause nach dem Produktmanagement |
+| Kundenlob eingesammelt | kurzer Applaus, heller Glockenakkord | |
+| Kundenlob blockt einen Treffer | weiches „Bong“ | Statt „Autsch“ |
+| Kundenlob läuft ab | zwei fallende Töne | |
+| Post-it-Block eingesammelt | Blättern durch den Block | |
+| Post-it geklebt | „Ratsch-Klapp“ | |
+| Post-it löst sich | leises Flattern nach unten | |
+| „Schnell weiter“ kostet Punkte | kurzes, hohes Doppel-Ticken | Alle 0,5 s im Stand |
+| Scope Creep wird schmaler | kurzes Quietschen nach unten | Beim Absprung |
+| „Kommt in Q3“ weicht aus | „Wusch“ nach oben, Kalender-„Ding“ | Nur einmal pro Plattform |
 | Werkzeugkoffer eingesammelt | Klappern, Ratsche nach oben | |
 | Plattform repariert | zwei Ratschen-Klicks und „Kling“ | |
 | Werkzeugkoffer läuft ab | Deckel fällt zu | |
@@ -2092,12 +2323,20 @@ Zu jeder Etappe gehören: Engine-Tests (vitest) für die neue Logik, Aktualisier
 | Wie wächst die Quartalssäule? | Vier Stufen Q1–Q4 zu je 30 px, 1,2 s pro Stufe, dann zurück auf Q1; die Kette rechnet von Q1 | 4.14 |
 | Woran hängt, ob eine Zone das Punkte-Power-up hat? | An `pointsSkin` in ihrem Eintrag in `ZONES`: Zonen mit eigenem Sammelstück lassen es weg. So ändert jede Zone nur ihre eigene Zeile | 5.3 |
 | Stacheln, obwohl die Schwierigkeit eingefroren ist? | Ja, ab Operations mit dessen Startanteil (30 % der Köder), in den Zonen 6–8 nicht mehr; sie ersetzen brechende Köder und liegen nie im Weg | 4.2, 4.4 |
+| Was bringt das Produktmanagement mit? | „Schnell weiter“, Scope Creep und „Kommt in Q3“ als eigene Plattformen, Roadmap-Items und Kundenzusagen als Sammelstücke mit Kanban-Board als Bilanz, Kundenlob und Post-it-Block als Power-ups mit Dauer; dafür kein Punkte-Power-up (Glühbirne). Das Bild (Roadmap-Wand auf Karopapier) liefert Features, Farben und Sprechblasen | 4.16–4.18, 5.23–5.26 |
+| Was ist das seltene Sammelstück im Produktmanagement? | Die Kundenzusage: ein fest zugesagtes Feature. Verpasst kostet sie wie Hotfix und Uplink −100 (`ZUSAGE GEBROCHEN`), weil ein gebrochenes Versprechen das ist, was im Produktmanagement wirklich wehtut | 5.24 |
+| Wie unterscheidet sich das Kundenlob von der USV? | Die USV liegt auf Vorrat und fängt einen Treffer ab (mit Flackern und Blinken); das Kundenlob wirkt sofort 10 s lang gegen beliebig viele Treffer und ist dann weg. Erst das Lob, dann die USV, damit eine gesparte USV nicht unnötig verbraucht wird | 5.25 |
+| Wie bleibt der Post-it-Block fair und keine Treppe? | Nur ein neuer Druck in der Luft, höchstens eins pro Sekunde, jedes fällt nach 3 s; es zählt nie zur Kette. Er rettet einen Sturz, ersetzt aber das Klettern nicht | 5.26 |
+| Kostet „Schnell weiter“ ein Herz? | Nein, nur Punkte (−10 alle 0,5 s im Stand, die ersten 0,5 s frei); so darf sie allein in der Kette stehen. Der Teamkollege lässt sie blinken, zahlt aber nichts, weil der Spieler seine Wege nicht steuert | 4.16 |
+| Wann wird Scope Creep schmaler? | Bei jedem Absprung um 12 px, mittig; unter 30 px verschwindet sie. Beim Absprung statt bei der Landung, damit man auf ihr nie den Halt verliert. Weil sie verbraucht wird, steht sie wie die verschwindende nie allein | 4.17 |
+| Wie oft weicht „Kommt in Q3“ aus? | Genau einmal, um 60 px nach oben (Q3 → Q4), dann bleibt sie. 60 px, damit der neue Abstand auch an der Obergrenze noch mit einem Sprung zu schaffen ist | 4.2, 4.18 |
 
 ## 9. Spätere Erweiterungen (nicht Teil dieses Konzepts)
 
-- **Weitere Power-ups mit Dauer:** Propellerhut, Schild, Doppelschuss. Das Modell aus 5.1 und der
-  Restzeit-Balken des Raketenrucksacks (5.4) sind dafür vorbereitet. Den **Magnet** gibt es inzwischen: als
-  Visitenkarte im Vertrieb (5.22), nur für Deals.
+- **Weitere Power-ups mit Dauer:** Propellerhut, Doppelschuss. Das Modell aus 5.1 und der
+  Restzeit-Balken des Raketenrucksacks (5.4) sind dafür vorbereitet. Den **Magnet** gibt es inzwischen
+  als Visitenkarte im Vertrieb (5.22), nur für Deals, den **Schild** als Kundenlob im Produktmanagement
+  (5.25).
 - **Loop-System:** Nach dem Produktmanagement beginnen die Zonen 2–7 von vorn, schneller und mit Hinweis
   „LOOP 2“. Alternative zum endlosen Chefsessel, falls der sich auf Dauer zu gleichförmig anfühlt.
 - **Touch-Steuerung:** Buttons für links, rechts, springen und schießen im freigehaltenen unteren Bereich.

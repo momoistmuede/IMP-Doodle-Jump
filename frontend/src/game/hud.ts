@@ -14,6 +14,7 @@ import {
   MILESTONE_COUNT,
   REMOTE_DURATION,
   REMOTE_WARNING,
+  ROADMAP_TOTAL,
   STAR_COUNT,
   TICKET_TOTAL,
   TOOLBOX_DURATION,
@@ -56,6 +57,8 @@ import {
   UPLINK_COLUMNS,
   UPLINK_LABEL,
 } from './scoreboard';
+import { doneItems, NOTES_DURATION, NOTES_WARNING, PRAISE_DURATION, PRAISE_WARNING } from './produktmanagement';
+import { drawRoadmapReport } from './produktmanagementArt';
 import type { SpriteName, Sprites } from './sprites';
 import { CARD_DURATION, CARD_WARNING, closedDeals, CURVE_DURATION } from './vertrieb';
 import { drawDealReport } from './vertriebArt';
@@ -122,8 +125,8 @@ const RATING_STARS = 5;
  * red with what it was, and the tab flashes red and shakes (GameScreen.tsx) this long.
  */
 const PENALTY_SECONDS = 1.2;
-/** What the points deducted were for, before them: "ESKALIERT -100", "HOTFIX -100", "UPLINK DOWN -100", "DEAL VERLOREN -100". */
-const PENALTY_LABELS = { escalation: 'ESKALIERT', hotfix: 'HOTFIX', uplinkDown: 'UPLINK DOWN', dealLost: 'DEAL VERLOREN' } as const;
+/** What the points deducted were for, before them: "ESKALIERT -100", "HOTFIX -100", "UPLINK DOWN -100", "DEAL VERLOREN -100", "ZUSAGE GEBROCHEN -100". */
+const PENALTY_LABELS = { escalation: 'ESKALIERT', hotfix: 'HOTFIX', uplinkDown: 'UPLINK DOWN', dealLost: 'DEAL VERLOREN', promiseBroken: 'ZUSAGE GEBROCHEN' } as const;
 export const SCORE_ALARM_SECONDS = 0.6;
 const SCORE_SHAKE = 4;
 /** The ticket report: its bar fills (and the number counts up) over this time, after a short moment. */
@@ -177,6 +180,8 @@ interface Popup {
   age: number;
   /** A small line below, e.g. a commit's hash. */
   sub?: string;
+  /** Its colour, if not yellow: red for points lost on "Schnell weiter". */
+  color?: string;
 }
 
 /** Points deducted (negative), dropping out of the score tab; `label` says why, e.g. HOTFIX. */
@@ -337,6 +342,29 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
       case 'agentEnd':
         hud.popups.push(label(event.interrupted ? 'ABGEBROCHEN' : 'FERTIG!', event.x, event.y));
         break;
+      case 'roadmap':
+        hud.popups.push({ text: `+${event.points}`, sub: event.feature, x: event.x, y: event.y, age: 0 });
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'promise':
+        hud.popups.push({ text: `+${event.points}`, sub: 'KUNDENZUSAGE', x: event.x, y: event.y, age: 0 });
+        hud.pulse = PULSE_SECONDS;
+        break;
+      case 'praise':
+        hud.popups.push(label('KUNDENLOB', event.x, event.y));
+        break;
+      case 'praiseBlock':
+        hud.popups.push(label('KUNDENLOB!', event.x, event.y));
+        break;
+      case 'notes':
+        hud.popups.push(label('POST-ITS', event.x, event.y));
+        break;
+      case 'hurry':
+        hud.popups.push({ text: `${event.points}`, x: event.x, y: event.y, age: 0, color: PALETTE.red });
+        break;
+      case 'later':
+        hud.popups.push(label('KOMMT IN Q4', event.x, event.y));
+        break;
       // A label rises where it happened, inside the screen.
       case 'laptop':
         hud.popups.push(label('FERNWARTUNG', event.x, event.y));
@@ -364,7 +392,8 @@ export function updateHud(hud: Hud, state: GameState, dt: number): boolean {
       case 'escalation':
       case 'hotfix':
       case 'uplinkDown':
-      case 'dealLost': {
+      case 'dealLost':
+      case 'promiseBroken': {
         if (event.type === 'dealLost' && event.snatched) {
           hud.popups.push(label('MEINER!', event.x, event.y)); // over the rival who snatched it
         }
@@ -448,7 +477,7 @@ export function drawPopups(ctx: CanvasRenderingContext2D, hud: Hud) {
   for (const popup of hud.popups) {
     ctx.globalAlpha = 1 - popup.age / POPUP_SECONDS;
     const y = popup.y - (popup.age / POPUP_SECONDS) * POPUP_RISE;
-    text(ctx, popup.text, popup.x, y, 16, PALETTE.yellow, 'center');
+    text(ctx, popup.text, popup.x, y, 16, popup.color ?? PALETTE.yellow, 'center');
     if (popup.sub) {
       text(ctx, popup.sub, popup.x, y + 20, 8, PALETTE.white, 'center');
     }
@@ -525,6 +554,8 @@ export function drawHud(ctx: CanvasRenderingContext2D, hud: Hud, state: GameStat
     drawCount(ctx, 'cable-blue', `${patchedCables(state)}/${CABLE_TOTAL}`, sprites, scale);
   } else if (state.phase === 'playing' && state.zone === 5 && !state.deals.final) {
     drawCount(ctx, 'deal', `${closedDeals(state)}/${DEAL_TOTAL}`, sprites, scale);
+  } else if (state.phase === 'playing' && state.zone === 6 && !state.roadmap.final) {
+    drawCount(ctx, 'roadmap-yellow', `${doneItems(state)}/${ROADMAP_TOTAL}`, sprites, scale);
   }
   // Below the NEXT line, which reaches x = 320: a long seed at y = 50 would run into it.
   text(ctx, `SEED ${hud.seed}`, 392, 78, 8, PALETTE.white, 'right');
@@ -623,8 +654,10 @@ function drawZoneChange(ctx: CanvasRenderingContext2D, hud: Hud, change: ZoneCha
       drawCommitReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
     } else if (summary.kind === 'cables') {
       drawCableReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
-    } else {
+    } else if (summary.kind === 'deals') {
       drawDealReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM, sprites, scale);
+    } else {
+      drawRoadmapReport(ctx, summary.report, ZONE_NAMES[change.zone - 1], time - ZONE_CHANGE_DIM);
     }
   }
   ctx.globalAlpha = 1;
@@ -784,8 +817,8 @@ function drawCount(ctx: CanvasRenderingContext2D, sprite: SpriteName, value: str
 /**
  * Time left of the power-ups with a duration, as bars under the hearts, one below the other, each
  * with its symbol in front: the jetpack, the toolbox, remote maintenance, the team mate, Claude Code,
- * the revenue curve, the business card. All but the jetpack's and the curve's blink shortly before they
- * run out.
+ * the revenue curve, the business card, customer praise, the post-it pad. All but the jetpack's and the
+ * curve's blink shortly before they run out.
  */
 function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, sprites: Sprites, scale: number) {
   const timers = [
@@ -796,6 +829,8 @@ function drawTimers(ctx: CanvasRenderingContext2D, hud: Hud, state: GameState, s
     { left: agentPlays(state) ? state.agent!.time / AGENT_DURATION : 0, color: PALETTE.claude, icon: 'agent' as const, blink: (state.agent?.time ?? 0) < AGENT_WARNING },
     { left: state.curve / CURVE_DURATION, color: PALETTE.green, icon: 'curve' as const, blink: false },
     { left: state.card / CARD_DURATION, color: PALETTE.blueDark, icon: 'card' as const, blink: state.card < CARD_WARNING },
+    { left: state.praise / PRAISE_DURATION, color: PALETTE.pink, icon: 'praise' as const, blink: state.praise < PRAISE_WARNING },
+    { left: state.notes / NOTES_DURATION, color: PALETTE.yellow, icon: 'notes' as const, blink: state.notes < NOTES_WARNING },
   ].filter((timer) => timer.left > 0);
   const { x } = heartPosition(0);
   const width = MAX_LIVES * HEART_SPACING - (HEART_SPACING - HEART_SIZE);

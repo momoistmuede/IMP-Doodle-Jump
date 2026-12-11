@@ -58,6 +58,8 @@ export const PALETTE = {
   salesBlue: '#6aaee8',
   /** Claude's orange: Claude Code's mascot and everything around it in Development (agent.svg). */
   claude: '#d97757',
+  /** The squared paper of Produktmanagement's background picture, a roadmap wall (public/backgrounds/produktmanagement.png). */
+  roadmapPaper: '#eef2f5',
   apricot: '#ffd6a5',
   ochre: '#e8b04a',
   gold: '#ffd700',
@@ -92,6 +94,20 @@ export const PATCH_COLORS: Readonly<Record<string, string>> = {
   violet: PALETTE.violet,
   white: PALETTE.white,
   orange: PALETTE.orange,
+};
+
+/**
+ * The post-its of Produktmanagement (roadmap items, the report's kanban board): the colours of the
+ * post-its in its background picture, stronger so they stand out from the wall; red for the customer
+ * promises.
+ */
+export const POSTIT_COLORS: Readonly<Record<string, string>> = {
+  yellow: PALETTE.yellow,
+  pink: PALETTE.pink,
+  blue: PALETTE.blue,
+  green: PALETTE.green,
+  orange: PALETTE.orange,
+  red: PALETTE.red,
 };
 
 /** Mixes two hex colours: t = 0 gives a, t = 1 gives b. */

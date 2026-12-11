@@ -1,4 +1,5 @@
 import { agentPlays, type GameEvent, type GameState, type MonsterKind } from '../game/engine';
+import { promisesKept } from '../game/produktmanagement';
 import { projectDone, releaseShipped, slaMet } from '../game/scoreboard';
 import { quotaMet } from '../game/vertrieb';
 import { ZONES } from '../game/zones';
@@ -54,6 +55,19 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
       case 'commit':
       case 'tag':
       case 'hotfix':
+      case 'roadmap':
+      case 'promise':
+      case 'promiseBroken':
+      case 'praise':
+      case 'praiseBlock':
+      case 'praiseEnd':
+      case 'notes':
+      case 'postit':
+      case 'postitOff':
+      case 'notesEnd':
+      case 'hurry':
+      case 'scopeShrink':
+      case 'later':
       case 'merged':
       case 'cable':
       case 'uplink':
@@ -121,6 +135,9 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
         break;
       case 'milestoneReport':
         sound.play(projectDone(event.report) ? 'projectDone' : 'report');
+        break;
+      case 'roadmapReport':
+        sound.play(promisesKept(event.report) ? 'promisesKept' : 'report');
         break;
       case 'introStart':
         // No zone music during the descent, only quiet wind.
