@@ -563,12 +563,13 @@ describe('engine', () => {
         state.platforms = [];
         state.powerUps = [];
         const fromY = state.startY - 5000 * 10 - 100; // zone 6, Vertrieb
-        fillRange(state, fromY, fromY - 30000);
+        fillRange(state, fromY, fromY - 40000);
         state.powerUps.filter((p) => p.kind === 'points').forEach((p) => skins.add(p.skin));
       }
       expect(skins.size).toBeGreaterThan(0);
-      expect([...skins].every((skin) => skin === 'contract' || skin === 'idea' || skin === 'bonus-check')).toBe(true);
+      expect([...skins].every((skin) => skin === 'contract' || skin === 'idea' || skin === 'bonus-check' || skin === 'pension')).toBe(true);
       expect(skins.has('contract')).toBe(true);
+      expect(skins.has('pension')).toBe(true);
     });
   });
 
@@ -577,12 +578,12 @@ describe('engine', () => {
       return createGame(2, { intro: true });
     }
 
-    it('starts high up in the boss chair, on the parachute', () => {
+    it('starts high up in Rentenhimmel, on the parachute', () => {
       const state = introGame();
       expect(state.phase).toBe('intro');
       expect((state.startY - state.player.y) / 10).toBeCloseTo(INTRO_START_M, -1);
       expect(state.events).toContainEqual({ type: 'introStart' });
-      expect(state.events).toContainEqual({ type: 'introZone', zone: 7 });
+      expect(state.events).toContainEqual({ type: 'introZone', zone: 8 });
     });
 
     it('lands on the start platform after the intro without points', () => {
@@ -599,13 +600,13 @@ describe('engine', () => {
       expect(state.score).toBe(0);
       expect(state.maxHeight).toBe(0);
       expect(state.player.standingOn).toBe(state.platforms[0].id);
-      expect(zones).toEqual([6, 5, 4, 3, 2, 1, 0]);
+      expect(zones).toEqual([7, 6, 5, 4, 3, 2, 1, 0]);
       // The world starts over with the start area and is generated again while climbing.
       expect(Math.min(...state.platforms.map((p) => p.y))).toBeGreaterThan(-VIEW_HEIGHT - MAX_GAP);
       expect(state.monsters).toHaveLength(0);
     });
 
-    it('shows the map on the way down, from the boss chair to the start', () => {
+    it('shows the map on the way down, from Rentenhimmel to the start', () => {
       const state = introGame();
       const heights = state.platforms.map((p) => (state.startY - p.y) / 10);
       expect(Math.max(...heights)).toBeGreaterThan(INTRO_START_M);
@@ -1240,7 +1241,7 @@ describe('engine', () => {
         jumpToZone(state, 2);
         expect(state.player.y).toBe(y);
         toggleCheat(state);
-        jumpToZone(state, 8);
+        jumpToZone(state, 9);
         jumpToZone(state, -1);
         expect(state.player.y).toBe(y);
         state.phase = 'zoneChange';

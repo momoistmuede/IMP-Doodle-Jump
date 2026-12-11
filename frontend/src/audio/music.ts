@@ -221,6 +221,25 @@ export const TRACKS = {
       k . s . k . s . k . s . k s s s
       k . s . k . s . s s s s s s s s`,
   },
+  /** Zone 9, Rentenhimmel: calm, bright harp-like arpeggios. */
+  rentenhimmel: {
+    bpm: 88,
+    lead: `
+      C6 . G5 . E5 . G5 . C6 . G5 . E5 . G5 .
+      A5 . E5 . C5 . E5 . A5 . E5 . C5 . E5 .
+      F5 . C6 . A5 . C6 . F6 . C6 . A5 . C6 .
+      G5 . D6 . B5 . D6 . G6 . D6 . B5 . D6 .`,
+    harmony: `
+      C5 - - - - - - - E5 - - - - - - -
+      A4 - - - - - - - C5 - - - - - - -
+      F4 - - - - - - - A4 - - - - - - -
+      G4 - - - - - - - B4 - - - - - - -`,
+    bass: `
+      C2 - . . G2 - . . C2 - . . G2 - . .
+      A1 - . . E2 - . . A1 - . . E2 - . .
+      F1 - . . C2 - . . F1 - . . C2 - . .
+      G1 - . . D2 - . . G1 - . . D2 - . .`,
+  },
 } satisfies Record<string, Track>;
 
 export type TrackName = keyof typeof TRACKS;

@@ -36,8 +36,8 @@ const HELD_KEYS = {
   down: ['ArrowDown', 'KeyS'],
 } as const;
 const CONTROL_KEYS = new Set([...Object.values(HELD_KEYS).flat(), 'Enter', 'KeyF']);
-/** In cheat mode the keys 1 to 8 (also on the number pad) jump to the start of zone 1 to 8. */
-const ZONE_KEY = /^(?:Digit|Numpad)([1-8])$/;
+/** In cheat mode the keys 1 to 9 (also on the number pad) jump to the start of zone 1 to 9. */
+const ZONE_KEY = /^(?:Digit|Numpad)([1-9])$/;
 
 /** Frame around the playfield, in CSS pixels. */
 const FRAME = 4;
