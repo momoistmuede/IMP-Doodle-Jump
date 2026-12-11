@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Budget 2027 (Chefsessel): ein Aktenordner in Chefsessel-Rot mit Griffloch und weißem Rückenschild
+       "2027"; dazu leuchtet er golden (render.ts). -->
+  <rect x="5" y="1.5" width="14" height="21" rx="1.2" fill="#8b1e2b" stroke="#3b3a2f" stroke-width="1"/>
+  <rect x="5" y="1.5" width="3" height="21" rx="1" fill="#6c1b22"/>
+  <rect x="5" y="1.5" width="14" height="21" rx="1.2" fill="none" stroke="#3b3a2f" stroke-width="1"/>
+  <rect x="9" y="4" width="8" height="9.5" rx="0.6" fill="#ffffff" stroke="#3b3a2f" stroke-width="0.8"/>
+  <path d="M10.5 5.6 H15.5 M10.5 7.1 H14" stroke="#9d9e9e" stroke-width="0.8" stroke-linecap="round"/>
+  <path d="M9.25 8.8 H10.75 V10.5 H9.25 V12.2 H10.75 M11.25 8.8 H12.75 V12.2 H11.25 Z M13.25 8.8 H14.75 V10.5 H13.25 V12.2 H14.75 M15.25 8.8 H16.75 L15.65 12.2" fill="none" stroke="#c30827" stroke-width="0.6" stroke-linejoin="round"/>
+  <circle cx="13" cy="17.8" r="2.2" fill="#3b3a2f"/>
+  <circle cx="13" cy="17.8" r="1.2" fill="#1f1f1f"/>
+  <path d="M9 21.2 H17" stroke="#ffd700" stroke-width="0.9"/>
+</svg>

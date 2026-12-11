@@ -271,6 +271,13 @@ Game Over ohne Namensabfrage:
   (zurück zur Namenseingabe) und **Bestenliste** (zurück zum Startbildschirm). **Nochmal** behält einen
   eingegebenen Seed, sonst gibt es einen neuen zufälligen; dann bietet **Gleicher Seed** die Map der Runde
   noch einmal.
+- **Auswertung der Zonen:** Zwischen Score und Seed steht für jede Zone, an deren Sammelstücken man
+  vorbeigekommen ist, nur eine kompakte Zeile `x / y` mit dem Symbol aus dem HUD: `12 / 15` Stern,
+  `24 / 30` Ticket, `7 / 10` Meilenstein, dann Commits, Patchkabel, Deals, Roadmap-Items und Zahlen
+  (Stand bis dahin, auch wenn die Runde in der Zone endet). Keine Balken und keine Grafiken mehr
+  (Ampelbalken, Projektfortschritt, Git-Graph, Patchpanel): Die bleiben in der Pause (4.6) und im Rückblick
+  des Finales (4.21). Der Rentenhimmel hat kein Sammelstück und keine Zeile. Der Titel ist immer
+  `GAME OVER`, auch nach „Beenden“ im Finale.
 - Schlägt das Speichern fehl, etwa weil das Backend nicht erreichbar ist, zeigt der Screen einen Hinweis und
   **Erneut versuchen**.
 - `App.tsx`: Der `Screen`-Typ bekommt `'name'` und `'skin'`, außerdem hält `App` den aktuellen Spieler
@@ -393,6 +400,7 @@ API:
 | Auf einer Stachelplattform landen (ab Zone 5, Operations, siehe 4.4) | −1 Herz, normaler Absprung nach oben, 2 s unverwundbar | −1 Herz → 0: Todesanimation, Game Over |
 | Unten aus dem Bild fallen | −1 Herz, **Fallschirm öffnet sich**, Landung weiter unten | −1 Herz → 0: Fallschirm öffnet nicht, Game Over |
 | Unten aus dem Bild fallen mit **Rückruf-Telefon** (5.6) | kein Herz weg: Die Telefonschnur zieht den Spieler zurück ins Bild | wie links, rettet also auch das letzte Herz |
+| Unten aus dem Bild fallen mit **Goldenem Fallschirm** (5.29) | kein Herz weg: Der Fallschirm öffnet sich in Gold, +500 Abfindung; er wird vor dem Rückruf-Telefon verbraucht | wie links, rettet also auch das letzte Herz |
 | Herz einsammeln | +1 Herz (max. 3) | +1 Herz |
 
 Während des Raketenrucksack-Flugs (5.4) ist der Spieler unverwundbar, ebenso im Agent-Modus von Claude Code
@@ -513,12 +521,13 @@ Zonenwechsel gibt es einen deutlichen Sprung.
 | 5 | Operations | 4000–5000 m | Serverrack auf dunklem Grund: Patchpanels `PP-01` bis `PP-06`, bunte Patchkabel (cyan, rot, grün, gelb, lila, weiß, orange) in Bögen, Kabelstränge an den Rackschienen links und rechts, grüne und orange LEDs über den Ports (fertig, `operations.png`) | Mix aller Typen, **Stachelplattform** (−1 Herz bei Landung, 4.4), **RAID-Plattform** (jede Landung kostet eine Festplatte, 4.11), **Kabel-Trampolin** (wirft höher, 4.12) | Alle vier Verhalten als Operations-Imps, z. B. **Pager-Imp** statt Telefon-Imp | Pulsierend, 150 BPM |
 | 6 | Vertrieb | 5000–6000 m | Vertriebs-Dashboard auf hellem Grund: Kachel „Umsatz 2026 (T€)“ mit steigender Kurve, gestrichelter Ziellinie und `+23 %`, „Abschlüsse pro Quartal“ als Balken Q1 bis Q4 (21, 30, 37, 54), „Umsatz nach Branche“ als Donut (Klinik-Labore, Pharma, Lebensmittel, Umwelt), „Sales-Funnel“ Leads → Termine → Angebote → Deals (fertig, `vertrieb.png`) | Mix aller Typen inkl. Stacheln, **Preisverfall** (sinkt, solange man draufsteht, 4.13), **Quartalssäule** (wächst von Q1 bis Q4, 4.14) | Alle vier als Vertriebs-Imps, z. B. **Quartalsziel-Imp** statt Deadline-Imp; dazu der **Konkurrent**, der Deals wegschnappt (4.15) | Upbeat, 155 BPM |
 | 7 | Produktmanagement | 6000–7000 m | Roadmap-Wand auf Karopapier: Post-it-Cluster „Kundenwünsche“ (Etiketten größer, HPLC-Import, Mobile Scan), „Compliance“ (21 CFR Part 11, ISO 17025, Audit-Trail), „Account-Ideen“ (Anwendertreffen, Kundenportal, Schulung) und „Quick Wins“ (PDF-Befund, Favoriten, Dark Mode), dazu Sprechblasen „Roadmap Q2“, „Upgrade auf 5.3?“, „Priorität?“ (fertig, `produktmanagement.png`) | Mix aller Typen inkl. Stacheln, **„Schnell weiter“** (kostet Punkte, solange man steht, 4.16), **Scope Creep** (wird mit jedem Absprung schmaler, 4.17), **„Kommt in Q3“** (weicht einmal nach oben aus, 4.18) | Alle vier als Produkt-Imps, z. B. **Feature-Request-Imp** statt Flieger-Imp | Hektisch, 160 BPM |
-| 8 | Chefsessel | ab 7000 m (endlos) | Vorstandsetage über der Skyline, Holz und Gold. Im Hintergrund schwebt der Ledersessel, immer knapp außer Reichweite | Mix aller Typen inkl. Stacheln, dichter | Alle vier als Chef-Imps mit goldenen Hörnern, dichter | Triumphal, 165 BPM |
+| 8 | Chefsessel | 7000–8000 m | Chefbüro bei Nacht: der Chef im roten Ledersessel vor dem Fenster mit Skyline und Mond, Sprechblase „Und? Wo sind meine Zahlen?“, die Urkunde `ISO 17025`, der Schreibtisch mit Becher „No. 1“, Namensschild `CHEF` und dem Stapel `BUDGET 2027`, unten links der Rahmen „Mitarbeiter des Monats“, in dem der Chef selbst hängt (fertig, `chefsessel.png`) | Mix aller Typen inkl. Stacheln, **Schreibtischschublade** (fährt aus und ein, eingefahren trägt sie nicht, 4.19), **Bürodrehstuhl** (federt, dreht und wirft zur Seite, 4.20); am Ende das **Finale** (4.21) | Alle vier als Chef-Imps mit goldenen Hörnern, dichter | Triumphal, 165 BPM |
 
 Die Zonen 5–8 bringen die Stachelplattformen (4.4), Operations dazu seine RAID-Plattform und sein
 Kabel-Trampolin (4.11, 4.12), der Vertrieb Preisverfall, Quartalssäule und den Konkurrenten (4.13–4.15),
-das Produktmanagement „Schnell weiter“, Scope Creep und „Kommt in Q3“ (4.16–4.18); sonst bringt Zone 8
-keine neue Spielmechanik, sondern ein neues Aussehen. Schwerer würden sie über die Werte in 4.2.
+das Produktmanagement „Schnell weiter“, Scope Creep und „Kommt in Q3“ (4.16–4.18), der Chefsessel
+Schreibtischschublade und Bürodrehstuhl (4.19, 4.20) und an seinem Ende das Finale (4.21). Schwerer
+würden sie über die Werte in 4.2.
 
 **Hintergründe zunächst als Platzhalter:** Die Motive in der Tabelle sind das Ziel für später. Bis die Bilder
 fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
@@ -532,7 +541,7 @@ fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
 | 5 | Operations | `#111317` Rack-Schwarz | Grundton des Rack-Bilds, das darüber liegt |
 | 6 | Vertrieb | `#f1f5f9` Dashboard-Grau | Grundton des Dashboard-Bilds, das darüber liegt |
 | 7 | Produktmanagement | `#eef2f5` Karopapier | Grundton des Roadmap-Bilds, das darüber liegt |
-| 8 | Chefsessel | `#4a2c1a` Dunkles Holz | Vorstandsetage |
+| 8 | Chefsessel | `#46332a` Nussbaum | Grundton der Wandvertäfelung im Bild, das darüber liegt |
 
 - Die Farben stehen als Feld `background` im jeweiligen Eintrag von `ZONES`. `render.ts` füllt das Canvas
   damit (`fillRect`) statt `drawPaper` aufzurufen. Der Übergang zwischen den Zonen (siehe unten) ist dann
@@ -549,7 +558,8 @@ Zonenwechsel:
   sie zuerst die Kundenzufriedenheit (5.5), nach Professional Service die Ticket-Bilanz (5.7), nach
   Projektmanagement die Meilensteine (5.11), nach Development die Commits (5.13), nach Operations die
   Patchkabel (5.16), nach dem Vertrieb die Deals (5.19), nach dem Produktmanagement die Roadmap-Items
-  (5.23). Danach geht es am Start der neuen Zone weiter.
+  (5.23). Danach geht es am Start der neuen Zone weiter. Am Ende des Chefsessels (8000 m) kommt statt der
+  Pause das Finale (4.21).
 - **Der Hintergrund der neuen Zone erscheint erst nach dem Terminal:** Bis sich das Fenster schließt, bleibt
   der alte stehen, auch wenn die Grenze schon im Bild ist. Während es sich schließt (0,35 s, der Spieler
   steht dann schon am Start der neuen Zone), blenden Farbe und Bild über. Beim Spielen zeigt der
@@ -721,7 +731,8 @@ Eine Plattform nur für die Hotline: eine Wolke, die wie eine Telefon-Warteschle
 ### 4.6 Zonenwechsel: Pause mit Terminal
 
 Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`phase: 'zoneChange'`,
-`zoneChange.ts`). Die Welt steht still, auch ihre Uhr; Eingaben zählen nicht, nur Überspringen.
+`zoneChange.ts`). Die Welt steht still, auch ihre Uhr; Eingaben zählen nicht, nur Überspringen. Bei 8000 m,
+am Ende des Chefsessels, kommt statt dieser Pause das Finale (4.21).
 
 1. **Abdunkeln** (0,3 s): Das Bild wird zu 60 % dunkel, die Musik blendet aus.
 2. **Nur nach der Hotline: Kundenzufriedenheit** (3 s): `HOTLINE GESCHAFFT!`, darunter groß die Bewertung
@@ -745,7 +756,8 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
    zählt hoch, darunter `UMGESETZTE ROADMAP-ITEMS` und ein Kanban-Board, auf dem die Post-its von
    `BACKLOG` über `IN ARBEIT` nach `DONE` wandern (siehe 5.23, Sound „Bericht“); mit allen fünf
    Kundenzusagen danach `ZUSAGEN GEHALTEN!` in Gold (Sound „Zusagen gehalten“).
-   Ohne ein Sammelstück, an dem man vorbeigekommen ist, entfällt die Stufe.
+   Ohne ein Sammelstück, an dem man vorbeigekommen ist, entfällt die Stufe. Jede gezeigte Bilanz kommt
+   außerdem in `state.reports`, für den Rückblick des Finales (4.21).
 3. **Terminal öffnet sich** (0,35 s): ein dunkles Fenster mit Titelleiste (drei Punkte, Titel
    `<name>@jump:~`) wächst aus der Bildmitte.
 4. **Tippen:** nach dem Prompt `<name>@jump:~>` erscheint Zeichen für Zeichen `jump <zone>`, z. B.
@@ -1131,6 +1143,92 @@ heißt es „kommt in Q3“, und wenn Q3 da ist, „kommt in Q4“.
   Anflug ändert nichts; von oben gelandet, weicht sie nicht aus; der neue Abstand ist mit einem Sprung zu
   schaffen; nur im Produktmanagement.
 
+### 4.19 Schreibtischschublade (Chefsessel)
+
+„Schubladenplanung“: Was der Chef nicht entscheiden will, verschwindet in der Schublade. Eine Plattform aus
+dem Schreibtisch des Hintergrunds, die seitlich herausfährt und wieder hineingleitet.
+
+- **Verhalten:** Ein schmaler Schreibtisch-Korpus (`DRAWER_BODY = 14 px`, reicht unter die Plattform) steht
+  fest am einen Ende; aus ihm fährt die Schublade (`DRAWER_WIDTH = 72 px`) zur Seite heraus und wieder
+  hinein, im Takt `DRAWER_CYCLE = 4 s`: 2 s offen, 0,5 s zu, 1 s ganz drin, 0,5 s auf (Phase aus dem Seed).
+  Wer auf ihr steht, fährt mit. **Ganz eingefahren trägt sie nicht:** Wer dann darauf steht, fällt, wie
+  von einer gefrorenen Wolke (4.5). Wer dabei bis an den Schreibtisch herangefahren wird, fällt schon früher.
+- **Vorwarnung:** 0,5 s bevor sie zufährt, klappert sie (sie zittert, der Griff blinkt); beim Zufahren
+  Ereignis `drawerClose`, beim Aufziehen `drawerOpen`, beides nur im Bild.
+- **Fair:** Sie gehört wie die Wolke zur Kette und darf allein stehen: Je Takt ist sie höchstens 2 s nicht
+  ganz offen, man wartet auf der Stufe darunter. Wie bei der Wolke kommen nie zwei hintereinander. Die
+  Kette rechnet mit der offenen Schublade. Der Korpus ist kein Standplatz. Neben ihr liegen keine Stacheln
+  (wie neben allem, was sich bewegt, 4.4).
+- **Teamkollege und Claude Code:** stehen auf ihr wie der Spieler und fallen ebenso; als Ziel nehmen sie
+  sie nur, solange sie ganz offen ist.
+- **Darstellung:** gezeichnet: eine Schubladenfront aus dem Holz des Schreibtischs mit goldenem Griff wie im
+  Bild, oben eine helle Kante, der Korpus dunkler mit Fuge; beim Klappern zittert sie, der Griff blinkt.
+- **Sound:** Aufziehen: Holz gleitet. Zufahren: ein dumpfes „Klonk“.
+- **Tests:** Takt offen → zu → drin → auf; wer drin steht, fällt; wer steht, fährt mit; die Kette bleibt
+  kletterbar; nur im Chefsessel.
+
+### 4.20 Bürodrehstuhl (Chefsessel)
+
+Der Stuhl, auf dem man darauf wartet, dass der Chefsessel frei wird.
+
+- **Verhalten:** Er federt wie eine Feder (Federsprung), dreht die Figur dabei einmal um sich selbst
+  (`SWIVEL_SPIN = 0,6 s`) und wirft sie zur Seite: `SWIVEL_THROW = 240 px/s` nach links oder rechts, in
+  `SWIVEL_DRIFT = 0,8 s` abklingend. Die Richtung ist zufällig, kommt aber aus dem Seed, der Plattform und
+  der Zahl ihrer Würfe (gleicher Seed, gleiche Würfe). Lenken bleibt möglich und arbeitet dagegen an. Der
+  Sitz dreht nach (Ereignis `swivel`).
+- **Fair:** Er trägt immer und darf allein in der Kette stehen: Ein Federsprung kommt höher als jede Stufe,
+  und über den Bildrand geht es auf der anderen Seite weiter.
+- **Teamkollege und Claude Code:** werden genauso hochgeworfen und gedreht.
+- **Darstellung:** `swivel-chair.svg`: schwarzer Sitz mit Lehne auf einer Gasfeder und einem Fünfstern-Fuß
+  mit Rollen, so breit wie eine Plattform; nach einem Wurf dreht der Sitz kurz nach.
+- **Sound:** Federn und das Quietschen des Drehgelenks, dazu ein „Wusch“.
+- **Tests:** Landung → Federsprung, Drehung, Schwung zur Seite; die Richtung kommt aus dem Seed und geht mal
+  nach links, mal nach rechts; der Teamkollege wird auch geworfen; nur im Chefsessel.
+
+### 4.21 Finale: der Chefsessel (bei 8000 m)
+
+Wer zum ersten Mal 8000 m erreicht, bekommt statt der Pause zum Rentenhimmel (4.6) das Finale
+(`finale.ts`, als besondere Pause: `phase: 'zoneChange'` mit `finale`). Die Welt steht still, auch ihre
+Uhr. Vorher wird der Chefsessel abgeschlossen: Was der Raketenrucksack heranzieht, kommt an, die Zahlen
+(5.27) werden gezählt.
+
+1. **Chefsessel-Szene** (`FINALE_SCENE = 6,5 s`): ein festes Bild, das nicht scrollt: der Ausschnitt von
+   `chefsessel.png` mit Sessel, Schreibtisch und dem Rahmen „Mitarbeiter des Monats“, auf die Bildbreite
+   gezogen; oben `CHEFSESSEL ERREICHT!`.
+   - 0,6 s: Der Chef steht auf und schwebt mit goldenem Schein nach oben aus dem Bild, in den Rentenhimmel
+     (dort kommt er in Zone 9 als „Ehemaliger Chef“ wieder). Dafür gibt es das Bild auch mit leerem Sessel
+     (`chefsessel-leer.png`) und den Chef freigestellt (`chef.png`), beide aus dem Hintergrundbild.
+   - 1,4 s: Die Figur des Spielers (sein Skin, anderthalbfach) springt von unten in einem Bogen auf den
+     Sessel und landet um 2,4 s auf dem Sitz.
+   - 3,2 s: Im Rahmen „Mitarbeiter des Monats“ blitzt es wie bei einem Foto, und statt des Chefs hängt dort
+     jetzt die Mini-Figur des Spielers, dieselbe wie in der Bestenliste.
+   - **Leertaste**/**Enter** überspringen die Szene (nach 0,5 s, wie die Pause), **Esc** auch den Rückblick.
+2. **Rückblick:** die Bilanzen aller Zonen noch einmal, eine nach der anderen: Hotline, Professional
+   Service, Projektmanagement, Development, Operations, Vertrieb, Produktmanagement und zuletzt der
+   Chefsessel selbst mit seinen Zahlen (5.27). Es sind **dieselben Bilanzen in derselben Darstellung** wie
+   in den Pausen: Jede Pause legt ihre Bilanz in `state.reports` ab, und der Rückblick zeigt diese Liste,
+   ohne eigene Liste pro Zone. Eine Zone ohne Bilanz fehlt also auch hier (nicht an ihren Sammelstücken
+   vorbeigekommen oder per Cheat übersprungen). Jede Bilanz läuft wie in der Pause ab, bleibt dann stehen
+   und geht nach `REVIEW_HOLD = 2 s` von selbst weiter. **Leertaste**/**Enter** springt zur nächsten
+   (Rascheln), **Esc** überspringt den ganzen Rückblick. Oben steht klein `RÜCKBLICK 3/8`.
+3. **Dialog „In den Rentenhimmel aufsteigen?“** mit zwei Knöpfen: `RENTENHIMMEL (ENDLOSSPIEL)` (vorgewählt)
+   und `BEENDEN`. **← →** (oder **A D**) wählen, **Enter** oder **Leertaste** bestätigt, mit der Maus zeigt
+   man auf einen Knopf und klickt ihn.
+   - **Rentenhimmel:** Das Terminal öffnet sich wie bei jedem Zonenwechsel und tippt
+     `<name>@jump:~> jump rentenhimmel`; danach geht es am Start des Rentenhimmels bei 8000 m weiter.
+   - **Beenden:** Die Runde endet regulär (`state.over`, Ereignis `retire`): normaler Game-Over-Screen mit
+     `GAME OVER` (2.3), der Score wird gespeichert wie bei jedem Game Over, mit Cheat nicht.
+- Wer im Chefsessel vor 8000 m stirbt, hat ganz normal Game Over. Fällt man nach dem Finale wieder unter
+  8000 m, kommt es nicht noch einmal (die erreichte Zone sinkt nie). Mit dem Cheat-Sprung auf Taste **9**
+  entfällt es; der Chefsessel wird still abgeschlossen.
+- **Sound:** zu Beginn eine Fanfare; der Chef schwebt mit einem aufsteigenden Glockenspiel davon; die
+  Landung im Sessel knarzt im Leder; die Kamera klickt; jede Bilanz im Rückblick bringt ihren Sound aus der
+  Pause; Weiterblättern raschelt; der Dialog klickt beim Wählen.
+- **Tests:** beim ersten Erreichen von 8000 m Szene, Rückblick mit den gespeicherten Bilanzen in ihrer
+  Reihenfolge und den Zahlen zuletzt, Weiter, Überspringen mit Esc, Dialog mit beiden Wegen; Beenden ist
+  Game Over; nicht noch einmal nach einem Sturz unter 8000 m; nicht nach dem Cheat-Sprung; wer vorher
+  stirbt, hat normales Game Over.
+
 ## 5. Power-ups
 
 ### 5.1 Allgemeines Konzept
@@ -1140,9 +1238,9 @@ durch Berührung. Es gibt zwei Arten:
 
 | Art | Wirkung | Power-ups |
 |---|---|---|
-| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 8), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement), Commit und Release-Tag (5.13, 5.14, nur Development), Patchkabel und Glasfaser-Uplink (5.16, 5.17, nur Operations), Deal und Großauftrag (5.19, 5.20, nur Vertrieb), Roadmap-Item und Kundenzusage (5.23, 5.24, nur Produktmanagement) |
+| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 9), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement), Commit und Release-Tag (5.13, 5.14, nur Development), Patchkabel und Glasfaser-Uplink (5.16, 5.17, nur Operations), Deal und Großauftrag (5.19, 5.20, nur Vertrieb), Roadmap-Item und Kundenzusage (5.23, 5.24, nur Produktmanagement), Zahl und Budget-Ordner (5.27, 5.28, nur Chefsessel) |
 | Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service), Teamkollege (5.12, nur Projektmanagement), Claude Code (5.15, nur Development), Umsatzkurve und Visitenkarte (5.21, 5.22, nur Vertrieb), Kundenlob und Post-it-Block (5.25, 5.26, nur Produktmanagement); später weitere (siehe Abschnitt 9) |
-| Auf Vorrat | Wirkt beim nächsten passenden Ereignis, bis dahin als Symbol im HUD | Rückruf-Telefon (5.6), USV (5.18, nur Operations) |
+| Auf Vorrat | Wirkt beim nächsten passenden Ereignis, bis dahin als Symbol im HUD | Rückruf-Telefon (5.6), USV (5.18, nur Operations), Goldener Fallschirm (5.29, nur Chefsessel) |
 
 Datenmodell:
 
@@ -1179,7 +1277,7 @@ Erzeugt werden Power-ups in `generatePlatforms`, eingesammelt in einer neuen Fun
 `collectPowerUps(state)`. Jeder neue Typ braucht nur einen Eintrag in einer Tabelle (Größe, Spawn-Chance,
 Mindestabstand, Wirkung, Ereignis für den Sound), keine Änderung an der Spielschleife. Pro Kettenplattform
 entsteht höchstens ein Power-up. Die Prüfung läuft in der Reihenfolge Raketenrucksack, Herz,
-Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, Claude Code, Release-Tag, Commit, USV, Glasfaser-Uplink, Patchkabel, Umsatzkurve, Visitenkarte, Großauftrag, Deal, Kundenlob, Post-it-Block, Kundenzusage, Roadmap-Item, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
+Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, Claude Code, Release-Tag, Commit, USV, Glasfaser-Uplink, Patchkabel, Umsatzkurve, Visitenkarte, Großauftrag, Deal, Kundenlob, Post-it-Block, Kundenzusage, Roadmap-Item, Goldener Fallschirm, Budget-Ordner, Zahl, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
 
 **Feste Plätze:** Alles außer Herz, Raketenrucksack und Punkten kommt nicht per Zufall, sondern garantiert
 in fester Zahl (`FIXED_SPAWNS`): in der Hotline das Telefon dreimal und `STAR_COUNT = 15` Sterne, in
@@ -1189,7 +1287,8 @@ Projektmanagement 10 Meilensteine und die Ressource zweimal, in Development `COM
 `CABLE_COUNT = 25` Patchkabel und `UPLINK_COUNT = 5` Glasfaser-Uplinks, im Vertrieb Umsatzkurve und
 Visitenkarte zweimal, `DEAL_COUNT = 25` Deals und `BIG_DEAL_COUNT = 5` Großaufträge, im Produktmanagement
 Kundenlob und Post-it-Block zweimal, `ROADMAP_COUNT = 25` Roadmap-Items und `PROMISE_COUNT = 5`
-Kundenzusagen. So steht
+Kundenzusagen, im Chefsessel der Goldene Fallschirm zweimal, `FIGURES_COUNT = 25` Zahlen und
+`BUDGET_COUNT = 5` Budget-Ordner. So steht
 die Gesamtzahl der Sammelstücke schon am Anfang fest, und das HUD zählt `3/15`, `5/30`, `3/10`, `5/30`, `5/30`, `5/30`. Die Zone
 (von `start` bis `span`) wird dafür in so viele gleich große Teile geteilt; in jedem wird es ab einer Höhe
 aus dem Seed fällig (`fixedHeights`, mit eigenem Zufallsstrom) und liegt dann auf der nächsten
@@ -1210,7 +1309,7 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
 | Power-up | Wirkung | Chance pro Kettenplattform | Mindestabstand | Ab Höhe |
 |---|---|---|---|---|
 | Herz | +1 Herz, bei vollen Leben +100 Punkte | 0,5–3 % (siehe 5.2) | 80 m | 0 m |
-| Punkte | +200 Punkte | 2 % | 30 m | 7000 m (ab Zone 8, nur in Zonen mit `pointsSkin`, 5.3) |
+| Punkte | +200 Punkte | 2 % | 30 m | 8000 m (ab Zone 9, nur in Zonen mit `pointsSkin`, 5.3) |
 | Raketenrucksack | 3 s Flug nach oben | 0,4 % | 500 m | 300 m |
 | Rückruf-Telefon | Extra-Leben für einen Sturz (5.6); man trägt höchstens zwei, jedes weitere: +100 Punkte | fest dreimal, ab einer Höhe aus dem Seed | 150 m | 0 m, nur bis 1000 m |
 | Stern | +50 Punkte, ein zufriedener Kunde (5.5) | fest 15-mal, ab einer Höhe aus dem Seed | 20 m | 50 m, nur bis 850 m (spät bis 950 m) |
@@ -1234,6 +1333,9 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
 | Post-it-Block | 15 s lang klebt ↓/S ein Post-it unter die Figur (5.26) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 6000 m, nur bis 7000 m |
 | Kundenzusage | +150 Punkte, ein umgesetztes Roadmap-Item; verpasst −100 (5.24) | fest fünfmal, ab einer Höhe aus dem Seed | 30 m | 6050 m, nur bis 6850 m (spät bis 6950 m) |
 | Roadmap-Item | +50 Punkte, ein umgesetztes Roadmap-Item (5.23) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 6050 m, nur bis 6850 m (spät bis 6950 m) |
+| Goldener Fallschirm | Der nächste Sturz kostet kein Herz, +500 Punkte (5.29); man hält höchstens einen, jeder weitere: +100 Punkte | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 7000 m, nur bis 8000 m |
+| Budget-Ordner | +150 Punkte, eine gelieferte Zahl; verpasst −100 (5.28) | fest fünfmal, ab einer Höhe aus dem Seed | 30 m | 7050 m, nur bis 7850 m (spät bis 7950 m) |
+| Zahl | +50 Punkte, eine gelieferte Zahl (5.27) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 7050 m, nur bis 7850 m (spät bis 7950 m) |
 
 ### 5.2 Herz
 
@@ -1259,7 +1361,7 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
   allen Zonen gleich und steht als Startwert im Eintrag `points` der Power-up-Tabelle.
 - Spawn: 2 % pro Kettenplattform, mindestens 30 m Abstand zum letzten Punkte-Power-up. Es ist damit das
   häufigste Power-up und belohnt Spieler, die nicht nur stur nach oben springen.
-- **Erst ab Zone 8.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
+- **Erst ab Zone 9.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
   Stelle steht dort das Rückruf-Telefon (5.6). In Professional Service auch nicht (keinen Kreis mit der
   „2“): Dort sammelt man Tickets (5.7, 5.8), und der Remote-Laptop (5.10) ist das Fundstück der Zone. In
   Projektmanagement ebenso wenig (keinen Kreis mit der „3“): Dort sind es Meilensteine (5.11) und die
@@ -1270,7 +1372,8 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
   Vertrag mit Münze, kein Kreis mit der „6“): Dort sind es Deals und Großaufträge (5.19, 5.20), dazu
   Umsatzkurve und Visitenkarte (5.21, 5.22). Im Produktmanagement ebenso wenig (keine Glühbirne, kein
   Kreis mit der „7“): Dort sind es Roadmap-Items und Kundenzusagen (5.23, 5.24), dazu Kundenlob und
-  Post-it-Block (5.25, 5.26).
+  Post-it-Block (5.25, 5.26). Im Chefsessel ebenso wenig: Dort sind es Zahlen und Budget-Ordner (5.27,
+  5.28), dazu der Goldene Fallschirm (5.29).
 - **Welche Zone es hat, steht an ihrem Eintrag in `ZONES`:** Es kommt nur in Zonen mit `pointsSkin`. Eine
   Zone mit eigenem Sammelstück lässt `pointsSkin` und `pointsColor` einfach weg; die Chance der Zonen
   davor und danach bleibt, wie sie ist.
@@ -1290,12 +1393,12 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
   | 5 | Operations | – (stattdessen Patchkabel, Glasfaser-Uplinks und USV, 5.16–5.18) | – | – |
   | 6 | Vertrieb | – (stattdessen Deals, Großaufträge, Umsatzkurve und Visitenkarte, 5.19–5.22) | – | – |
   | 7 | Produktmanagement | – (stattdessen Roadmap-Items, Kundenzusagen, Kundenlob und Post-it-Block, 5.23–5.26) | – | – |
-  | 8 | Chefsessel | Bonus-Scheck | `bonus-check` | `#ffd700` Gold |
+  | 8 | Chefsessel | – (stattdessen Zahlen, Budget-Ordner und Goldener Fallschirm, 5.27–5.29) | – | – |
 
   Die Platzhalterfarben heben sich vom Platzhalter-Hintergrund der jeweiligen Zone (4.1) ab. Beim
   Festlegen der Palette („Name und Stil“) werden sie wie die Hintergrundfarben auf die nächste
   Palettenfarbe gesetzt.
-- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service, Projektmanagement, Development, Operations, Vertrieb und Produktmanagement haben keine.
+- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service, Projektmanagement, Development, Operations, Vertrieb, Produktmanagement und Chefsessel haben keine.
 
 ### 5.4 Raketenrucksack
 
@@ -1533,10 +1636,8 @@ Das Sammelstück von Projektmanagement, wie die Sterne der Hotline und die Ticke
   weit erreicht, mit einer Raute je Meilenstein (rot erreicht, grau offen) und `PROJEKTFORTSCHRITT 70 %`,
   das mitzählt. Mit allen zehn füllt er sich ganz (`100 %`), und sobald er voll ist, kommt darunter
   `PROJEKT ABGESCHLOSSEN!` in Gold, das wie ein Stempel groß hereinkommt und sich setzt. Auf dem
-  Game-Over-Screen steht dasselbe, auch wenn die Runde in der Zone endet (Stand bis dahin): `7 / 10
-  MEILENSTEINE ERREICHT`, der Balken mit Rauten, der sich ebenso füllt (die Rauten werden rot, wenn er
-  sie erreicht; ohne Animation bei „Bewegung reduzieren“), und mit allen zehn danach
-  `PROJEKT ABGESCHLOSSEN!`.
+  Game-Over-Screen steht nur die Zeile `7 / 10` mit dem Meilenstein (Stand bis dahin, 2.3); den Balken
+  zeigt auch der Rückblick des Finales (4.21).
 - **Ereignisse:** `{ type: 'milestone', x, y, points, number }` beim Einsammeln, `{ type:
   'milestoneReport', report }` bei 3000 m (`report = { reached, total }`).
 - **Sound:** Einsammeln: Flattern der Fahne, heller Lauf nach oben zu einem gehaltenen Ton. Bilanz: alle
@@ -1658,7 +1759,7 @@ gemergt; am Ende der Zone zeichnet sich daraus ein Git-Graph.
 - **Ereignisse:** `{ type: 'commit', x, y, points, hash }` beim Einsammeln, `{ type: 'commitReport',
   report }` bei 4000 m (`report = { merged, total, tags, items }`; `items` je Stück in der Reihenfolge der
   Höhe: Commit oder Tag, seine Farbe, gemergt, verpasst oder noch offen). Die Lage im Graphen rechnet
-  `gitGraph` in `scoreboard.ts`, für die Pause (`hud.ts`) und den Game-Over-Screen gleich.
+  `gitGraph` in `scoreboard.ts`, für die Pause und den Rückblick des Finales (`hud.ts`) gleich.
 - **Sound:** Einsammeln: trockenes Tastatur-„Klack“ und ein heller Blip („committed“), kürzer als die
   Punkte. Bilanz: „Bericht“ wie die Ticket-Bilanz; mit allen Release-Tags danach „Release“.
 - **Tests:** genau 25 Commits und 5 Release-Tags, nur in Development außerhalb der Ränder, mindestens 10 m
@@ -1820,7 +1921,7 @@ patcht einen Port; am Ende der Zone füllt sich daraus ein Patchpanel.
 - **Ereignisse:** `{ type: 'cable', x, y, points, port }` beim Einsammeln, `{ type: 'cableReport', report }`
   bei 5000 m (`report = { patched, total, uplinks, items }`; `items` je Stück in der Reihenfolge der Höhe:
   Kupferkabel oder Uplink, seine Farbe, gepatcht, verpasst oder offen). Die Lage im Panel rechnet
-  `patchPanel` in `scoreboard.ts`, für die Pause (`hud.ts`) und den Game-Over-Screen gleich.
+  `patchPanel` in `scoreboard.ts`, für die Pause und den Rückblick des Finales (`hud.ts`) gleich.
 - **Sound:** Einsammeln: die Rastnase des Steckers klickt ein, dann zwei schnelle Blips (Link ist da).
   Bilanz: „Bericht“; mit allen Uplinks danach „SLA“: Stempel und Fanfare.
 - **Tests:** genau 25 Kabel und 5 Uplinks, nur in Operations außerhalb der Ränder, über viele Seeds;
@@ -2126,6 +2227,82 @@ Plattformen selbst.
   Ablauf der Sekunde klebt keins, danach wieder; nach 3 s fällt es; ohne Block und im Stand klebt keins;
   nur im Produktmanagement, genau zwei.
 
+### 5.27 Zahlen: Bericht an den Chef (Chefsessel)
+
+„Und? Wo sind meine Zahlen?“ fragt der Chef im Hintergrund. Das Sammelstück des Chefsessels sind Berichte
+mit Kennzahlen.
+
+- **Wirkung:** `FIGURES_BONUS = +50` mit Popup, darunter die Kennzahl des Berichts, z. B. `EBIT 8,4 %`.
+  Oben rechts zählt ein Balkendiagramm mit (`5/30`, die Budget-Ordner eingeschlossen).
+- **Kennzahl:** aus dem Seed (wie der Port beim Patchkabel), eine von zwölf: `UMSATZ +12 %`, `EBIT 8,4 %`,
+  `MARGE 31 %`, `CASHFLOW +2,1 MIO`, `AUFTRAGSEINGANG +18 %`, `KOSTEN -4 %`, `NPS 62`, `DSO 41 TAGE`,
+  `HEADCOUNT 128`, `SLA 99,9 %`, `LIZENZEN +240`, `CHURN 1,8 %`.
+- **Verpasst:** Ein fehlender Bericht kostet nichts, im Bericht bleibt sein Balken leer.
+- **Spawn:** fest `FIGURES_COUNT = 25`, eine in jedem Fünfundzwanzigstel von 7050 m bis 7850 m, wo genau aus
+  dem Seed, über einer stehenden Plattform; dazu 5 Budget-Ordner (5.28). Ein Punkte-Fundstück gibt es im
+  Chefsessel nicht mehr (5.3).
+- **Bilanz:** nicht in einer Pause (bei 8000 m kommt das Finale), sondern als letzte im Rückblick des
+  Finales (4.21), in derselben Darstellung wie die übrigen: `CHEFSESSEL` / `GESCHAFFT!`, `24 / 30` zählt
+  hoch, darunter `ZAHLEN GELIEFERT` und der **Bericht an die Geschäftsführung**: ein weißes Blatt
+  `BERICHT 2026` mit 25 Balken, die in der Reihenfolge wachsen, in der die Berichte lagen (geliefert in den
+  Farben des Symbols, fehlend als leerer, gestrichelter Platz), darunter die Leiste `BUDGET 2027` mit fünf
+  Ordnern (geliefert golden, gestrichen grau mit rotem Strich); darunter
+  `23 GELIEFERT · 2 FEHLEN · 4/5 BUDGETS`. Mit allen fünf Budget-Ordnern kommt danach `ZAHLEN STIMMEN!` als
+  Gold-Stempel, mit Fanfare. Die Daten liegen wie bei den anderen Zonen in `zoneResults` (`figures`).
+- **Game Over:** nur die Zeile `24 / 30` mit dem Balkendiagramm (Stand bis dahin, 2.3).
+- **Cheat-Sprung über den Chefsessel (Taste 9):** still abgeschlossen; Berichte gelten als verpasst,
+  Budget-Ordner werden ohne Anzeige gestrichen, ein Finale gibt es nicht.
+- **Darstellung:** `figures.svg`: ein Blatt mit Balkendiagramm (drei Balken in Blau, Grün und Gold) und
+  einem roten Pfeil nach oben, oben eine Büroklammer.
+- **Ereignisse:** `{ type: 'figures', x, y, points, kpi }` beim Einsammeln, `{ type: 'figuresReport',
+  report }` zu Beginn des Finales.
+- **Sound:** Einsammeln: Papier raschelt, ein Stempel-„Tock“ und ein heller Ton.
+- **Tests:** genau 25 und 5 an festen Plätzen, nur im Chefsessel und außerhalb seiner Ränder; Kennzahlen
+  aus dem Seed; +50; die Bilanz mit Legende; Cheat-Sprung still; kein Punkte-Fundstück im Chefsessel.
+
+### 5.28 Budget 2027 (Chefsessel)
+
+Das seltene Sammelstück zwischen den Berichten, wie Release-Tag, Uplink und Großauftrag: der Ordner, der
+im Hintergrund auf dem Schreibtisch liegt.
+
+- **Wirkung:** `BUDGET_BONUS = +150`, darunter `BUDGET 2027`; zählt als gelieferte Zahl (eine der 30).
+- **Verpasst: gestrichen.** Verschwindet ein Budget-Ordner unten aus dem Bild, ist das Budget gestrichen:
+  `BUDGET_PENALTY = −100`, aus dem Score-Reiter fällt `BUDGET GESTRICHEN -100` (Ereignis `budgetCut`). Der
+  Cheat-Modus gibt die Punkte zurück, wenn er ihn zurückholt.
+- **Spawn:** fest `BUDGET_COUNT = 5`, einer in jedem Fünftel von 7050 m bis 7850 m, wo genau aus dem Seed,
+  mindestens 30 m auseinander. Sind ein Bericht und ein Ordner zugleich fällig, bekommt der Ordner die
+  Plattform.
+- **Darstellung:** `budget.svg`: ein dicker Ringordner wie der Stapel auf dem Schreibtisch, Etikett
+  `BUDGET 2027`, in einem goldenen Schein, der langsam pulsiert.
+- **Claude Code** holt Budget-Ordner zuerst (5.15).
+- **Sound:** Einsammeln: ein schwerer Ordner landet dumpf, dazu ein Akkord nach oben. Gestrichen: kurzes
+  Rotstift-Kratzen, dann eine Posaune nach unten.
+- **Tests:** +150; verpasst −100 und genau ein `budgetCut`; zurückgeholt gibt es die Punkte zurück; mit allen
+  fünf meldet die Bilanz `ZAHLEN STIMMEN!`.
+
+### 5.29 Goldener Fallschirm (Chefsessel)
+
+Wer im Chefsessel fällt, fällt weich: mit Abfindung. Das Power-up auf Vorrat des Chefsessels, wie
+Rückruf-Telefon und USV.
+
+- **Wirkung:** Der nächste Sturz unten aus dem Bild kostet **kein Herz**: Der Fallschirm öffnet sich wie in
+  3.2 (Rettungsplattform 30 m tiefer, steuerbar), aber in Gold, und es gibt `SEVERANCE = +500` Punkte. Aus
+  dem Score-Reiter fällt in Gold `ABFINDUNG +500` (Ereignis `severance`), kein `hurt`, kein roter Blitz. Er
+  rettet auch das letzte Herz. Gegen Treffer hilft er nicht.
+- **Reihenfolge beim Sturz:** erst der Goldene Fallschirm, dann das Rückruf-Telefon, dann ein Herz (unter
+  Claude Code wie bisher keins davon, 5.15). Der Fallschirm zuerst, weil er „den nächsten Sturz“ abfängt
+  und ihn dabei belohnt; das seltene Telefon der Hotline bleibt für später.
+- **Vorrat:** Man hält höchstens `MAX_GOLDEN_CHUTES = 1`, oben links in einer dritten Reihe unter
+  Rückruf-Telefonen und USV; jeder weitere gibt +100 (`heartBonus`). Er bleibt über den Chefsessel hinaus,
+  auch im Rentenhimmel: Eine Abfindung verfällt nicht.
+- **Spawn:** nur im Chefsessel, fest zweimal, einer in jeder Hälfte der Zone, ab einer Höhe aus dem Seed.
+- **Darstellung:** `golden-chute.svg`: ein goldener Schirm über einem Päckchen mit Gurten; geöffnet ist der
+  Fallschirm über der Figur golden statt bunt.
+- **Sound:** Einsammeln: Münzen klimpern. Abfindung: Fallschirm auf, dazu ein volles „Ka-ching“.
+- **Tests:** höchstens einer, der zweite gibt +100; ein Sturz damit kostet kein Herz, gibt +500 und öffnet
+  den Fallschirm in Gold; er kommt vor dem Rückruf-Telefon; er bleibt über die Zonengrenze; nur im
+  Chefsessel, genau zwei.
+
 ## 6. Sound
 
 Sound ist für das Spielgefühl zentral. Jede Aktion des Spielers und jedes wichtige Ereignis bekommt einen
@@ -2206,6 +2383,20 @@ eigenen, kurzen 8-Bit-Retro-Effekt, dazu ein Chiptune-Loop pro Zone (Klangvorgab
 | Visitenkarte läuft ab | zwei fallende Töne | |
 | Konkurrent taucht auf | selbstzufriedenes Pfeifen, zwei Töne nach oben | Bevor er im Bild ist |
 | Landung auf Preisverfall | Posaune „wah-wah“ nach unten | |
+| Zahl eingesammelt | Papier raschelt, Stempel-„Tock“, heller Ton | |
+| Budget-Ordner eingesammelt | schwerer Ordner landet dumpf, Akkord nach oben | |
+| Budget gestrichen | Rotstift-Kratzen, Posaune nach unten | Dazu wird der Score-Reiter rot und wackelt |
+| Zahlen-Bilanz | wie Ticket-Bilanz; mit allen Budget-Ordnern danach „Zahlen stimmen“: Stempel und Fanfare | Zuletzt im Rückblick des Finales |
+| Goldener Fallschirm eingesammelt | Münzen klimpern | |
+| Abfindung (Sturz mit Goldenem Fallschirm) | Fallschirm auf, volles „Ka-ching“ | Statt „Autsch“ |
+| Schublade fährt auf / zu | Holz gleitet / dumpfes „Klonk“ | Nur im Bild |
+| Bürodrehstuhl | Federn, Quietschen des Drehgelenks, „Wusch“ | Statt „Bloop“ |
+| Finale beginnt | Fanfare | Bei 8000 m |
+| Chef schwebt davon | aufsteigendes Glockenspiel | |
+| Landung im Chefsessel | Leder knarzt | |
+| Foto „Mitarbeiter des Monats“ | Kamera-Klick | |
+| Rückblick: nächste Bilanz | Papier raschelt | Jede Bilanz dazu mit ihrem Sound aus der Pause |
+| Dialog: Auswahl | leiser Klick | |
 | Quartalssäule wächst / fällt zurück | heller Ton, mit jeder Stufe höher / Sweep nach unten | Nur, wenn der Spieler darauf steht |
 | Roadmap-Item eingesammelt | kurzes Ratschen, helles „Plopp“ | |
 | Kundenzusage eingesammelt | „Tock“ des Pins, heller Akkord nach oben | |
@@ -2330,6 +2521,16 @@ Zu jeder Etappe gehören: Engine-Tests (vitest) für die neue Logik, Aktualisier
 | Kostet „Schnell weiter“ ein Herz? | Nein, nur Punkte (−10 alle 0,5 s im Stand, die ersten 0,5 s frei); so darf sie allein in der Kette stehen. Der Teamkollege lässt sie blinken, zahlt aber nichts, weil der Spieler seine Wege nicht steuert | 4.16 |
 | Wann wird Scope Creep schmaler? | Bei jedem Absprung um 12 px, mittig; unter 30 px verschwindet sie. Beim Absprung statt bei der Landung, damit man auf ihr nie den Halt verliert. Weil sie verbraucht wird, steht sie wie die verschwindende nie allein | 4.17 |
 | Wie oft weicht „Kommt in Q3“ aus? | Genau einmal, um 60 px nach oben (Q3 → Q4), dann bleibt sie. 60 px, damit der neue Abstand auch an der Obergrenze noch mit einem Sprung zu schaffen ist | 4.2, 4.18 |
+| Was bringt der Chefsessel mit? | Schreibtischschublade und Bürodrehstuhl als eigene Plattformen, Zahlen und Budget-Ordner als Sammelstücke mit dem Bericht an die Geschäftsführung als Bilanz, den Goldenen Fallschirm als Power-up auf Vorrat und am Ende das Finale; dafür kein Punkte-Power-up (Bonus-Scheck). Das Bild (Chefbüro) liefert Sessel, Schreibtisch, Budget-Stapel und den Rahmen „Mitarbeiter des Monats“ | 4.19–4.21, 5.27–5.29 |
+| Wie viele Zahlen, was bringen sie? | Wie Deals und Patchkabel: 25 Berichte (+50) und 5 Budget-Ordner (+150), zusammen 30; ein verpasster Budget-Ordner kostet −100. Die Kennzahl unter dem Popup kommt aus dem Seed | 5.27, 5.28 |
+| Wann kommt die Zahlen-Bilanz? | Erst im Rückblick des Finales, als letzte: Bei 8000 m gibt es keine Pause, sondern das Finale. Wer vorher stirbt, sieht seine Zahlen als Zeile auf dem Game-Over-Screen | 4.21, 5.27 |
+| In welcher Reihenfolge wird ein Sturz abgefangen? | Goldener Fallschirm, dann Rückruf-Telefon, dann Herz. Der Fallschirm fängt „den nächsten Sturz“ ab und belohnt ihn, das seltene Telefon bleibt für später. Er bleibt über den Chefsessel hinaus, eine Abfindung verfällt nicht; man hält höchstens einen | 3.1, 5.29 |
+| Wie fair ist die Schublade? | 4 s Takt, davon höchstens 2 s nicht ganz offen, mit Klappern vorher; sie gehört zur Kette wie die Wolke (nie zwei hintereinander), man wartet darunter. Wer drin steht, fällt auf die Stufe darunter, nicht aus dem Bild | 4.19 |
+| Wohin wirft der Bürodrehstuhl? | Nach links oder rechts mit 240 px/s, in 0,8 s abklingend und lenkbar; die Richtung kommt aus dem Seed, damit gleicher Seed gleiche Würfe bringt | 4.20 |
+| Wie läuft das Finale ab? | Szene (fest, 6,5 s), Rückblick, Dialog. Der Rückblick läuft von selbst weiter (jede Bilanz plus 2 s), Leertaste/Enter blättert, Esc überspringt ihn ganz. Der Dialog ist auf dem Canvas gezeichnet und mit ← →, Enter und Maus bedienbar wie die Menüs | 4.21 |
+| Woher kennt der Rückblick die Bilanzen? | Jede Pause legt ihre Bilanz in `state.reports` ab, und der Rückblick zeichnet sie mit derselben Funktion wie die Pause. So kommen die Bilanzen späterer Zonen (Produktmanagement) ohne eigene Liste dazu, und übersprungene Zonen fehlen von selbst | 4.6, 4.21 |
+| Wie kommt der Chef aus dem Bild? | Aus dem Hintergrundbild freigestellt (`chef.png`), dazu das Bild mit leerem Sessel (`chefsessel-leer.png`), in dem die Polsterung weiterläuft; im Rahmen „Mitarbeiter des Monats“ hängt sein Porträt statt des Smileys, im Bild selbst, nicht als Sprite darüber | 4.1, 4.21 |
+| Warum keine Grafiken mehr auf dem Game-Over-Screen? | Bei acht Zonen würde der Screen zu lang; die Grafiken bleiben in Pause und Rückblick, der Game-Over-Screen zeigt je Zone eine Zeile mit dem Symbol aus dem HUD | 2.3 |
 
 ## 9. Spätere Erweiterungen (nicht Teil dieses Konzepts)
 

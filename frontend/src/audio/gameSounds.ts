@@ -1,6 +1,7 @@
 import { agentPlays, type GameEvent, type GameState, type MonsterKind } from '../game/engine';
 import { promisesKept } from '../game/produktmanagement';
 import { projectDone, releaseShipped, slaMet } from '../game/scoreboard';
+import { figuresRight } from '../game/chefsessel';
 import { quotaMet } from '../game/vertrieb';
 import { ZONES } from '../game/zones';
 import type { SoundName } from './effects';
@@ -86,7 +87,47 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
       case 'rivalNear':
       case 'slump':
       case 'quarterReset':
+      case 'figures':
+      case 'budget':
+      case 'budgetCut':
+      case 'goldenChute':
+      case 'severance':
+      case 'drawerOpen':
+      case 'drawerClose':
+      case 'bossLeaves':
+      case 'chairLand':
+      case 'portrait':
+      case 'dialogMove':
         sound.play(event.type);
+        break;
+      case 'swivel':
+        sound.play('swivel', event.buddy ? { detune: 300, volume: 0.6 } : {}); // the team mate's: higher and softer
+        break;
+      case 'figuresReport':
+        sound.play(figuresRight(event.report) ? 'figuresRight' : 'report');
+        break;
+      case 'finale':
+        // The game pauses for the finale: its own fanfare instead of the zone's music.
+        sound.stopMusic(0.6);
+        stopJetpack();
+        stopTyping();
+        sound.play('finale', { delay: 0.3 });
+        break;
+      case 'review':
+        // Each report of the review sounds as in its pause; leafing on rustles.
+        if (!event.first) {
+          sound.play('rustle');
+        }
+        if (event.sound) {
+          playEventSounds([event.sound], state);
+        }
+        break;
+      case 'retireQuestion':
+      case 'ascend':
+        sound.play('click');
+        break;
+      case 'retire':
+        sound.play('gameOver', { delay: 0.2 });
         break;
       case 'quarter':
         sound.play('quarter', { detune: event.stage * 400 }); // higher with every stage

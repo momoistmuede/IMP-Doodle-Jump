@@ -188,11 +188,21 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
       // not. Not the Esc that closes the sound settings (the HUD is still paused then).
       if (!pausedRef.current && !hud.paused && !event.repeat && (CONTROL_KEYS.has(event.code) || event.code === 'Escape')) {
         input.interrupt = true;
+        if (event.code === 'Escape') {
+          input.escape = true; // and Esc skips the review of the finale
+        }
       }
       setKey(event, true);
     };
     const onKeyUp = (event: KeyboardEvent) => setKey(event, false);
     const onBlur = releaseAll;
+    /** The mouse over the playfield, in world pixels: it chooses in the dialog of the finale. */
+    const point = (event: MouseEvent, click: boolean) => {
+      input.pointer = { x: (event.offsetX / canvas.clientWidth) * WORLD_WIDTH, y: (event.offsetY / canvas.clientHeight) * VIEW_HEIGHT, click };
+    };
+    const onMouseMove = (event: MouseEvent) => point(event, false);
+    const onClick = (event: MouseEvent) => point(event, true);
+    const onMouseLeave = () => (input.pointer = null);
 
     const loop = (now: number) => {
       // The first frame's timestamp can lie before `last` (taken with performance.now()): never negative.
@@ -207,6 +217,10 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
         input.fire = false;
         input.skip = false;
         input.interrupt = false;
+        input.escape = false;
+        if (input.pointer) {
+          input.pointer.click = false;
+        }
         if (updateHud(hud, state, dt)) {
           sound.play('overtake');
         }
@@ -241,6 +255,9 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
+    canvas.addEventListener('mousemove', onMouseMove);
+    canvas.addEventListener('click', onClick);
+    canvas.addEventListener('mouseleave', onMouseLeave);
     loadAssets()
       .then(async (assets) => {
         await assets.sprites.setSkin(skinColors(skinRef.current));
@@ -266,6 +283,9 @@ export function GameScreen({ name, skin, seed, highscores, onGameOver }: Props) 
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
+      canvas.removeEventListener('mousemove', onMouseMove);
+      canvas.removeEventListener('click', onClick);
+      canvas.removeEventListener('mouseleave', onMouseLeave);
     };
   }, []);
 

@@ -37,15 +37,12 @@ gezeichnet. Konzept und Etappen: [docs/konzept-arcade.md](docs/konzept-arcade.md
 6. Mit dem letzten Herz ist **Game Over**. Der Score wird automatisch unter dem Namen gespeichert (es zählt
    nur das beste Ergebnis pro Name). **Leertaste** = nochmal mit derselben Figur, außerdem **Spieler
    wechseln** oder zurück zur **Bestenliste**. Darunter steht der Seed der Runde; **Gleicher Seed** spielt
-   diese Map noch einmal (mit eingegebenem Seed macht das schon **Nochmal**). Wer an Sternen der Hotline
-   vorbeigekommen ist, sieht dort auch die **Kundenzufriedenheit**, wer bis Professional Service kam, die
-   behobenen **Störungen**, wer bis Projektmanagement kam, die erreichten **Meilensteine** mit dem
-   Projektfortschritt als Balken, der sich füllt (mit allen zehn danach „PROJEKT ABGESCHLOSSEN!“), wer bis
-   Development kam, die gemergten **Commits** als Git-Graph (mit allen fünf Release-Tags danach „RELEASE
-   AUSGELIEFERT!“), wer bis Operations kam, die gepatchten **Ports** als Patchpanel (mit allen fünf
-   Glasfaser-Uplinks danach „SLA ERFÜLLT!“), wer bis in den Vertrieb kam, nur eine kompakte Zeile mit den
-   abgeschlossenen **Deals** (`🤝 27 / 30`), wer bis ins Produktmanagement kam, ebenso mit den umgesetzten
-   **Roadmap-Items** (Post-it, `24 / 30`).
+   diese Map noch einmal (mit eingegebenem Seed macht das schon **Nochmal**). Für jede Zone, an deren
+   Fundstücken man vorbeigekommen ist, steht dort eine kompakte Zeile mit dem Symbol aus der Anzeige im
+   Spiel: die Sterne der Hotline (`12 / 15 ★`), die behobenen Tickets, die Meilensteine, die Commits, die
+   Patchkabel, die Deals, die Roadmap-Items und die Zahlen des Chefsessels. Die Grafiken dazu (Balken,
+   Git-Graph, Patchpanel, Funnel, Kanban-Board, Bericht) zeigen die Pausen und der Rückblick des Finales.
+   Die Überschrift ist immer `GAME OVER`, auch nach **Beenden** im Finale.
 
 **Hotline:** Der Hintergrund ist ein Himmel mit Telefonleitungen und Sprechblasen aus der Warteschleife.
 Über Plattformen schweben **15 Sterne**, einer in jedem Fünfzehntel der Zone von 50 m bis 850 m (wo genau,
@@ -136,7 +133,7 @@ füllen sich in der Reihenfolge, in der die Stücke lagen: gepatchte Kupfer-Port
 Farbe und grüner LED, gepatchte Uplinks orange leuchtend, offene leer mit roter LED; darunter
 `23 GEPATCHT · 2 OFFEN · 4/5 UPLINKS`. Mit allen fünf Uplinks kommt danach `SLA ERFÜLLT!` als Stempel, mit
 Fanfare.
-Ein Punkte-Power-up gibt es hier nicht mehr (erst ab Chefsessel).
+Ein Punkte-Power-up gibt es hier nicht mehr (erst im Rentenhimmel).
 Zweimal liegt der **Werkzeugkoffer** (blau), einmal in jeder Hälfte der Zone: 20 s lang
 wird jede braune, brechende Plattform, auf der man landet, repariert (+25) und trägt danach dauerhaft.
 Braune Plattformen gibt es hier gut doppelt so viele wie in den anderen Zonen.
@@ -198,6 +195,38 @@ Feature“** (rosa, `+1`) wird mit jedem Absprung 12 px schmaler, mit Sprechblas
 Landungen weg. **„Kommt in Q3“** (hellblaue Karte mit Kalenderblatt) weicht einmal 6 m nach oben aus, wenn
 man von unten kommt, aus `Q3` wird `Q4`; erreichbar bleibt sie trotzdem.
 
+**Chefsessel:** Der Hintergrund ist das Chefbüro: Nussbaum-Vertäfelung, ein roter Chefsessel mit dem Chef
+darin („Und? Wo sind meine Zahlen?“), sein Schreibtisch mit Namensschild und im Rahmen „Mitarbeiter des
+Monats“ der Chef selbst. Über Plattformen schweben **30 Zahlen**, an festen Plätzen je Seed zwischen 50 m
+und 850 m der Zone: 25 Berichte mit Balkendiagramm und 5 Ordner **„Budget 2027“** (golden leuchtend). Ein
+Bericht bringt +50 und zeigt seine Kennzahl (`EBIT 8,4 %`), ein Budget-Ordner +150 (`BUDGET 2027`); oben
+rechts zählt das Diagramm mit (`5/30`). Ein verpasster Bericht kostet nichts, ein verpasster Budget-Ordner
+wird gestrichen: −100, der Score lässt `BUDGET GESTRICHEN -100` fallen. Zweimal liegt der **Goldene
+Fallschirm**: Der nächste Sturz kostet kein Herz, man schwebt am goldenen Schirm hinab und bekommt eine
+Abfindung von +500 (`ABFINDUNG +500` fällt golden aus dem Score). Er ist vor dem Rückruf-Telefon und dem
+Herz dran; man trägt höchstens einen (oben links unter der USV, auch über den Chefsessel hinaus), jeder
+weitere gibt +100. Nur hier liegen zwei eigene Plattformen in der Kette: Die **Schreibtischschublade**
+fährt aus ihrem Schreibtisch heraus und wieder hinein (2 s offen, 1 s ganz drin); wer darauf steht, fährt
+mit. Klappert sie, ist es Zeit zu springen, denn ganz eingefahren trägt sie nicht. Der **Bürodrehstuhl**
+federt wie eine Feder, dreht die Figur einmal um sich selbst und wirft sie nach links oder rechts; Lenken
+arbeitet dagegen. Die Bilanz des Chefsessels kommt nicht in einer Pause, sondern zuletzt im Rückblick des
+Finales: `24 / 30 ZAHLEN GELIEFERT` und ein Blatt `BERICHT 2026`, dessen Balkendiagramm sich füllt
+(fehlende Zahlen rot gestrichelt), darunter die Reihe `BUDGET 2027` mit den Ordnern; mit allen fünf
+Budgets kommt `ZAHLEN STIMMEN!` als Stempel, mit Fanfare.
+
+**Finale bei 8000 m:** Wer zum ersten Mal 8000 m erreicht, bekommt statt der Pause das Finale, ein festes
+Bild des Chefbüros: Der Chef steht auf und schwebt in goldenem Schein nach oben davon, in den Rentenhimmel
+(dort trifft man ihn wieder). Die eigene Figur springt auf den Chefsessel, und nach einem Fotoblitz hängt im
+Rahmen „Mitarbeiter des Monats“ die Mini-Figur aus der Bestenliste. Danach kommt der **Rückblick**: die
+Bilanzen aller Zonen, an deren Fundstücken man vorbeigekommen ist, in derselben Darstellung wie in den
+Pausen, zuletzt die Zahlen des Chefsessels (oben `RÜCKBLICK 3/8`). Jede läuft ab und geht nach 2 s weiter;
+**Leertaste**/**Enter** blättert sofort weiter, **Esc** überspringt den ganzen Rückblick. Zuletzt fragt
+ein Dialog **„In den Rentenhimmel aufsteigen?“** (**← →** oder **A D** wählen, **Enter** bestätigt, oder
+mit der Maus): `RENTENHIMMEL (ENDLOSSPIEL)` öffnet das Terminal (`<name>@jump:~> jump rentenhimmel`), dann
+geht es bei 8000 m weiter; `BEENDEN` beendet die Runde regulär mit `GAME OVER`, der Score wird gespeichert.
+Wer vorher stirbt, hat ganz normal Game Over; wer nach dem Finale wieder unter 8000 m fällt, bekommt es
+nicht noch einmal.
+
 **Seed:** Gleicher Seed, gleiche Map: dieselben Plattformen und Imps an denselben Stellen, auch nach einem
 Sturz. Nur die Fundstücke können abweichen, weil Herzen häufiger kommen, wenn welche fehlen. Runden mit
 eingegebenem Seed zählen ganz normal für die Bestenliste.
@@ -209,15 +238,16 @@ verlassen hat. Sie fliegt durch Imps und Exceptions, verliert keine Herzen und k
 Mit den Tasten **1** bis **9** (auch auf dem Ziffernblock) springt sie direkt an den Start der Zone 1 bis 9,
 nach oben wie nach unten (`CHEAT ON` erinnert daran). Die Welt dazwischen ist dieselbe wie beim Klettern.
 Übersprungene Zonen werden ohne Pause abgeschlossen: Ihre Sterne, Tickets, Meilensteine, Commits,
-Patchkabel, Deals und Roadmap-Items gelten als verpasst, Prio-Tickets eskalieren still, Release-Tags
-brauchen still ihren Hotfix, Glasfaser-Uplinks bleiben still down, Großaufträge gehen still verloren,
-Kundenzusagen werden still gebrochen. Hintergrund, Musik und Banner sind die der Zone, und der Score
+Patchkabel, Deals, Roadmap-Items und Zahlen gelten als verpasst, Prio-Tickets eskalieren still,
+Release-Tags brauchen still ihren Hotfix, Glasfaser-Uplinks bleiben still down, Großaufträge gehen still
+verloren, Kundenzusagen werden still gebrochen, Budget-Ordner werden still gestrichen. Mit **9** entfällt
+das Finale. Hintergrund, Musik und Banner sind die der Zone, und der Score
 zählt ab ihrer Höhe. Geht es danach über die nächste Zonengrenze, kommt der Zonenwechsel wie gewohnt.
 Noch einmal dreimal **Ü** schaltet ihn wieder aus. Eine Runde, in der der Cheat an war, wird **nicht
 gespeichert**.
 
 Anzeige im Spiel: der Score groß in einem Reiter auf der oberen Rahmenkante, darunter `HI` (Platz 1) und `NEXT` (der nächste Platz der Top 10,
-den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine, in Development die Commits, in Operations die Patchkabel, im Vertrieb die Deals, im Produktmanagement die Roadmap-Items) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
+den man noch überholen kann). Oben rechts, unter den Herzen, stehen klein die Sterne der Hotline (in Professional Service die Tickets, in Projektmanagement die Meilensteine, in Development die Commits, in Operations die Patchkabel, im Vertrieb die Deals, im Produktmanagement die Roadmap-Items, im Chefsessel die Zahlen) und der Seed der Runde. Am linken Rand zeigt der Höhenmeter den Fortschritt in der aktuellen Zone
 (10 px = 1 m).
 
 Alle 1000 m beginnt eine neue **Zone**: Hotline, Professional Service, Projektmanagement, Development,
@@ -228,16 +258,16 @@ weiter, auf einer Plattform genau an der Grenze. Den Hintergrund der neuen Zone 
 blendet über, während sich das Terminal schließt, und bleibt, auch wenn man wieder unter die Grenze fällt.
 In den letzten und ersten 50 m jeder Zone gibt es keine Fundstücke und keine Imps: Am Start einer Zone
 wartet nichts direkt neben einem, und Sterne oder Tickets lassen sich noch vor dem Zonenwechsel einsammeln. **Leertaste**/**Enter** überspringt die Pause. Jede
-Zone hat eigene Musik und einen eigenen Hintergrund (Chefsessel und Rentenhimmel vorerst eine Platzhalterfarbe) und eigene
+Zone hat eigene Musik und einen eigenen Hintergrund (Rentenhimmel vorerst eine Platzhalterfarbe) und eigene
 Sonderplattformen und Imps. **Schwerer wird es vorerst nicht:** Abstände, bewegte Plattformen, Federn und
 die Zahl der Imps bleiben überall wie am Start der Hotline, Stacheln gibt es keine (Schalter
 `DIFFICULTY_RISES` in `frontend/src/game/zones.ts`; eingeschaltet werden die Zonen schwerer: größere
-Abstände, mehr bewegte Plattformen, mehr Imps). Ab Zone 8 bringen **Punkte-Fundstücke** +200
+Abstände, mehr bewegte Plattformen, mehr Imps). Im Rentenhimmel bringen **Punkte-Fundstücke** +200
 (vorerst ein farbiger Kreis mit der Zonennummer); in der Hotline steht an ihrer Stelle das Rückruf-Telefon,
 in Professional Service sind es Tickets und der Remote-Laptop, in Projektmanagement Meilensteine und die
 Ressource, in Development Commits, Release-Tags und Claude Code, in Operations Patchkabel, Werkzeugkoffer
 und USV, im Vertrieb Deals, Umsatzkurve und Visitenkarte, im Produktmanagement Roadmap-Items, Kundenlob
-und Post-it-Block.
+und Post-it-Block, im Chefsessel Zahlen, Budget-Ordner und der Goldene Fallschirm.
 
 Plattformen: grün = normal, blau = bewegt sich, braun = bricht weg (trägt nicht), Feder = Super-Sprung;
 in der Hotline weiße Wolke = „Bitte warten“ (friert immer wieder für 2 s ein, gehört aber zum Weg nach oben).
@@ -251,6 +281,8 @@ fällt zurück;
 nur im Produktmanagement: gelb mit Warndreieck = „Schnell weiter“ (kostet Punkte, solange man darauf
 steht), rosa mit `+1` = Scope Creep (wird mit jedem Absprung schmaler), hellblau mit Kalender = „Kommt in
 Q3“ (weicht einmal nach oben aus);
+nur im Chefsessel: Schreibtischschublade = fährt heraus und wieder hinein, ganz drin trägt sie nicht,
+Bürodrehstuhl = federt, dreht die Figur und wirft sie zur Seite;
 ab Operations: **Stacheln** – wer darauf landet, verliert ein Herz (vorerst aus, siehe oben).
 Ab 150 m tauchen **Imps** auf, alle im T-Shirt mit IMP-Logo: abschießen oder von oben draufspringen.
 Telefon-Imps wackeln auf der Stelle (50 Punkte), Flieger-Imps fliegen quer durchs Bild (75), Deadline-Imps

@@ -363,6 +363,79 @@ export const EFFECTS = {
   quarter: [{ wave: 'square', freq: n('C6'), duration: 0.1, volume: 0.15, duty: 0.25 }],
   /** The quarter column drops back to Q1: a sweep down. */
   quarterReset: [{ wave: 'square', freq: n('C6'), to: n('C5'), duration: 0.3, volume: 0.14, duty: 0.25 }],
+  /** A report delivered (Chefsessel): paper slides over the desk, then a short "pling" of approval. */
+  figures: [
+    { wave: 'noise', freq: 5000, to: 2500, duration: 0.06, volume: 0.3 },
+    { wave: 'square', freq: n('G5'), duration: 0.05, volume: 0.15, envelope: 'hold', duty: 0.25, at: 0.06 },
+    { wave: 'triangle', freq: n('D6'), duration: 0.2, volume: 0.3, at: 0.1 },
+  ],
+  /** The budget folder delivered: the folder thumps on the desk, and a chord goes up. */
+  budget: [
+    { wave: 'triangle', freq: 140, to: 70, duration: 0.1, volume: 0.6 },
+    { wave: 'noise', freq: 900, duration: 0.05, volume: 0.35, at: 0 },
+    ...['C5', 'E5', 'G5', 'C6'].map((note, i): Tone => ({ wave: 'square', freq: n(note), duration: 0.28 - i * 0.04, volume: 0.13, at: 0.1 + i * 0.05 })),
+  ],
+  /** A budget folder missed: the budget is cut, a pair of scissors and a trombone going down. */
+  budgetCut: [
+    { wave: 'noise', freq: 6000, duration: 0.03, volume: 0.35 },
+    { wave: 'noise', freq: 6000, duration: 0.03, volume: 0.35, at: 0.07 },
+    { wave: 'saw', freq: n('E4'), to: n('B3'), duration: 0.45, volume: 0.2, at: 0.14, vibrato: { depth: 0.5, rate: 6 } },
+  ],
+  /** Every budget folder delivered: the figures are right, a stamp and a fanfare. */
+  figuresRight: [
+    { wave: 'noise', freq: 600, duration: 0.07, volume: 0.5 },
+    ...arpeggio(['D4', 'F#4', 'A4', 'D5', 'F#5'], 0.07, 'square', 0.22, 'hold'),
+    { wave: 'square', freq: n('A5'), duration: 0.12, volume: 0.22, envelope: 'hold' },
+    { wave: 'square', freq: n('D6'), duration: 0.6, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
+  ],
+  /** A golden parachute collected: a coin chime and a glittering run up. */
+  goldenChute: [
+    { wave: 'triangle', freq: n('E6'), duration: 0.06, volume: 0.3, envelope: 'hold' },
+    ...arpeggio(['A5', 'C#6', 'E6', 'A6'], 0.05, 'triangle', 0.25),
+  ],
+  /** The golden parachute caught a fall: the fabric opens, then the severance rings like a till. */
+  severance: [
+    { wave: 'noise', freq: 500, to: 200, duration: 0.3, volume: 0.5 },
+    { wave: 'square', freq: n('E6'), duration: 0.05, volume: 0.16, envelope: 'hold', duty: 0.25, at: 0.3 },
+    { wave: 'triangle', freq: n('B6'), duration: 0.2, volume: 0.28, at: 0.34 },
+    { wave: 'triangle', freq: n('E7'), duration: 0.35, volume: 0.22, at: 0.5 },
+  ],
+  /** A desk drawer slides out: wood gliding. */
+  drawerOpen: [{ wave: 'noise', freq: 700, to: 1100, duration: 0.25, volume: 0.25 }],
+  /** A desk drawer shuts: a dull "klonk". */
+  drawerClose: [
+    { wave: 'noise', freq: 1100, to: 600, duration: 0.18, volume: 0.25 },
+    { wave: 'triangle', freq: 120, to: 60, duration: 0.15, volume: 0.6, at: 0.16 },
+  ],
+  /** Thrown by the swivel chair: the spring, the squeak of its joint and a "whoosh". */
+  swivel: [
+    { wave: 'square', freq: 180, to: 900, duration: 0.3, volume: 0.22, vibrato: { depth: 2, rate: 18 } },
+    { wave: 'sine', freq: 1900, to: 2300, duration: 0.12, volume: 0.18, vibrato: { depth: 3, rate: 40 }, at: 0.05 },
+    { wave: 'noise', freq: 1500, to: 400, duration: 0.35, volume: 0.3, at: 0.1 },
+  ],
+  /** The finale begins: a long fanfare. */
+  finale: [
+    ...arpeggio(['C4', 'E4', 'G4', 'C5'], 0.12, 'square', 0.26, 'hold'),
+    { wave: 'square', freq: n('E5'), duration: 0.2, volume: 0.26, envelope: 'hold' },
+    { wave: 'square', freq: n('G5'), duration: 0.2, volume: 0.26, envelope: 'hold' },
+    { wave: 'square', freq: n('C6'), duration: 0.9, volume: 0.26, vibrato: { depth: 0.3, rate: 7 } },
+    { wave: 'triangle', freq: n('C3'), duration: 1.6, volume: 0.5, at: 0.48, envelope: 'hold' },
+  ],
+  /** The boss floats up into Rentenhimmel: a rising glockenspiel. */
+  bossLeaves: ['C6', 'D6', 'E6', 'G6', 'A6', 'C7', 'D7', 'E7'].map((note, i): Tone => ({ wave: 'sine', freq: n(note), duration: 0.35, volume: 0.3, at: i * 0.11 })),
+  /** Landed in the boss's chair: the leather creaks. */
+  chairLand: [
+    { wave: 'triangle', freq: 110, to: 60, duration: 0.12, volume: 0.6 },
+    { wave: 'saw', freq: 90, to: 140, duration: 0.3, volume: 0.15, at: 0.08, vibrato: { depth: 3, rate: 22 } },
+  ],
+  /** The photo for "Mitarbeiter des Monats": the camera clicks, the flash whines. */
+  portrait: [
+    { wave: 'noise', freq: 4000, duration: 0.03, volume: 0.45 },
+    { wave: 'noise', freq: 2000, duration: 0.04, volume: 0.35, at: 0.06 },
+    { wave: 'sine', freq: 2500, to: 5000, duration: 0.4, volume: 0.12, at: 0.1 },
+  ],
+  /** The dialog: a choice moves. */
+  dialogMove: [{ wave: 'square', freq: n('A5'), duration: 0.05, volume: 0.15, duty: 0.25 }],
   /** The customer satisfaction of the hotline is shown. */
   rating: [
     ...arpeggio(['E5', 'G5', 'B5'], 0.08, 'square', 0.22, 'hold'),

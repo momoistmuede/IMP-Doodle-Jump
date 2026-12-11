@@ -126,6 +126,16 @@ export const SPRITES = {
   curve: { file: 'curve.svg', x: 0, y: 0, width: 24, height: 24 },
   /** Business card of Vertrieb: as a power-up and in front of its bar in the HUD. */
   card: { file: 'card.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Figures of Chefsessel, a report with a bar chart: as a power-up, in the HUD and in its report. */
+  figures: { file: 'figures.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Budget folder of Chefsessel, "2027": as a power-up (with a golden glow) and in its report. */
+  budget: { file: 'budget.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Golden parachute of Chefsessel: as a power-up and in the HUD while the player holds it. */
+  goldenChute: { file: 'golden-chute.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** The parachute in gold, when a golden parachute caught the fall. */
+  'parachute-gold': { file: 'parachute-gold.svg', x: -32, y: -50, width: 64, height: 56 },
+  /** Swivel chair of Chefsessel, as wide as a platform; the seat's top is the platform's top. */
+  'swivel-chair': { file: 'swivel-chair.svg', x: 0, y: -16, width: 68, height: 52 },
   /** The rival of Vertrieb, looking right; his box (RIVAL_WIDTH × RIVAL_HEIGHT) from its top middle. */
   rival: { file: 'rival.svg', x: -18, y: -5, width: 36, height: 48 },
   /** The IMP logo on every imp's shirt, centred on the anchor point. */

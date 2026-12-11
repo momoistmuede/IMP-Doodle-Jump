@@ -54,6 +54,27 @@ import {
   type DealState,
   type Rival,
 } from './vertrieb';
+import {
+  bringBackFigures,
+  collectGoldenChute,
+  deliverFigure,
+  DRAWER_BODY,
+  DRAWER_WIDTH,
+  drawerOpen,
+  figuresReport,
+  finishChefsessel,
+  leaveFigures,
+  moveDrawer,
+  newDrawer,
+  placeFigure,
+  severance,
+  spinOff,
+  tickChefsessel,
+  type FiguresReport,
+  type FiguresState,
+  type Throw,
+} from './chefsessel';
+import { startFinale, updateFinale, type ZoneReport } from './finale';
 
 export type { MonsterKind } from './zones';
 
@@ -405,6 +426,13 @@ export const RAID_DISK = 30;
 export const DEAL_COUNT = 25;
 export const BIG_DEAL_COUNT = 5;
 export const DEAL_TOTAL = DEAL_COUNT + BIG_DEAL_COUNT;
+/**
+ * Figures, the collectible of Chefsessel, and between them the budget folders (chefsessel.ts):
+ * FIGURES_TOTAL in all. Here, as FIXED_SPAWNS needs them; the rest of Chefsessel is in chefsessel.ts.
+ */
+export const FIGURES_COUNT = 25;
+export const BUDGET_COUNT = 5;
+export const FIGURES_TOTAL = FIGURES_COUNT + BUDGET_COUNT;
 
 /**
  * Roadmap items, the collectible of Produktmanagement, and between them the customer promises
@@ -438,7 +466,9 @@ export type PlatformKind =
   | 'hurry'
   | 'scope'
   | 'later'
-  | 'postit';
+  | 'postit'
+  | 'drawer'
+  | 'swivel';
 
 export interface Platform {
   id: number;
@@ -487,6 +517,10 @@ export interface Platform {
   later?: { at: number | null; done: boolean };
   /** A stuck post-it (Produktmanagement): when it comes off (the clock's time). */
   postit?: number;
+  /** Desk drawers: which way it slides out (−1 left, +1 right), its inner end at the desk, how far out it was in the last frame (0 to 1). */
+  drawer?: { side: -1 | 1; anchor: number; out: number };
+  /** Swivel chairs: throws so far, and when the last one was (the clock's time) and which way (−1, 1), for the seat turning after. */
+  swivel?: { throws: number; at: number; direction: number };
 }
 
 export interface Monster {
@@ -550,7 +584,10 @@ export type PowerUpKind =
   | 'praise'
   | 'notes'
   | 'promise'
-  | 'roadmap';
+  | 'roadmap'
+  | 'goldenChute'
+  | 'budget'
+  | 'figures';
 
 export interface PowerUp {
   id: number;
@@ -569,6 +606,8 @@ export interface PowerUp {
   port?: string;
   /** Deals: the customer's sector, e.g. "PHARMA" (`dealSector`). */
   sector?: string;
+  /** Figures: the key figure on the report, e.g. "EBIT 8,4 %" (`figureKpi`). */
+  kpi?: string;
   /** Pulled in by the jetpack: it flies to the player (`magnet`). */
   pulled?: boolean;
   /** Tickets: seconds since remote maintenance shot a VPN tunnel to it; at TUNNEL_TIME it is fixed. */
@@ -658,6 +697,10 @@ export interface Input {
    * Claude Code; a key held since before does not.
    */
   interrupt: boolean;
+  /** One shot: Esc was pressed (the finale skips its review). */
+  escape: boolean;
+  /** The mouse over the game, in world pixels of the screen, and a click (one shot); null when it is elsewhere. */
+  pointer: { x: number; y: number; click: boolean } | null;
 }
 
 /** What steers the player in a frame: the keys, or Claude Code. `move` from −1 (left) to 1 (right). */
@@ -783,6 +826,34 @@ export type GameEvent =
   /** The quarter column the player stands on grew to `stage` (1 to 3: Q2 to Q4), or starts to fall back to Q1. */
   | { type: 'quarter'; stage: number }
   | { type: 'quarterReset' }
+  /** Delivered a report of Chefsessel with its key figure (`kpi`), or a budget folder. */
+  | { type: 'figures'; x: number; y: number; points: number; kpi: string }
+  | { type: 'budget'; x: number; y: number; points: number }
+  /** A budget folder left the screen: the budget is cut, `points` (negative) are deducted. */
+  | { type: 'budgetCut'; points: number }
+  /** Chefsessel is done: its figures, delivered and missed. */
+  | { type: 'figuresReport'; report: FiguresReport }
+  /** Collected a golden parachute; and it caught a fall and paid the severance. */
+  | { type: 'goldenChute'; x: number; y: number }
+  | { type: 'severance'; points: number }
+  /** A desk drawer on screen slid out, or shut. */
+  | { type: 'drawerOpen' }
+  | { type: 'drawerClose' }
+  /** A swivel chair threw the player, or the team mate (`buddy`). */
+  | { type: 'swivel'; x: number; y: number; buddy: boolean }
+  /**
+   * The finale (finale.ts): it starts, the boss rises, the player lands in the chair, the photo; a report
+   * of the review with the sound of its pause; the question, a choice, and the answer.
+   */
+  | { type: 'finale' }
+  | { type: 'bossLeaves' }
+  | { type: 'chairLand' }
+  | { type: 'portrait' }
+  | { type: 'review'; sound: GameEvent | null; first: boolean }
+  | { type: 'retireQuestion' }
+  | { type: 'dialogMove' }
+  | { type: 'retire' }
+  | { type: 'ascend' }
   /** Collected a remote laptop (Professional Service): remote maintenance starts. */
   | { type: 'laptop'; x: number; y: number }
   /** Remote maintenance shot a VPN tunnel to a ticket. */
@@ -961,6 +1032,19 @@ export interface GameState {
   curveTrail: CurveTrail | null;
   /** Seconds of the business card left (0 = none): deals nearby fly to the player. */
   card: number;
+  /**
+   * Reports and budget folders of Chefsessel, each as it was placed in this world (bottom up) and what
+   * became of it: delivered, missed or still open. Final once the zone is done (`figuresReport`).
+   */
+  figures: FiguresState;
+  /** Golden parachutes held (0 or 1): the next fall costs no heart. The canopy is gold while one is open. */
+  goldenChutes: number;
+  goldParachute: boolean;
+  /** The throws of a swivel chair still drifting the player or the team mate sideways. */
+  throws: { player: Throw | null; buddy: Throw | null };
+  /** Every report a zone change showed so far, for the finale's review; and whether the finale has been. */
+  reports: ZoneReport[];
+  finaleDone: boolean;
   nextId: number;
   /** The world comes from this seed (seed.ts): each step of the chain gets its own random numbers from it. */
   seed: number;
@@ -1032,6 +1116,9 @@ const FIXED_SPAWNS: Partial<Record<PowerUpKind, { zone: number; count: number; s
   notes: { zone: 6, count: 2 }, // Produktmanagement: the post-it pad
   promise: { zone: 6, count: PROMISE_COUNT, slack: 300, ...COLLECTIBLE_PARTS }, // Produktmanagement: the customer promises
   roadmap: { zone: 6, count: ROADMAP_COUNT, slack: 100, ...COLLECTIBLE_PARTS },
+  goldenChute: { zone: 7, count: 2 }, // Chefsessel: the golden parachute
+  budget: { zone: 7, count: BUDGET_COUNT, slack: 300, ...COLLECTIBLE_PARTS }, // Chefsessel: the budget folders
+  figures: { zone: 7, count: FIGURES_COUNT, slack: 100, ...COLLECTIBLE_PARTS },
 };
 
 const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
@@ -1239,6 +1326,13 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
   // fixed places (`FIXED_SPAWNS`); missed, a promise costs points (`leaveRoadmap`). The promise goes first when both are due.
   promise: { ...fixedSpawn('promise', (state) => !state.roadmap.final), collect: (state, powerUp) => collectRoadmap(state, powerUp) },
   roadmap: { ...fixedSpawn('roadmap', (state) => !state.roadmap.final), collect: (state, powerUp) => collectRoadmap(state, powerUp) },
+  // Only in Chefsessel, twice (`FIXED_SPAWNS`): the golden parachute catches the next fall with a severance
+  // (`severance`). The player holds one and keeps it beyond Chefsessel; another one gives points instead.
+  goldenChute: { ...fixedSpawn('goldenChute'), collect: (state, powerUp) => collectGoldenChute(state, powerUp) },
+  // The collectible of Chefsessel, FIGURES_COUNT reports and BUDGET_COUNT budget folders at fixed places
+  // (`FIXED_SPAWNS`); missed, a budget folder costs points (`leaveFigures`). The folder goes first when both are due.
+  budget: { ...fixedSpawn('budget', (state) => !state.figures.final), collect: (state, powerUp) => deliverFigure(state, powerUp) },
+  figures: { ...fixedSpawn('figures', (state) => !state.figures.final), collect: (state, powerUp) => deliverFigure(state, powerUp) },
 };
 
 /**
@@ -1417,6 +1511,7 @@ export interface ZoneResults {
   cables: CableReport | null;
   deals: DealReport | null;
   roadmap: RoadmapReport | null;
+  figures: FiguresReport | null;
 }
 
 export function zoneResults(state: GameState): ZoneResults {
@@ -1429,6 +1524,7 @@ export function zoneResults(state: GameState): ZoneResults {
     cables: cableReport(state.cables),
     deals: dealReport(state.deals),
     roadmap: roadmapReport(state.roadmap),
+    figures: figuresReport(state.figures),
   };
 }
 
@@ -1508,7 +1604,7 @@ function glide(platform: Platform, time: number): { x: number; y: number } {
 
 /** Whether a platform moves: then no spikes beside it, no power-up on it. */
 function moves(platform: Platform): boolean {
-  return platform.vx !== 0 || platform.kind === 'vertical' || platform.kind === 'branch' || platform.kind === 'merge' || platform.kind === 'slump' || platform.kind === 'quarter';
+  return platform.vx !== 0 || platform.kind === 'vertical' || platform.kind === 'branch' || platform.kind === 'merge' || platform.kind === 'slump' || platform.kind === 'quarter' || platform.kind === 'drawer';
 }
 
 /**
@@ -1539,7 +1635,7 @@ export function platformAt(state: GameState, platform: Platform, ahead: number):
 }
 
 export function createInput(): Input {
-  return { left: false, right: false, jump: false, fire: false, skip: false, up: false, down: false, interrupt: false };
+  return { left: false, right: false, jump: false, fire: false, skip: false, up: false, down: false, interrupt: false, escape: false, pointer: null };
 }
 
 /** A new round; its world comes from `seed`, the same seed gives the same platforms and imps. */
@@ -1624,6 +1720,12 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     curve: 0,
     curveTrail: null,
     card: 0,
+    figures: { items: [], final: false },
+    goldenChutes: 0,
+    goldParachute: false,
+    throws: { player: null, buddy: null },
+    reports: [],
+    finaleDone: false,
     nextId: 2,
     seed,
     fills: 0,
@@ -1698,6 +1800,7 @@ export function update(state: GameState, input: Input, dt: number): void {
     }
   }
   tickVertrieb(state, dt);
+  tickChefsessel(state, dt);
   const player = state.player;
   player.shootPose = Math.max(0, player.shootPose - dt);
   runAgent(state, input, dt);
@@ -1773,7 +1876,9 @@ export function update(state: GameState, input: Input, dt: number): void {
  * first zone change makes the hotline's rating final, the second the ticket report of Professional
  * Service, the third the milestones of Projektmanagement, the fourth the commits of Development, the
  * fifth the patch cables of Operations, the sixth the deals of Vertrieb, the seventh the roadmap of
- * Produktmanagement; the pause shows them.
+ * Produktmanagement; the pause shows them. Each report shown goes into `state.reports`. At the end of
+ * Chefsessel its figures go there only: the finale comes instead of the pause and shows them last in its
+ * review (finale.ts).
  */
 function startZoneChange(state: GameState, zone: number) {
   state.events.push({ type: 'zoneChange', zone });
@@ -1785,6 +1890,7 @@ function startZoneChange(state: GameState, zone: number) {
   const cables = zone >= 5 ? finishOperations(state) : null;
   const deals = zone >= 6 ? finishVertrieb(state) : null;
   const roadmap = zone >= 7 ? finishProduktmanagement(state) : null;
+  const figures = zone >= 8 ? finishChefsessel(state) : null;
   const summary: ZoneSummary | null =
     rating !== null
       ? { kind: 'satisfaction', rating, stars: starReport(state.stars)! }
@@ -1800,9 +1906,21 @@ function startZoneChange(state: GameState, zone: number) {
                 ? { kind: 'deals', report: deals }
                 : roadmap !== null
                   ? { kind: 'roadmap', report: roadmap }
-                  : null;
+                  : figures !== null
+                    ? { kind: 'figures', report: figures }
+                    : null;
+  if (summary !== null) {
+    state.reports.push({ zone, summary, sound: reportSound(state, summary) });
+  }
+  const finale = startFinale(state, zone);
   state.phase = 'zoneChange';
-  state.zoneChange = { zone, time: 0, summary };
+  state.zoneChange = finale ? { zone, time: 0, summary: null, finale } : { zone, time: 0, summary };
+}
+
+/** The event a report made its sound with (the stamp and fanfare when everything was collected). */
+function reportSound(state: GameState, summary: ZoneSummary): GameEvent | null {
+  const made = (event: GameEvent) => (summary.kind === 'satisfaction' ? event.type === 'satisfaction' : 'report' in event && event.report === summary.report);
+  return state.events.find(made) ?? null;
 }
 
 /**
@@ -1812,6 +1930,9 @@ function startZoneChange(state: GameState, zone: number) {
  */
 function updateZoneChange(state: GameState, input: Input, dt: number) {
   const change = state.zoneChange!;
+  if (change.finale && updateFinale(state, input, dt)) {
+    return; // the finale first (finale.ts), then the terminal as at any zone change
+  }
   const timeline = zoneChangeTimeline(change.zone, change.summary);
   const skip = input.skip && change.time >= ZONE_CHANGE_SKIP_GRACE && change.time < timeline.close;
   // Skipped keys stay silent: the clock goes straight to the closing window.
@@ -1943,6 +2064,7 @@ function updateIntro(state: GameState, input: Input, dt: number) {
     Object.assign(state, startOfWorld(state.platforms[0]));
     generatePlatforms(state);
     state.roadmap.items = []; // the roadmap of the way down goes with it, placed again on the way up
+    state.figures.items = []; // the figures of the way down go with it, placed again on the way up
     player.y = state.startY;
     player.vy = 0;
     player.standingOn = state.platforms[0].id;
@@ -1976,6 +2098,10 @@ function movePlatforms(state: GameState, dt: number) {
     if (platform.kind === 'slump' || platform.kind === 'quarter') {
       moveSalesPlatform(state, platform, dt); // up and down only (vertrieb.ts)
       platform.dx = 0;
+      continue;
+    }
+    if (platform.drawer) {
+      moveDrawer(state, platform); // out of its desk and back in (chefsessel.ts)
       continue;
     }
     if (platform.branch || platform.merge) {
@@ -2120,7 +2246,9 @@ function movePlayer(state: GameState, input: Control, dt: number) {
     landing.crumble = CRUMBLE_DELAY;
   }
   landOn(state, landing, player.x);
-  if (landing.spring) {
+  if (landing.swivel) {
+    spinOff(state, landing, 'player'); // a spring jump with a throw to one side (chefsessel.ts)
+  } else if (landing.spring) {
     player.vy = -SPRING_VELOCITY;
     state.events.push({ type: 'spring' });
   } else if (input.jump) {
@@ -2264,17 +2392,24 @@ function fellOff(state: GameState) {
     agentReturn(state);
     return;
   }
-  if (state.callbacks > 0) {
+  // A golden parachute catches the fall first, with the severance (chefsessel.ts); then the "Rückruf" phone.
+  const golden = severance(state);
+  if (!golden && state.callbacks > 0) {
     recall(state);
     return;
   }
-  state.lives--;
+  if (!golden) {
+    state.lives--;
+  }
   if (state.lives === 0) {
     state.events.push({ type: 'hurt', cause: 'fall' }, { type: 'death' });
     state.over = true;
     return;
   }
-  state.events.push({ type: 'hurt', cause: 'fall' }, { type: 'parachuteOpen' });
+  if (!golden) {
+    state.events.push({ type: 'hurt', cause: 'fall' });
+  }
+  state.events.push({ type: 'parachuteOpen' });
   const player = state.player;
   const oldBottom = state.cameraY + VIEW_HEIGHT;
   const rescue = newPlatform(state, 0, oldBottom + PARACHUTE_DROP, 'rescue', RESCUE_PLATFORM_WIDTH);
@@ -2422,6 +2557,10 @@ export function jumpToZone(state: GameState, zone: number): void {
   }
   if (zone >= 7) {
     finishProduktmanagement(state);
+  }
+  if (zone >= 8) {
+    finishChefsessel(state);
+    state.finaleDone = true; // jumped past it: no finale
   }
   state.zone = zone;
   placeAtZoneStart(state, zone);
@@ -3033,6 +3172,10 @@ function buddyLand(state: GameState, buddy: Buddy, landing: Platform) {
     repair(state, landing);
   }
   buddy.y = landing.y - PLAYER_HEIGHT;
+  if (landing.swivel) {
+    spinOff(state, landing, 'buddy'); // thrown too (chefsessel.ts)
+    return;
+  }
   if (landing.spring) {
     buddy.vy = -SPRING_VELOCITY; // up to the score overlay at most (`buddyFly`)
     state.events.push({ type: 'spring' });
@@ -3110,7 +3253,7 @@ function steerBuddy(buddy: Buddy, dx: number, dt: number) {
  * (they throw it up again), a frozen cloud or a broken platform.
  */
 function standsOn(platform: Platform, time: number): boolean {
-  return !platform.broken && platform.kind !== 'breaking' && platform.kind !== 'spiked' && !platform.spring && !frozen(platform, time);
+  return !platform.broken && platform.kind !== 'breaking' && platform.kind !== 'spiked' && !platform.spring && !frozen(platform, time) && platform.kind !== 'swivel' && drawerOpen(platform);
 }
 
 /** Whether the feet of a figure at x are on the platform (as `feetOverlap`). */
@@ -3293,7 +3436,7 @@ function hopsFor(goal: BuddyGoal, player: Player, platform: Platform, spot: numb
 
 /** What Claude Code comes down on: what the team mate stands on, and on its way up a spring too. */
 function agentLands(state: GameState, platform: Platform, goal: BuddyGoal): boolean {
-  return standsOn(platform, state.time) || (goal.kind === 'up' && platform.spring && !platform.broken && !frozen(platform, state.time));
+  return standsOn(platform, state.time) || (goal.kind === 'up' && (platform.spring || platform.kind === 'swivel') && !platform.broken && !frozen(platform, state.time));
 }
 
 /**
@@ -3310,7 +3453,7 @@ function agentGoal(state: GameState, ignored: readonly number[] = []): BuddyGoal
   const powerUps = state.powerUps.filter(
     (p) => !p.pulled && p.tunnel === undefined && !ignored.includes(p.id) && p.y >= state.cameraY + HUD_COVER && p.y + POWER_UP_SIZE <= bottom,
   );
-  const tags = powerUps.filter((p) => p.kind === 'tag' || p.kind === 'uplink' || p.kind === 'bigDeal' || p.kind === 'promise');
+  const tags = powerUps.filter((p) => p.kind === 'tag' || p.kind === 'uplink' || p.kind === 'bigDeal' || p.kind === 'promise' || p.kind === 'budget');
   const powerUp = nearestBy(tags.length > 0 ? tags : powerUps, (p) => Math.hypot(wrapDistance(centre.x, p.x + POWER_UP_SIZE / 2), p.y + POWER_UP_SIZE / 2 - centre.y));
   if (powerUp) {
     return { kind: 'powerUp', id: powerUp.id, x: powerUp.x + (POWER_UP_SIZE - PLAYER_WIDTH) / 2, y: powerUp.y + (POWER_UP_SIZE - PLAYER_HEIGHT) / 2 };
@@ -3480,6 +3623,9 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   if (special === 'cloud' && (height < CLOUD_START_HEIGHT || below.platforms.some((p) => p.kind === 'cloud'))) {
     special = null;
   }
+  if (special === 'drawer' && below.platforms.some((p) => p.kind === 'drawer')) {
+    special = null; // the same for the desk drawer
+  }
   const afterBranch = below.platforms.some((p) => p.kind === 'branch');
   const min = gapRange(height).min + (afterBranch ? BRANCH_RISE : 0);
   // A vertical platform rises by its amplitude above its base, a branch curve to its upper node: the
@@ -3524,6 +3670,13 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
     // Always carries, from its rest height (Q1) the next step is in reach: may stand alone (vertrieb.ts).
     platform = newPlatform(state, x, y, special);
     platform.phase = random() * QUARTER_CYCLE;
+  } else if (special === 'drawer') {
+    // Shut at most 2 s of its cycle, like a cloud: may stand alone. Its desk stays on screen (chefsessel.ts).
+    platform = newPlatform(state, clamp(x, DRAWER_BODY, WORLD_WIDTH - DRAWER_WIDTH - DRAWER_BODY), y, 'drawer', DRAWER_WIDTH);
+    newDrawer(platform, random());
+  } else if (special === 'swivel') {
+    platform = newPlatform(state, x, y, 'swivel'); // always carries, throws higher than any step: may stand alone
+    platform.swivel = { throws: 0, at: -Infinity, direction: 1 };
   } else if (special === 'vertical') {
     platform = newPlatform(state, x, y, 'vertical');
     platform.phase = random() * Math.PI * 2;
@@ -3667,6 +3820,9 @@ function maybeAddPowerUp(state: GameState, platform: Platform, random: Random) {
       if (kind === 'deal' || kind === 'bigDeal') {
         placeDeal(state, powerUp);
       }
+      if (kind === 'figures' || kind === 'budget') {
+        placeFigure(state, powerUp);
+      }
       state.powerUps.push(powerUp);
       state.lastPowerUpY[kind] = platform.y;
       return; // at most one per platform
@@ -3788,6 +3944,7 @@ function removeBelowScreen(state: GameState) {
   leaveCommits(state, gonePowerUps);
   leaveCables(state, gonePowerUps);
   leaveDeals(state, gonePowerUps);
+  leaveFigures(state, gonePowerUps);
   state.enemyBullets = state.enemyBullets.filter(onScreen);
 }
 
@@ -3989,6 +4146,7 @@ function bringBack(state: GameState) {
     }
   }
   bringBackDeals(state, returning); // a missed big deal's penalty too
+  bringBackFigures(state, returning); // a cut budget's penalty too
 }
 
 /** The items that pass `test`, and the others. */

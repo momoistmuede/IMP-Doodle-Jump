@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Zahl (Chefsessel): ein Bericht mit Balkendiagramm und Trendpfeil. Heller Schein und dunkle Konturen,
+       damit er sich von der dunklen Nussbaum-Vertäfelung abhebt. -->
+  <circle cx="12" cy="12" r="11.5" fill="#fef5e4" opacity="0.3"/>
+  <path d="M5 2 H15.5 L19 5.5 V22 H5 Z" fill="#ffffff" stroke="#3b3a2f" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M15.5 2 V5.5 H19" fill="#e8e2d4" stroke="#3b3a2f" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M7.5 4.6 H13 M7.5 6.6 H11.5" stroke="#9d9e9e" stroke-width="0.9" stroke-linecap="round"/>
+  <rect x="7.5" y="15" width="2.4" height="4.8" fill="#6aaee8" stroke="#3b3a2f" stroke-width="0.6"/>
+  <rect x="10.8" y="12.4" width="2.4" height="7.4" fill="#4caf50" stroke="#3b3a2f" stroke-width="0.6"/>
+  <rect x="14.1" y="9.6" width="2.4" height="10.2" fill="#ffd700" stroke="#3b3a2f" stroke-width="0.6"/>
+  <path d="M7 13 L10.6 10.4 L13 11.2 L17 7.6" fill="none" stroke="#c30827" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14.8 7.3 L17.4 7.3 L17.4 9.9" fill="none" stroke="#c30827" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6.8 19.9 H17.4" stroke="#3b3a2f" stroke-width="0.8"/>
+</svg>

@@ -174,10 +174,8 @@ Operations kommen Plattformen mit Stacheln dazu, die ein Herz kosten.
 | 4 · Development | 3000 m | Dunkler Bildschirm voller Programmcode | Kürzere, schnellere Plattformen und Bug-Imps mit Käferflügeln, die von oben mit Fehlermeldungen werfen | Elektronisch |
 | 5 · Operations | 4000 m | Rechenzentrum mit Serverschränken und blinkenden Lämpchen | **Plattformen mit Stacheln**: Wer darauf landet, verliert ein Herz. Dazu alle bisherigen Imps in neuem Look, z. B. mit Alarm-Pager statt Telefon | Pulsierend |
 | 6 · Vertrieb | 5000 m | Vertriebs-Dashboard: steigende Umsatzkurve, Balken pro Quartal, Umsatz nach Branche, Sales-Funnel | **Deals** zum Einsammeln und ein **Konkurrent**, der sie einem vor der Nase wegschnappt. Plattformen, die beim **Preisverfall** absacken, solange man draufsteht, und **Quartalssäulen**, die einen von Q1 bis Q4 hochtragen. Imps im Vertriebs-Look, z. B. mit Quartalsziel statt Deadline-Uhr | Schwungvoll |
-| 7 · Produktmanagement | 6000 m | Roadmap-Wand voller Post-its | Mehr Stacheln, Imps im Produkt-Look, z. B. mit Feature-Requests statt Papierfliegern | Hektisch |
-| 6 · Vertrieb | 5000 m | Messestand, Umsatzkurven, Pokale | Mehr Stacheln, Imps im Vertriebs-Look, z. B. mit Quartalsziel statt Deadline-Uhr | Schwungvoll |
 | 7 · Produktmanagement | 6000 m | Roadmap-Wand auf Karopapier: Post-its mit Kundenwünschen, Compliance, Account-Ideen und Quick Wins | **Roadmap-Items** zum Einsammeln. Plattformen, die Punkte kosten, solange man auf ihnen steht (**„Schnell weiter“**), die mit jedem Sprung schmaler werden (**„Nur noch ein kleines Feature“**) und die einmal nach oben ausweichen (**„Kommt in Q3“**). Imps im Produkt-Look, z. B. mit Feature-Requests statt Papierfliegern | Hektisch |
-| 8 · Chefsessel | 7000 m | Vorstandsetage über der Skyline. Im Hintergrund schwebt der Chefsessel, immer knapp außer Reichweite | Alles gemischt und dichter | Triumphal |
+| 8 · Chefsessel | 7000 m | Chefbüro bei Nacht: der Chef im roten Ledersessel fragt „Und? Wo sind meine Zahlen?“, auf dem Schreibtisch der Stapel „Budget 2027“ | **Zahlen** für den Chef, eine **Schreibtischschublade**, die immer wieder einfährt, und ein **Bürodrehstuhl**, der einen herumwirbelt und zur Seite wirft. Bei 8000 Metern das **Finale**: Man übernimmt den Chefsessel | Triumphal |
 
 **Die Gegner sind Imps:** kleine Fabelwesen, eine Art Kobold mit Hörnchen, spitzen Ohren und Schwanz. In
 jeder Zone sehen sie anders aus und haben andere Dinge dabei, passend zur Abteilung. Alle tragen aber
@@ -190,8 +188,10 @@ Die Bilder in der Spalte „So sieht es aus“ sind das Ziel. Am Anfang hat jede
 flächige Hintergrundfarbe (z. B. Hellblau für Professional Service, fast Schwarz für Development). Die
 richtigen Bilder im Pixel-Look kommen später dazu, ohne dass sich am Spiel etwas ändert.
 
-Der Chefsessel hat kein Ende. Bis 8000 Meter wird es noch schwerer, danach bleibt der Schwierigkeitsgrad
-gleich. Ab dort entscheidet, wer am längsten fehlerfrei durchhält.
+Der Chefsessel endet bei 8000 Metern mit dem **Finale**: Die Figur springt auf den Chefsessel, der Chef
+schwebt davon, und im Rahmen „Mitarbeiter des Monats“ hängt jetzt man selbst. Danach kommen alle Bilanzen
+der Runde noch einmal, und man entscheidet, ob man in den Rentenhimmel aufsteigt und endlos weiterspielt
+oder die Runde beendet.
 
 Wichtig: Das Spiel bleibt immer schaffbar. Es gibt in jeder Höhe einen Weg nach oben, der mit normalen
 Sprüngen erreichbar ist.
@@ -213,9 +213,9 @@ so, dass man sie erreichen kann.
 - Bringt sofort 200 Bonuspunkte. Es ist das häufigste Fundstück.
 - In jeder Zone sieht es anders aus, passend zur Abteilung: ein gelöstes Ticket an der Hotline, ein
   unterschriebenes Abnahmeprotokoll bei Professional Service, ein Meilenstein-Fähnchen im
-  Projektmanagement, ein grüner Build im Development, eine „99,9 % Uptime“-Lampe bei Operations und ein
-  Bonus-Scheck im Chefsessel. Im Vertrieb gibt es stattdessen Deals, im Produktmanagement Roadmap-Items
-  (siehe unten).
+  Projektmanagement, ein grüner Build im Development und eine „99,9 % Uptime“-Lampe bei Operations. Im
+  Vertrieb gibt es stattdessen Deals, im Produktmanagement Roadmap-Items, im Chefsessel Zahlen (siehe
+  unten).
 - Bis diese Bilder gezeichnet sind, ist es ein einfacher bunter Kreis mit der Zonennummer, in jeder Zone in
   einer anderen Farbe.
 
@@ -245,6 +245,14 @@ so, dass man sie erreichen kann.
 - Das **Kundenlob** ist ein Schutzschild: 10 Sekunden lang kostet kein Treffer ein Herz.
 - Mit dem **Post-it-Block** klebt man sich 15 Sekunden lang mit ↓ oder S selbst eine kleine Plattform unter
   die Füße, höchstens eine pro Sekunde; nach 3 Sekunden fällt sie ab.
+
+**Im Chefsessel**
+
+- **Zahlen** (ein Bericht mit Balkendiagramm) bringen Punkte; 30 liegen in der Zone, 5 davon sind die
+  Ordner **Budget 2027**, die mehr bringen. Verpasst man einen Budget-Ordner, wird das Budget gestrichen
+  und es gibt Abzug. Die Bilanz der Zahlen kommt im Finale, als letzte.
+- Der **Goldene Fallschirm** fängt den nächsten Sturz ab, ohne Herz, und bringt eine Abfindung von 500
+  Punkten.
 
 Später können weitere Fundstücke dazukommen, die eine Zeit lang wirken, z. B. ein Propellerhut oder ein
 Doppelschuss.

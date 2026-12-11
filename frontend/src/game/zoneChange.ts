@@ -1,3 +1,5 @@
+import type { FiguresReport } from './chefsessel';
+import type { Finale } from './finale';
 import type { RoadmapReport } from './produktmanagement';
 import type { DealReport } from './vertrieb';
 import { ZONE_NAMES } from './zones';
@@ -82,7 +84,8 @@ export type ZoneSummary =
   | { kind: 'commits'; report: CommitReport }
   | { kind: 'cables'; report: CableReport }
   | { kind: 'deals'; report: DealReport }
-  | { kind: 'roadmap'; report: RoadmapReport };
+  | { kind: 'roadmap'; report: RoadmapReport }
+  | { kind: 'figures'; report: FiguresReport };
 
 /**
  * The pause between two zones (see docs/konzept-arcade.md, 4.6): the screen dims; after the hotline,
@@ -98,6 +101,8 @@ export interface ZoneChange {
   time: number;
   /** Shown before the terminal; null = no summary stage. */
   summary: ZoneSummary | null;
+  /** At the end of Chefsessel: the finale comes before the terminal (finale.ts). */
+  finale?: Finale;
 }
 
 export interface ZoneChangeTimeline {
@@ -118,8 +123,8 @@ export interface ZoneChangeTimeline {
 }
 
 export const ZONE_CHANGE_DIM = 0.3;
-/** The ticket report, the milestones, the commits, the cables, the deals and the roadmap take a little longer: their bar, graph, panel, funnel or board fills first. */
-const SUMMARY_SECONDS: Record<ZoneSummary['kind'], number> = { satisfaction: 3, tickets: 3.5, milestones: 3.5, commits: 3.5, cables: 3.5, deals: 3.5, roadmap: 3.5 };
+/** The ticket report, the milestones, the commits, the cables, the deals, the roadmap and the figures take a little longer: their bar, graph, panel, funnel, board or report fills first. */
+const SUMMARY_SECONDS: Record<ZoneSummary['kind'], number> = { satisfaction: 3, tickets: 3.5, milestones: 3.5, commits: 3.5, cables: 3.5, deals: 3.5, roadmap: 3.5, figures: 3.5 };
 export const TERMINAL_OPEN = 0.35;
 /** The prompt stands alone for a moment before the first key. */
 const PROMPT_SECONDS = 0.5;
@@ -140,8 +145,13 @@ export function terminalPrompt(name: string): string {
   return `${name.trim().replace(/\s+/g, '-') || 'player'}@jump:~>`;
 }
 
+/** How long a summary is shown (after the dimming). */
+export function summarySeconds(summary: ZoneSummary): number {
+  return SUMMARY_SECONDS[summary.kind];
+}
+
 export function zoneChangeTimeline(zone: number, summary: ZoneSummary | null): ZoneChangeTimeline {
-  const summaryEnd = ZONE_CHANGE_DIM + (summary === null ? 0 : SUMMARY_SECONDS[summary.kind]);
+  const summaryEnd = ZONE_CHANGE_DIM + (summary === null ? 0 : summarySeconds(summary));
   const opened = summaryEnd + TERMINAL_OPEN;
   const command = zoneCommand(zone);
   const keys: number[] = [];

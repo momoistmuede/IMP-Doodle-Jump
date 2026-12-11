@@ -56,6 +56,10 @@ export const PALETTE = {
   /** The blues of its charts, light and strong: the bars per quarter, the sales funnel (quarter columns, the report). */
   salesBlueLight: '#cfe8fb',
   salesBlue: '#6aaee8',
+  /** The walnut of the wall panelling in Chefsessel's background picture (public/backgrounds/chefsessel.png). */
+  walnut: '#46332a',
+  /** Its leather: the red of the boss's chair. */
+  leather: '#6c1b22',
   /** Claude's orange: Claude Code's mascot and everything around it in Development (agent.svg). */
   claude: '#d97757',
   /** The squared paper of Produktmanagement's background picture, a roadmap wall (public/backgrounds/produktmanagement.png). */
