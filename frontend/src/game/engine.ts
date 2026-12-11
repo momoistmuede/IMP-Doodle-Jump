@@ -2157,6 +2157,7 @@ function updateIntro(state: GameState, input: Input, dt: number) {
     // shown on the way down, but the power-ups now depend on the hearts the player has then.
     Object.assign(state, startOfWorld(state.platforms[0]));
     generatePlatforms(state);
+    state.deals.items = []; // the deals of the way down go with them, placed again on the way up
     state.roadmap.items = []; // the roadmap of the way down goes with it, placed again on the way up
     state.figures.items = []; // the figures of the way down go with it, placed again on the way up
     player.y = state.startY;

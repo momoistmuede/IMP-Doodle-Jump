@@ -179,6 +179,20 @@ describe('vertrieb', () => {
       }
     });
 
+    it('the intro shows them on the way down, but only those placed again on the way up go into the report', () => {
+      const state = createGame(4, { intro: true });
+      expect(state.deals.items).toHaveLength(DEAL_TOTAL);
+      const input = { ...createInput(), skip: true };
+      for (let t = 0; t < 3 && state.phase === 'intro'; t += DT) {
+        update(state, input, DT);
+      }
+      expect(state.phase).toBe('playing');
+      expect(state.deals.items).toHaveLength(0);
+      fillRange(state, state.startY, state.startY - 80000);
+      expect(state.deals.items).toHaveLength(DEAL_TOTAL);
+      expect(new Set(state.deals.items.map((i) => i.id)).size).toBe(DEAL_TOTAL);
+    });
+
     it('carry a sector of the donut, the same ones with the same seed', () => {
       const sectors = (seed: number) => {
         const state = blankWorld(seed);
