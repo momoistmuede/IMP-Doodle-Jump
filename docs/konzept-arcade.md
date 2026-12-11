@@ -525,7 +525,7 @@ Zonenwechsel gibt es einen deutlichen Sprung.
 | 6 | Vertrieb | 5000–6000 m | Vertriebs-Dashboard auf hellem Grund: Kachel „Umsatz 2026 (T€)“ mit steigender Kurve, gestrichelter Ziellinie und `+23 %`, „Abschlüsse pro Quartal“ als Balken Q1 bis Q4 (21, 30, 37, 54), „Umsatz nach Branche“ als Donut (Klinik-Labore, Pharma, Lebensmittel, Umwelt), „Sales-Funnel“ Leads → Termine → Angebote → Deals (fertig, `vertrieb.png`) | Mix aller Typen inkl. Stacheln, **Preisverfall** (sinkt, solange man draufsteht, 4.13), **Quartalssäule** (wächst von Q1 bis Q4, 4.14) | Alle vier als Vertriebs-Imps, z. B. **Quartalsziel-Imp** statt Deadline-Imp; dazu der **Konkurrent**, der Deals wegschnappt (4.15) | Upbeat, 155 BPM |
 | 7 | Produktmanagement | 6000–7000 m | Roadmap-Wand auf Karopapier: Post-it-Cluster „Kundenwünsche“ (Etiketten größer, HPLC-Import, Mobile Scan), „Compliance“ (21 CFR Part 11, ISO 17025, Audit-Trail), „Account-Ideen“ (Anwendertreffen, Kundenportal, Schulung) und „Quick Wins“ (PDF-Befund, Favoriten, Dark Mode), dazu Sprechblasen „Roadmap Q2“, „Upgrade auf 5.3?“, „Priorität?“ (fertig, `produktmanagement.png`) | Mix aller Typen inkl. Stacheln, **„Schnell weiter“** (kostet Punkte, solange man steht, 4.16), **Scope Creep** (wird mit jedem Absprung schmaler, 4.17), **„Kommt in Q3“** (weicht einmal nach oben aus, 4.18) | Alle vier als Produkt-Imps, z. B. **Feature-Request-Imp** statt Flieger-Imp | Hektisch, 160 BPM |
 | 8 | Chefsessel | 7000–8000 m | Chefbüro bei Nacht: der Chef im roten Ledersessel vor dem Fenster mit Skyline und Mond, Sprechblase „Und? Wo sind meine Zahlen?“, die Urkunde `ISO 17025`, der Schreibtisch mit Becher „No. 1“, Namensschild `CHEF` und dem Stapel `BUDGET 2027`, unten links der Rahmen „Mitarbeiter des Monats“, in dem der Chef selbst hängt (fertig, `chefsessel.png`) | Mix aller Typen inkl. Stacheln, **Schreibtischschublade** (fährt aus und ein, eingefahren trägt sie nicht, 4.19), **Bürodrehstuhl** (federt, dreht und wirft zur Seite, 4.20); am Ende das **Finale** (4.21) | Alle vier als Chef-Imps mit goldenen Hörnern, dichter | Triumphal, 165 BPM |
-| 9 | Rentenhimmel | ab 8000 m (endlos) | Wolkeninseln im hellblauen Himmel: Hängematte zwischen Palmen („Mittagsschlaf ✓“), Golfgrün mit Fahne 18 („Golf um 10?“), Angler am Teich („Beißt was?“), Kaffeetafel unter dem Sonnenschirm („Kaffee & Kuchen 15 Uhr“) (fertig, `rentenhimmel.png`) | Mix aller Typen inkl. Stacheln, **Golfgrün mit Loch** (durchfallen bringt `HOLE IN ONE +500`, 4.22), **Kreuzfahrtschiff** (lang und langsam, 4.23) | Alle vier als Himmels-Imps in Weiß mit goldenen Hörnern; dazu der **Ehemalige Chef**, der einen mit „Nur eine kurze Frage …“ festhält (4.24) | Ruhige, helle Harfen-Arpeggien |
+| 9 | Rentenhimmel | ab 8000 m (endlos) | Wolkeninseln im hellblauen Himmel: Hängematte zwischen Palmen („Mittagsschlaf ✓“), Golfgrün mit Fahne 18 („Golf um 10?“), Angler am Teich („Beißt was?“), Kaffeetafel unter dem Sonnenschirm („Kaffee & Kuchen 15 Uhr“) (fertig, `rentenhimmel.png`) | Mix aller Typen inkl. Stacheln, **Golfgrün mit Loch** (durchfallen bringt `HOLE IN ONE +500`, 4.22), **Kreuzfahrtschiff** (lang und langsam, 4.23) | Keine Imps mehr: einziger Gegner ist der **Ehemalige Chef**, der einen mit „Nur eine kurze Frage …“ festhält (4.24) | Ruhige, helle Harfen-Arpeggien |
 
 Die Zonen 5–8 bringen die Stachelplattformen (4.4), Operations dazu seine RAID-Plattform und sein
 Kabel-Trampolin (4.11, 4.12), der Vertrieb Preisverfall, Quartalssäule und den Konkurrenten (4.13–4.15),
@@ -605,7 +605,7 @@ Heute rechnet `difficulty()` eine Zahl von 0 bis 1 aus der Höhe. Künftig liefe
 | Tempo bewegte Plattformen (px/s) | 90 | 110 | 130 | 150 | 170 | 180 | 190 | 200 | 215 | 230 |
 | Feder-Chance | 6 % | 5 % | 5 % | 4 % | 4 % | 3 % | 3 % | 3 % | 3 % | 3 % |
 | Anteil Spezialplattformen | – | 20 % | 20 % | 25 % | 25 % | 30 % | 30 % | 30 % | 32,5 % | 35 % |
-| Monster-Chance pro Plattform | 4 % | 6 % | 8 % | 11 % | 13 % | 15 % | 17 % | 19 % | 20,5 % | 22 % |
+| Monster-Chance pro Plattform | 4 % | 6 % | 8 % | 11 % | 13 % | 15 % | 17 % | 19 % | – (keine Imps) | – (keine Imps) |
 | Anteil Stachelplattformen an den Ködern | – | – | – | – | 30 % | 40 % | 50 % | 55 % | 57,5 % | 60 % |
 
 Der Bonus hängt am Verhalten, nicht an der Zone: Wackler 50, Flieger 75, Verfolger 100, Schütze 150.
@@ -1289,14 +1289,14 @@ eine Pause zum Durchatmen.
 
 ### 4.24 Ehemaliger Chef (Rentenhimmel)
 
-Der Gegner des Rentenhimmels ist kein Imp: der Chef von früher, jetzt selbst in Rente, mit Hawaiihemd auf
+Im Rentenhimmel gibt es keine Imps. Sein einziger Gegner ist der Chef von früher, jetzt selbst in Rente, mit Hawaiihemd auf
 einer kleinen Wolke und dem Telefon am Ohr. Loslassen kann er trotzdem nicht.
 
 - **Modell:** eine eigene Liste `state.retirement.bosses` (kein `Monster`, er hat keinen Imp-Look je
   Zone), wie der Konkurrent des Vertriebs (4.15).
 - **Erscheint** nur im Rentenhimmel: mit `FORMER_BOSS_CHANCE = 6 %` pro Kettenschritt, höchstens einer
   pro anderthalb Bildschirmhöhen (900 px), nicht in den Rändern der Zone (4.1). Ein eigener Zufallsstrom
-  pro Kettenschritt, die Imps bleiben, wie sie sind.
+  pro Kettenschritt. Imps entstehen im Rentenhimmel nicht (`monsters: []` in `ZONES`).
 - **Verhalten:** Er schwebt auf seiner Wolke und wippt leicht. Ist er im Bild, treibt er langsam
   (40 px/s) seitwärts auf die Figur zu, auf seiner Höhe.
 - **Hält fest:** Berührt ihn der Spieler (nicht von oben), ruft er „Nur eine kurze Frage …“: Der Spieler
@@ -1316,7 +1316,8 @@ einer kleinen Wolke und dem Telefon am Ohr. Loslassen kann er trotzdem nicht.
   (`question`). Er legt auf: Klick des Hörers (`questionEnd`). Erledigt: wie ein Imp.
 - **Tests:** hält 3 s fest, ohne Herz, dann ein Sprung, und er fragt nicht noch einmal; von oben, mit dem
   Cocktail und im Flug hält er nicht fest; ein Schuss erledigt ihn (+100), auch mitten in der Frage; der
-  Teamkollege schießt auf ihn; nur im Rentenhimmel, höchstens einer pro 900 px.
+  Teamkollege schießt auf ihn; nur im Rentenhimmel, höchstens einer pro 900 px; im Rentenhimmel entsteht
+  kein Imp, im Chefsessel darunter schon.
 
 ## 5. Power-ups
 

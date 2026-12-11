@@ -3819,16 +3819,18 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
 
   const monsterRandom = randoms.monster;
   const monsterY = y - MONSTER_HEIGHT - 30;
+  const monsterZone = zoneIndexAtPx(state.startY - monsterY);
+  const kinds = ZONES[monsterZone].monsters;
   if (
     withMonsters &&
+    kinds.length > 0 && // none in Rentenhimmel: its enemy is the former boss
     height > MONSTER_START_HEIGHT &&
     state.lastMonsterY - y > VIEW_HEIGHT &&
     !touchesZoneEdge(state, monsterY - MONSTER_BOB, monsterY + MONSTER_HEIGHT + MONSTER_BOB) &&
     monsterRandom() < params.monsterChance
   ) {
-    const zoneIndex = zoneIndexAtPx(state.startY - monsterY);
-    const kind = ZONES[zoneIndex].monsters[Math.floor(monsterRandom() * ZONES[zoneIndex].monsters.length)];
-    const monster = newMonster(state, kind, 30 + monsterRandom() * (WORLD_WIDTH - MONSTER_WIDTH - 60), monsterY, impSkin(zoneIndex, kind));
+    const kind = kinds[Math.floor(monsterRandom() * kinds.length)];
+    const monster = newMonster(state, kind, 30 + monsterRandom() * (WORLD_WIDTH - MONSTER_WIDTH - 60), monsterY, impSkin(monsterZone, kind));
     monster.phase = monsterRandom() * Math.PI * 2;
     monster.vx = (monsterRandom() < 0.5 ? -1 : 1) * FLYER_SPEED;
     monster.reload = SHOOT_INTERVAL * (0.5 + monsterRandom() * 0.5);

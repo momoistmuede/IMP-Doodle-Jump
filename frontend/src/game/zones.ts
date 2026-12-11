@@ -99,9 +99,12 @@ export interface Zone {
    * per chain step as with the default, so only the brown ones become more.
    */
   decoyChance?: number;
-  /** Monster behaviours that appear in this zone, and the imp look per behaviour. */
+  /**
+   * Monster behaviours that appear in this zone, and the imp look per behaviour. Rentenhimmel has none:
+   * its only enemy is the former boss (rentenhimmel.ts).
+   */
   monsters: readonly MonsterKind[];
-  imps: Readonly<Record<MonsterKind, ImpLook>>;
+  imps: Readonly<Partial<Record<MonsterKind, ImpLook>>>;
   params: ZoneParams;
 }
 
@@ -152,7 +155,7 @@ export const ZONES: readonly Zone[] = [
   { name: 'VERTRIEB', background: PALETTE.salesBoard, picture: 'vertrieb.png', track: 'vertrieb', specials: VERTRIEB_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.green, PALETTE.greenDark], { chaser: 'quartalsziel' }), params: p(95, 155, 0.4, 180, 0.03, 0.3, 0.15, 0.4) },
   { name: 'PRODUKTMANAGEMENT', background: PALETTE.roadmapPaper, picture: 'produktmanagement.png', track: 'produkt', specials: PRODUKT_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.pink, PALETTE.pinkDark], { flyer: 'feature' }), params: p(100, 160, 0.45, 190, 0.03, 0.3, 0.17, 0.5) },
   { name: 'CHEFSESSEL', background: PALETTE.walnut, picture: 'chefsessel.png', track: 'chefsessel', specials: CHEFSESSEL_SPECIALS, monsters: ALL_MONSTERS, imps: imps(RED, { chaser: 'quartalsziel' }, PALETTE.gold), params: p(105, 165, 0.5, 200, 0.03, 0.3, 0.19, 0.55) },
-  { name: 'RENTENHIMMEL', background: PALETTE.heaven, picture: 'rentenhimmel.png', track: 'rentenhimmel', specials: RENTENHIMMEL_SPECIALS, monsters: ALL_MONSTERS, imps: imps([PALETTE.white, PALETTE.grey], {}, PALETTE.gold), params: p(108, 168, 0.55, 215, 0.03, 0.325, 0.205, 0.575) },
+  { name: 'RENTENHIMMEL', background: PALETTE.heaven, picture: 'rentenhimmel.png', track: 'rentenhimmel', specials: RENTENHIMMEL_SPECIALS, monsters: [], imps: {}, params: p(108, 168, 0.55, 215, 0.03, 0.325, 0.205, 0.575) },
 ];
 
 /** From 9000 m on: the game gets no harder, only longer. */
@@ -239,7 +242,7 @@ export function impSkin(zone: number, kind: MonsterKind): string {
   return `${kind}@${zone}`;
 }
 
-export function impLook(skin: string): ImpLook {
+export function impLook(skin: string): ImpLook | undefined {
   const [kind, zone] = skin.split('@');
   return ZONES[Number(zone)].imps[kind as MonsterKind];
 }
