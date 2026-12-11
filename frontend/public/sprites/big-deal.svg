@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Großauftrag (Vertrieb): derselbe Handschlag in Gold über einem Vertrag mit rotem Siegel, in einem
+       goldenen Schein (render.ts lässt ihn pulsieren). -->
+  <circle cx="12" cy="12" r="11.5" fill="#ffd700" opacity="0.45"/>
+  <rect x="6" y="1.8" width="12" height="13.5" rx="1" fill="#fefae0" stroke="#3b3a2f" stroke-width="1"/>
+  <path d="M8 4.6 H16 M8 6.6 H13" stroke="#b7950b" stroke-width="0.9" stroke-linecap="round"/>
+  <circle cx="14.4" cy="10.4" r="2.6" fill="#e63946" stroke="#3b3a2f" stroke-width="0.9"/>
+  <path d="M15.3 9.3 Q14.6 8.8 14 9.2 Q13.3 9.8 13.4 10.6 Q13.6 11.8 14.6 11.8 Q15.1 11.8 15.4 11.5 M12.9 10.1 H14.8 M12.9 10.9 H14.6" fill="none" stroke="#fefae0" stroke-width="0.6" stroke-linecap="round"/>
+  <path d="M0.8 15.2 L6.2 12.8 L8.4 18.4 L2.8 21.2 Z" fill="#f1c40f" stroke="#3b3a2f" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M23.2 15.2 L17.8 12.8 L15.6 18.4 L21.2 21.2 Z" fill="#b7950b" stroke="#3b3a2f" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M6.6 14 Q9.4 12.4 12.3 13.4 L16.6 13.2 Q18.2 14.4 17.4 16.6 Q15.2 19.8 11.6 19.8 Q8.6 19.8 7.4 17.9 Z" fill="#ffd700" stroke="#3b3a2f" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M10.2 15.6 L14.8 15.3 M10.5 17.5 L14.2 17.3" stroke="#b7950b" stroke-width="0.8" stroke-linecap="round"/>
+  <path d="M8.6 13.7 Q10.4 13.1 12 13.7" fill="none" stroke="#ffffff" stroke-width="0.7" stroke-linecap="round" opacity="0.8"/>
+</svg>

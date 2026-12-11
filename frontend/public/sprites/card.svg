@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Visitenkarte (Vertrieb): eine weiße Karte, leicht schräg, mit blauem Streifen, kleinem Logo und
+       Namenszeilen, dahinter eine zweite Karte; blauer Schein. -->
+  <circle cx="12" cy="12" r="11.5" fill="#1d6fa5" opacity="0.3"/>
+  <g transform="rotate(-12 12 12)">
+    <rect x="3.5" y="7.5" width="18" height="11" rx="1.2" fill="#e6f7ff" stroke="#3b3a2f" stroke-width="1"/>
+    <rect x="2" y="5.5" width="18" height="11" rx="1.2" fill="#ffffff" stroke="#3b3a2f" stroke-width="1.1"/>
+    <rect x="2.6" y="6.1" width="3.2" height="9.8" fill="#1d6fa5"/>
+    <circle cx="9" cy="9.2" r="1.6" fill="#4aa3df" stroke="#1d6fa5" stroke-width="0.6"/>
+    <path d="M11.6 8.6 H18 M11.6 10.4 H16.4" stroke="#3b3a2f" stroke-width="1" stroke-linecap="round"/>
+    <path d="M7.6 13.4 H17.6" stroke="#9d9e9e" stroke-width="0.9" stroke-linecap="round"/>
+  </g>
+</svg>

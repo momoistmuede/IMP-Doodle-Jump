@@ -299,6 +299,70 @@ export const EFFECTS = {
     { wave: 'triangle', freq: n('E6'), duration: 0.06, volume: 0.35, envelope: 'hold', at: 0.3 },
     { wave: 'triangle', freq: n('A6'), duration: 0.18, volume: 0.35, at: 0.36 },
   ],
+  /** Deal collected (Vertrieb): two claps of the handshake, then the bright "ka-ching" of a till. */
+  deal: [
+    { wave: 'noise', freq: 2500, duration: 0.03, volume: 0.4 },
+    { wave: 'noise', freq: 2500, duration: 0.03, volume: 0.4, at: 0.08 },
+    { wave: 'square', freq: n('E6'), duration: 0.05, volume: 0.16, envelope: 'hold', duty: 0.25, at: 0.15 },
+    { wave: 'triangle', freq: n('B6'), duration: 0.25, volume: 0.3, at: 0.19 },
+  ],
+  /** Big deal collected: a fuller "ka-ching", with a chord going up. */
+  bigDeal: [
+    { wave: 'noise', freq: 2500, duration: 0.03, volume: 0.4 },
+    { wave: 'square', freq: n('E6'), duration: 0.05, volume: 0.16, envelope: 'hold', duty: 0.25, at: 0.05 },
+    { wave: 'triangle', freq: n('B6'), duration: 0.2, volume: 0.28, at: 0.09 },
+    ...['G5', 'C6', 'E6', 'G6'].map((note, i): Tone => ({ wave: 'square', freq: n(note), duration: 0.3 - i * 0.04, volume: 0.13, at: 0.16 + i * 0.05 })),
+  ],
+  /** A rival snatched a deal: "hehe", two short falling tones. */
+  dealSnatched: [
+    { wave: 'square', freq: n('A5'), to: n('E5'), duration: 0.08, volume: 0.2, duty: 0.25 },
+    { wave: 'square', freq: n('G5'), to: n('D5'), duration: 0.1, volume: 0.2, duty: 0.25, at: 0.13 },
+  ],
+  /** A big deal missed: a short trombone going down. */
+  dealMissed: [
+    { wave: 'saw', freq: n('D4'), to: n('C#4'), duration: 0.18, volume: 0.22, envelope: 'hold' },
+    { wave: 'saw', freq: n('C4'), to: n('A3'), duration: 0.4, volume: 0.22, at: 0.2, vibrato: { depth: 0.5, rate: 6 } },
+  ],
+  /** Every big deal closed: the quota is met, a stamp and a fanfare. */
+  quota: [
+    { wave: 'noise', freq: 600, duration: 0.07, volume: 0.5 },
+    ...arpeggio(['F4', 'A4', 'C5', 'F5', 'A5'], 0.07, 'square', 0.22, 'hold'),
+    { wave: 'square', freq: n('C6'), duration: 0.12, volume: 0.22, envelope: 'hold' },
+    { wave: 'square', freq: n('F6'), duration: 0.6, volume: 0.22, vibrato: { depth: 0.3, rate: 7 } },
+  ],
+  /** Revenue curve collected: "ka-ching", a quick run up, then a tone rising as long as the ride (CURVE_DURATION). */
+  curve: [
+    { wave: 'square', freq: n('E6'), duration: 0.05, volume: 0.16, envelope: 'hold', duty: 0.25 },
+    { wave: 'triangle', freq: n('B6'), duration: 0.15, volume: 0.28, at: 0.04 },
+    ...arpeggio(['C5', 'E5', 'G5', 'C6'], 0.04, 'square', 0.14, 'hold').map((tone, i): Tone => ({ ...tone, at: 0.12 + i * 0.04 })),
+    { wave: 'square', freq: 300, to: 1500, duration: 2.3, volume: 0.07, envelope: 'hold', duty: 0.25, at: 0.28, vibrato: { depth: 0.6, rate: 12 } },
+  ],
+  /** The ride on the revenue curve ends: a bright chord. */
+  curveEnd: ['C6', 'E6', 'G6'].map((note): Tone => ({ wave: 'triangle', freq: n(note), duration: 0.35, volume: 0.25 })),
+  /** Business card collected: it flicks out of its case, then a "pling". */
+  card: [
+    { wave: 'noise', freq: 6000, to: 2000, duration: 0.04, volume: 0.35 },
+    { wave: 'sine', freq: n('A6'), duration: 0.3, volume: 0.4, at: 0.05 },
+  ],
+  /** The business card runs out: two falling tones. */
+  cardEnd: [
+    { wave: 'square', freq: n('A5'), duration: 0.08, volume: 0.18 },
+    { wave: 'square', freq: n('D5'), duration: 0.16, volume: 0.18, at: 0.09 },
+  ],
+  /** A rival is about to appear: a smug whistle, two tones going up. */
+  rivalNear: [
+    { wave: 'sine', freq: n('G5'), to: n('B5'), duration: 0.16, volume: 0.35, envelope: 'hold', vibrato: { depth: 0.3, rate: 9 } },
+    { wave: 'sine', freq: n('D6'), to: n('G6'), duration: 0.3, volume: 0.35, at: 0.2, vibrato: { depth: 0.4, rate: 9 } },
+  ],
+  /** Landed on a price drop: a trombone "wah-wah" going down. */
+  slump: [
+    { wave: 'saw', freq: n('G3'), to: n('F#3'), duration: 0.2, volume: 0.18, envelope: 'hold', vibrato: { depth: 0.6, rate: 5 } },
+    { wave: 'saw', freq: n('F3'), to: n('D3'), duration: 0.45, volume: 0.18, at: 0.24, vibrato: { depth: 0.8, rate: 6 } },
+  ],
+  /** The quarter column grows a stage (played higher with every stage). */
+  quarter: [{ wave: 'square', freq: n('C6'), duration: 0.1, volume: 0.15, duty: 0.25 }],
+  /** The quarter column drops back to Q1: a sweep down. */
+  quarterReset: [{ wave: 'square', freq: n('C6'), to: n('C5'), duration: 0.3, volume: 0.14, duty: 0.25 }],
   /** The customer satisfaction of the hotline is shown. */
   rating: [
     ...arpeggio(['E5', 'G5', 'B5'], 0.08, 'square', 0.22, 'hold'),

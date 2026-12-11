@@ -1,5 +1,6 @@
 import { agentPlays, type GameEvent, type GameState, type MonsterKind } from '../game/engine';
 import { projectDone, releaseShipped, slaMet } from '../game/scoreboard';
+import { quotaMet } from '../game/vertrieb';
 import { ZONES } from '../game/zones';
 import type { SoundName } from './effects';
 import { sound } from './sound';
@@ -62,7 +63,25 @@ export function playEventSounds(events: readonly GameEvent[], state: GameState) 
       case 'trampoline':
       case 'diskFail':
       case 'rebuild':
+      case 'deal':
+      case 'bigDeal':
+      case 'curve':
+      case 'curveEnd':
+      case 'card':
+      case 'cardEnd':
+      case 'rivalNear':
+      case 'slump':
+      case 'quarterReset':
         sound.play(event.type);
+        break;
+      case 'quarter':
+        sound.play('quarter', { detune: event.stage * 400 }); // higher with every stage
+        break;
+      case 'dealLost':
+        sound.play(event.snatched ? 'dealSnatched' : 'dealMissed');
+        break;
+      case 'dealReport':
+        sound.play(quotaMet(event.report) ? 'quota' : 'report');
         break;
       case 'agent':
         sound.play('agent'); // it asks

@@ -51,6 +51,11 @@ export const PALETTE = {
   rack: '#111317',
   /** Its patch panels, a little lighter (also the panel of its report). */
   rackPanel: '#24282e',
+  /** The light grey of the sales dashboard in Vertrieb's background picture (public/backgrounds/vertrieb.png). */
+  salesBoard: '#f1f5f9',
+  /** The blues of its charts, light and strong: the bars per quarter, the sales funnel (quarter columns, the report). */
+  salesBlueLight: '#cfe8fb',
+  salesBlue: '#6aaee8',
   /** Claude's orange: Claude Code's mascot and everything around it in Development (agent.svg). */
   claude: '#d97757',
   apricot: '#ffd6a5',

@@ -14,6 +14,29 @@ import {
   type ZoneSummary,
 } from './zoneChange';
 import { impSkin, PIXELS_PER_METER, ZONE_HEIGHT_M, ZONES, zoneIndexAtPx, zoneParams, type MonsterKind } from './zones';
+import {
+  bringBackDeals,
+  closeDeal,
+  dealReport,
+  finishVertrieb,
+  leaveDeals,
+  maybeAddRival,
+  moveRivals,
+  moveSalesPlatform,
+  placeDeal,
+  pullDeals,
+  QUARTER_CYCLE,
+  quarterLift,
+  ride,
+  shootRival,
+  startCard,
+  startCurve,
+  tickVertrieb,
+  type CurveTrail,
+  type DealReport,
+  type DealState,
+  type Rival,
+} from './vertrieb';
 
 export type { MonsterKind } from './zones';
 
@@ -358,6 +381,13 @@ export const TRAMPOLINE_VELOCITY = 1150;
  */
 export const RAID_DISKS = 3;
 export const RAID_DISK = 30;
+/**
+ * Deals, the collectible of Vertrieb, and between them the big deals (vertrieb.ts): DEAL_TOTAL in all.
+ * Here, as FIXED_SPAWNS needs them; the rest of Vertrieb is in vertrieb.ts.
+ */
+export const DEAL_COUNT = 25;
+export const BIG_DEAL_COUNT = 5;
+export const DEAL_TOTAL = DEAL_COUNT + BIG_DEAL_COUNT;
 
 export type PlatformKind =
   | 'normal'
@@ -375,7 +405,9 @@ export type PlatformKind =
   | 'branch'
   | 'merge'
   | 'trampoline'
-  | 'raid';
+  | 'raid'
+  | 'slump'
+  | 'quarter';
 
 export interface Platform {
   id: number;
@@ -471,7 +503,11 @@ export type PowerUpKind =
   | 'commit'
   | 'ups'
   | 'uplink'
-  | 'cable';
+  | 'cable'
+  | 'curve'
+  | 'card'
+  | 'bigDeal'
+  | 'deal';
 
 export interface PowerUp {
   id: number;
@@ -488,6 +524,8 @@ export interface PowerUp {
   hash?: string;
   /** Patch cables: the port it is patched into, e.g. "PP-03:12" (`cablePort`). */
   port?: string;
+  /** Deals: the customer's sector, e.g. "PHARMA" (`dealSector`). */
+  sector?: string;
   /** Pulled in by the jetpack: it flies to the player (`magnet`). */
   pulled?: boolean;
   /** Tickets: seconds since remote maintenance shot a VPN tunnel to it; at TUNNEL_TIME it is fixed. */
@@ -679,6 +717,27 @@ export type GameEvent =
   | { type: 'diskFail' }
   /** Landed on a degraded RAID platform with the toolbox: its disks swapped, it is whole again. */
   | { type: 'rebuild'; x: number; y: number; points: number }
+  /** Closed a deal of Vertrieb; `sector` is its customer's (PHARMA). */
+  | { type: 'deal'; x: number; y: number; points: number; sector: string }
+  /** Closed a big deal of Vertrieb. */
+  | { type: 'bigDeal'; x: number; y: number; points: number }
+  /** A deal is lost: a rival snatched it (at x, y: his top middle), or a big deal left the screen; `points` (negative) are deducted. */
+  | { type: 'dealLost'; points: number; snatched: boolean; x: number; y: number }
+  /** Vertrieb is done: its deals, closed, lost and missed. */
+  | { type: 'dealReport'; report: DealReport }
+  /** Collected the revenue curve: the ride up starts; and its end. */
+  | { type: 'curve'; x: number; y: number }
+  | { type: 'curveEnd' }
+  /** Collected a business card: deals nearby fly to the player; and its end. */
+  | { type: 'card'; x: number; y: number }
+  | { type: 'cardEnd' }
+  /** A rival of Vertrieb is about to appear. */
+  | { type: 'rivalNear' }
+  /** Landed on a price drop. */
+  | { type: 'slump' }
+  /** The quarter column the player stands on grew to `stage` (1 to 3: Q2 to Q4), or starts to fall back to Q1. */
+  | { type: 'quarter'; stage: number }
+  | { type: 'quarterReset' }
   /** Collected a remote laptop (Professional Service): remote maintenance starts. */
   | { type: 'laptop'; x: number; y: number }
   /** Remote maintenance shot a VPN tunnel to a ticket. */
@@ -778,6 +837,9 @@ export interface GameState {
   cheated: boolean;
   /** y of the last monster, keeps monsters at least a screen apart. */
   lastMonsterY: number;
+  /** The rivals of Vertrieb (vertrieb.ts), and y of the last one, which keeps them a screen apart. */
+  rivals: Rival[];
+  lastRivalY: number;
   /** y of the last power-up per kind, for the minimum distance between them. */
   lastPowerUpY: Record<PowerUpKind, number>;
   /** Power-ups placed per kind in this world, for those at fixed places (`fixedSpawn`) and the milestone numbers. */
@@ -809,6 +871,16 @@ export interface GameState {
    * is done (`cableReport`).
    */
   cables: { items: (CableItem & { id: number; y: number })[]; final: boolean };
+  /**
+   * Deals and big deals of Vertrieb, each as it was placed in this world (bottom up) and what became of
+   * it: closed, lost, missed or still open. Final once the zone is done (`dealReport`).
+   */
+  deals: DealState;
+  /** Seconds of the revenue curve left (0 = none), and its trail, which fades after the ride. */
+  curve: number;
+  curveTrail: CurveTrail | null;
+  /** Seconds of the business card left (0 = none): deals nearby fly to the player. */
+  card: number;
   nextId: number;
   /** The world comes from this seed (seed.ts): each step of the chain gets its own random numbers from it. */
   seed: number;
@@ -872,6 +944,10 @@ const FIXED_SPAWNS: Partial<Record<PowerUpKind, { zone: number; count: number; s
   ups: { zone: 4, count: 2 }, // Operations: the UPS
   uplink: { zone: 4, count: UPLINK_COUNT, slack: 300, ...COLLECTIBLE_PARTS }, // Operations: the fibre uplinks
   cable: { zone: 4, count: CABLE_COUNT, slack: 100, ...COLLECTIBLE_PARTS },
+  curve: { zone: 5, count: 2 }, // Vertrieb: the revenue curve
+  card: { zone: 5, count: 2 }, // Vertrieb: the business card
+  bigDeal: { zone: 5, count: BIG_DEAL_COUNT, slack: 300, ...COLLECTIBLE_PARTS }, // Vertrieb: the big deals
+  deal: { zone: 5, count: DEAL_COUNT, slack: 100, ...COLLECTIBLE_PARTS },
 };
 
 const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
@@ -921,7 +997,8 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
   },
   // The most frequent power-up; its look depends on the zone, the effect does not.
   points: {
-    chance: () => 0.02,
+    // Only in zones with a motif for it: a zone with a collectible of its own leaves it out (zones.ts).
+    chance: (_, height) => (ZONES[zoneIndexAtPx(height)].pointsSkin ? 0.02 : 0),
     minDistance: 300,
     // From zone 6 on: the hotline has the "Rückruf" phone in its place, Professional Service its tickets
     // and the laptop, Projektmanagement its milestones and the team mate, Development its commits and
@@ -1062,6 +1139,14 @@ const POWER_UPS: Record<PowerUpKind, PowerUpType> = {
       state.events.push({ type: 'cable', x: powerUp.x + POWER_UP_SIZE / 2, y: powerUp.y, points: CABLE_BONUS, port: powerUp.port ?? '' });
     },
   },
+  // Only in Vertrieb, twice each (`FIXED_SPAWNS`): the revenue curve, a turbo ride up that collects
+  // everything (`ride`), and the business card, which pulls in the deals nearby (`pullDeals`).
+  curve: { ...fixedSpawn('curve'), collect: (state, powerUp) => startCurve(state, powerUp) },
+  card: { ...fixedSpawn('card'), collect: (state, powerUp) => startCard(state, powerUp) },
+  // The collectible of Vertrieb, DEAL_COUNT deals and BIG_DEAL_COUNT big deals at fixed places
+  // (`FIXED_SPAWNS`); missed, a big deal costs points (`leaveDeals`). The big deal goes first when both are due.
+  bigDeal: { ...fixedSpawn('bigDeal', (state) => !state.deals.final), collect: (state, powerUp) => closeDeal(state, powerUp) },
+  deal: { ...fixedSpawn('deal', (state) => !state.deals.final), collect: (state, powerUp) => closeDeal(state, powerUp) },
 };
 
 /**
@@ -1238,6 +1323,7 @@ export interface ZoneResults {
   milestones: MilestoneReport | null;
   commits: CommitReport | null;
   cables: CableReport | null;
+  deals: DealReport | null;
 }
 
 export function zoneResults(state: GameState): ZoneResults {
@@ -1248,6 +1334,7 @@ export function zoneResults(state: GameState): ZoneResults {
     milestones: milestoneReport(state.milestones),
     commits: commitReport(state.commits),
     cables: cableReport(state.cables),
+    deals: dealReport(state.deals),
   };
 }
 
@@ -1327,7 +1414,7 @@ function glide(platform: Platform, time: number): { x: number; y: number } {
 
 /** Whether a platform moves: then no spikes beside it, no power-up on it. */
 function moves(platform: Platform): boolean {
-  return platform.vx !== 0 || platform.kind === 'vertical' || platform.kind === 'branch' || platform.kind === 'merge';
+  return platform.vx !== 0 || platform.kind === 'vertical' || platform.kind === 'branch' || platform.kind === 'merge' || platform.kind === 'slump' || platform.kind === 'quarter';
 }
 
 /**
@@ -1344,6 +1431,9 @@ export function platformAt(state: GameState, platform: Platform, ahead: number):
   }
   if (platform.kind === 'vertical') {
     return { x: platform.x, y: platform.baseY + Math.sin(platform.phase + platform.omega * ahead) * VERTICAL_AMPLITUDE };
+  }
+  if (platform.kind === 'quarter') {
+    return { x: platform.x, y: platform.baseY - quarterLift(platform, state.time + ahead) };
   }
   if (platform.vx !== 0) {
     // Back and forth between the edges: a triangle wave.
@@ -1430,6 +1520,10 @@ export function createGame(seed: number = Math.floor(Math.random() * 2 ** 32), o
     milestones: { reached: 0, missed: 0, final: false },
     commits: { items: [], final: false },
     cables: { items: [], final: false },
+    deals: { items: [], final: false },
+    curve: 0,
+    curveTrail: null,
+    card: 0,
     nextId: 2,
     seed,
     fills: 0,
@@ -1458,6 +1552,8 @@ function startOfWorld(startPlatform: Platform) {
     chainTop: [startPlatform],
     chainSteps: 0,
     lastMonsterY: 0,
+    rivals: [] as Rival[],
+    lastRivalY: 0,
     lastPowerUpY: perPowerUp(Infinity),
     powerUpsPlaced: perPowerUp(0),
   };
@@ -1501,13 +1597,14 @@ export function update(state: GameState, input: Input, dt: number): void {
       state.events.push({ type: 'toolboxEnd' });
     }
   }
+  tickVertrieb(state, dt);
   const player = state.player;
   player.shootPose = Math.max(0, player.shootPose - dt);
   runAgent(state, input, dt);
   // Claude Code plays, unless the cheat mode flies: then the keys steer.
   const control = agentPlays(state) && !state.cheat ? pilot(state, dt) : keys(input);
 
-  if (control.fire && state.fireCooldown === 0 && !player.hit && !state.parachute && !state.recall && state.jetpack === 0) {
+  if (control.fire && state.fireCooldown === 0 && !player.hit && !state.parachute && !state.recall && state.jetpack === 0 && state.curve === 0) {
     state.bullets.push({ id: state.nextId++, x: player.x + PLAYER_WIDTH / 2, y: player.y });
     state.fireCooldown = FIRE_COOLDOWN;
     player.shootPose = 0.2;
@@ -1522,12 +1619,15 @@ export function update(state: GameState, input: Input, dt: number): void {
     floatDown(state, control, dt);
   } else if (state.jetpack > 0) {
     fly(state, control, dt);
+  } else if (state.curve > 0) {
+    ride(state, control.move, dt);
   } else if (state.cheat) {
     cheatFly(state, input, dt);
   } else {
     movePlayer(state, control, dt);
   }
   moveMonsters(state, previousY, dt);
+  moveRivals(state, previousY, dt);
   moveBullets(state, dt);
   moveEnemyBullets(state, dt);
   magnet(state, dt);
@@ -1571,7 +1671,7 @@ export function update(state: GameState, input: Input, dt: number): void {
  * A new zone: the game pauses (zoneChange.ts). What the jetpack is pulling in arrives first. The
  * first zone change makes the hotline's rating final, the second the ticket report of Professional
  * Service, the third the milestones of Projektmanagement, the fourth the commits of Development, the
- * fifth the patch cables of Operations; the pause shows them.
+ * fifth the patch cables of Operations, the sixth the deals of Vertrieb; the pause shows them.
  */
 function startZoneChange(state: GameState, zone: number) {
   state.events.push({ type: 'zoneChange', zone });
@@ -1581,6 +1681,7 @@ function startZoneChange(state: GameState, zone: number) {
   const milestones = zone >= 3 ? finishProject(state) : null;
   const commits = zone >= 4 ? finishDevelopment(state) : null;
   const cables = zone >= 5 ? finishOperations(state) : null;
+  const deals = zone >= 6 ? finishVertrieb(state) : null;
   const summary: ZoneSummary | null =
     rating !== null
       ? { kind: 'satisfaction', rating, stars: starReport(state.stars)! }
@@ -1592,7 +1693,9 @@ function startZoneChange(state: GameState, zone: number) {
             ? { kind: 'commits', report: commits }
             : cables !== null
               ? { kind: 'cables', report: cables }
-              : null;
+              : deals !== null
+                ? { kind: 'deals', report: deals }
+                : null;
   state.phase = 'zoneChange';
   state.zoneChange = { zone, time: 0, summary };
 }
@@ -1641,7 +1744,7 @@ function placeAtZoneStart(state: GameState, zone: number) {
   player.vx = 0;
   player.vy = 0;
   player.shootPose = 0;
-  player.standingOn = state.jetpack > 0 || state.cheat ? null : platform.id;
+  player.standingOn = state.jetpack > 0 || state.curve > 0 || state.cheat ? null : platform.id;
   state.cameraY = Math.min(state.cameraY, y + START_PLATFORM_OFFSET - VIEW_HEIGHT);
   state.bullets = [];
   state.enemyBullets = [];
@@ -1761,6 +1864,11 @@ function movePlatforms(state: GameState, dt: number) {
       platform.dx = 0;
       continue;
     }
+    if (platform.kind === 'slump' || platform.kind === 'quarter') {
+      moveSalesPlatform(state, platform, dt); // up and down only (vertrieb.ts)
+      platform.dx = 0;
+      continue;
+    }
     if (platform.branch || platform.merge) {
       const oldX = platform.x;
       Object.assign(platform, glide(platform, state.time));
@@ -1811,7 +1919,7 @@ function feetOverlap(player: Player, platform: Platform): boolean {
 }
 
 /** Quick acceleration towards the target speed; `direction` from −1 (left) to 1 (right). */
-function steer(player: Player, direction: number, dt: number) {
+export function steer(player: Player, direction: number, dt: number) {
   player.vx += (direction * MOVE_SPEED - player.vx) * Math.min(1, dt * 12);
   if (Math.abs(direction) > 0.1) {
     player.facing = direction > 0 ? 1 : -1;
@@ -1939,6 +2047,9 @@ function landOn(state: GameState, platform: Platform, x: number) {
   if (platform.raid) {
     landOnRaid(state, platform, x + PLAYER_WIDTH / 2);
   }
+  if (platform.kind === 'slump') {
+    state.events.push({ type: 'slump' }); // it starts to sink (vertrieb.ts)
+  }
 }
 
 /**
@@ -2022,7 +2133,7 @@ function vanish(state: GameState, platform: Platform) {
   state.events.push({ type: 'vanish' });
 }
 
-function wrap(player: Player) {
+export function wrap(player: Player) {
   const center = player.x + PLAYER_WIDTH / 2;
   if (center < 0) {
     player.x += WORLD_WIDTH;
@@ -2194,6 +2305,9 @@ export function jumpToZone(state: GameState, zone: number): void {
   if (zone >= 5) {
     finishOperations(state);
   }
+  if (zone >= 6) {
+    finishVertrieb(state);
+  }
   state.zone = zone;
   placeAtZoneStart(state, zone);
   state.maxHeight = heightOf(state);
@@ -2251,7 +2365,7 @@ function moveMonsters(state: GameState, previousPlayerY: number, dt: number) {
       state.events.push({ type: 'monsterNear', kind: monster.kind });
     }
     // On the jetpack and in cheat mode the player flies through monsters.
-    if (player.hit || state.parachute || state.recall || state.jetpack > 0 || state.cheat || !overlaps(player.x, player.y, PLAYER_WIDTH, PLAYER_HEIGHT, monster.x, monster.y, MONSTER_WIDTH, MONSTER_HEIGHT, 6)) {
+    if (player.hit || state.parachute || state.recall || state.jetpack > 0 || state.curve > 0 || state.cheat || !overlaps(player.x, player.y, PLAYER_WIDTH, PLAYER_HEIGHT, monster.x, monster.y, MONSTER_WIDTH, MONSTER_HEIGHT, 6)) {
       continue;
     }
     if (player.vy > 0 && previousPlayerY + PLAYER_HEIGHT <= monster.y + MONSTER_HEIGHT / 2) {
@@ -2324,6 +2438,7 @@ function moveEnemyBullets(state: GameState, dt: number) {
       !state.parachute &&
       !state.recall &&
       state.jetpack === 0 &&
+      state.curve === 0 &&
       !state.cheat &&
       vulnerable(state) &&
       overlaps(player.x, player.y, PLAYER_WIDTH, PLAYER_HEIGHT, bullet.x, bullet.y, ENEMY_BULLET_WIDTH, ENEMY_BULLET_HEIGHT, 4);
@@ -2395,6 +2510,8 @@ function moveBullets(state: GameState, dt: number) {
         state.monsters = state.monsters.filter((m) => m !== target);
         killMonster(state, target, 'shot');
       }
+    } else if (shootRival(state, bullet)) {
+      // one shot is enough for a rival of Vertrieb
     } else if (bullet.y > state.cameraY - 50) {
       remaining.push(bullet);
     }
@@ -2990,7 +3107,7 @@ function pilot(state: GameState, dt: number): Control {
   }
   const fire = impAbove(state, player.x, player.y);
   const lands = (platform: Platform) => agentLands(state, platform, goal);
-  if (state.jetpack > 0 || state.parachute || state.recall) {
+  if (state.jetpack > 0 || state.curve > 0 || state.parachute || state.recall) {
     agent.aim = null;
     return { move: towards(wrapDistance(player.x, goal.x)), jump: false, fire };
   }
@@ -3075,7 +3192,7 @@ function agentGoal(state: GameState, ignored: readonly number[] = []): BuddyGoal
   const powerUps = state.powerUps.filter(
     (p) => !p.pulled && p.tunnel === undefined && !ignored.includes(p.id) && p.y >= state.cameraY + HUD_COVER && p.y + POWER_UP_SIZE <= bottom,
   );
-  const tags = powerUps.filter((p) => p.kind === 'tag' || p.kind === 'uplink');
+  const tags = powerUps.filter((p) => p.kind === 'tag' || p.kind === 'uplink' || p.kind === 'bigDeal');
   const powerUp = nearestBy(tags.length > 0 ? tags : powerUps, (p) => Math.hypot(wrapDistance(centre.x, p.x + POWER_UP_SIZE / 2), p.y + POWER_UP_SIZE / 2 - centre.y));
   if (powerUp) {
     return { kind: 'powerUp', id: powerUp.id, x: powerUp.x + (POWER_UP_SIZE - PLAYER_WIDTH) / 2, y: powerUp.y + (POWER_UP_SIZE - PLAYER_HEIGHT) / 2 };
@@ -3113,7 +3230,8 @@ function agentReturn(state: GameState) {
  */
 function magnet(state: GameState, dt: number) {
   const player = state.player;
-  if (state.jetpack > 0) {
+  pullDeals(state); // the business card of Vertrieb
+  if (state.jetpack > 0 || state.curve > 0) {
     for (const powerUp of state.powerUps) {
       if (powerUp.y + POWER_UP_SIZE > player.y - MAGNET_LEAD && powerUp.y < player.y + PLAYER_HEIGHT) {
         powerUp.pulled = true;
@@ -3186,11 +3304,13 @@ interface StepRandom {
   decoy: Random;
   monster: Random;
   powerUp: Random;
+  /** The rivals of Vertrieb: their own stream, so nothing else shifts. */
+  rival: Random;
 }
 
 function stepRandom(...keys: number[]): StepRandom {
   const stream = (purpose: number) => seededRandom(mixSeed(...keys, purpose));
-  return { layout: stream(1), decoy: stream(2), monster: stream(3), powerUp: stream(4) };
+  return { layout: stream(1), decoy: stream(2), monster: stream(3), powerUp: stream(4), rival: stream(5) };
 }
 
 /**
@@ -3209,7 +3329,11 @@ export function supports(platform: Platform): boolean {
 
 /** Lowest point a platform reaches; vertical platforms move up and down, a branch curve's first node is its lower one. */
 export function lowestPoint(platform: Platform): number {
-  return platform.kind === 'vertical' ? platform.baseY + VERTICAL_AMPLITUDE : platform.kind === 'branch' ? platform.baseY : platform.y;
+  return platform.kind === 'vertical'
+    ? platform.baseY + VERTICAL_AMPLITUDE
+    : platform.kind === 'branch' || platform.kind === 'slump' || platform.kind === 'quarter' // their rest height, Q1
+      ? platform.baseY
+      : platform.y;
 }
 
 function gapRange(height: number): { min: number; max: number } {
@@ -3271,6 +3395,10 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
   } else if (special === 'raid') {
     platform = newPlatform(state, x, y, 'raid', width); // carries three landings: not alone
     platform.raid = { left: x, from: 0, to: RAID_DISKS, critical: false, failed: [] };
+  } else if (special === 'slump' || special === 'quarter') {
+    // Always carries, from its rest height (Q1) the next step is in reach: may stand alone (vertrieb.ts).
+    platform = newPlatform(state, x, y, special);
+    platform.phase = random() * QUARTER_CYCLE;
   } else if (special === 'vertical') {
     platform = newPlatform(state, x, y, 'vertical');
     platform.phase = random() * Math.PI * 2;
@@ -3323,6 +3451,9 @@ function addChainPlatform(state: GameState, below: ChainLink, randoms: StepRando
     monster.reload = SHOOT_INTERVAL * (0.5 + monsterRandom() * 0.5);
     state.monsters.push(monster);
     state.lastMonsterY = monster.y;
+  }
+  if (withMonsters) {
+    maybeAddRival(state, platform, randoms.rival);
   }
   return { y: lowestPoint(platform), platforms: step };
 }
@@ -3404,6 +3535,9 @@ function maybeAddPowerUp(state: GameState, platform: Platform, random: Random) {
       }
       if (kind === 'cable' || kind === 'uplink') {
         placeCable(state, powerUp);
+      }
+      if (kind === 'deal' || kind === 'bigDeal') {
+        placeDeal(state, powerUp);
       }
       state.powerUps.push(powerUp);
       state.lastPowerUpY[kind] = platform.y;
@@ -3524,6 +3658,7 @@ function removeBelowScreen(state: GameState) {
   leaveTickets(state, gonePowerUps);
   leaveCommits(state, gonePowerUps);
   leaveCables(state, gonePowerUps);
+  leaveDeals(state, gonePowerUps);
   state.enemyBullets = state.enemyBullets.filter(onScreen);
 }
 
@@ -3723,6 +3858,7 @@ function bringBack(state: GameState) {
       }
     }
   }
+  bringBackDeals(state, returning); // a missed big deal's penalty too
 }
 
 /** The items that pass `test`, and the others. */

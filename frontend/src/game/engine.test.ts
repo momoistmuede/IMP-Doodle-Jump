@@ -544,15 +544,15 @@ describe('engine', () => {
       expect(state.events.some((e) => e.type === 'points')).toBe(true);
     });
 
-    it('has no points power-up in the first five zones: phone, tickets and laptop, milestones and team mate, commits and Claude Code, patch cables and UPS take its place', () => {
+    it('has no points power-up in the first six zones: phone, tickets and laptop, milestones and team mate, commits and Claude Code, patch cables and UPS, deals take its place', () => {
       for (const seed of [1, 2, 3]) {
         const state = createGame(seed);
         state.platforms = [];
         state.powerUps = [];
         fillRange(state, state.startY, state.startY - 80000);
         const points = state.powerUps.filter((p) => p.kind === 'points').map((p) => state.startY - p.y);
-        expect(points.length).toBeGreaterThan(0); // from zone 6 on
-        expect(points.every((height) => height > 50000)).toBe(true);
+        expect(points.length).toBeGreaterThan(0); // from zone 7 on
+        expect(points.every((height) => height > 60000)).toBe(true);
       }
     });
 
@@ -567,8 +567,8 @@ describe('engine', () => {
         state.powerUps.filter((p) => p.kind === 'points').forEach((p) => skins.add(p.skin));
       }
       expect(skins.size).toBeGreaterThan(0);
-      expect([...skins].every((skin) => skin === 'contract' || skin === 'idea' || skin === 'bonus-check' || skin === 'pension')).toBe(true);
-      expect(skins.has('contract')).toBe(true);
+      expect([...skins].every((skin) => skin === 'idea' || skin === 'bonus-check' || skin === 'pension')).toBe(true);
+      expect(skins.has('contract')).toBe(false); // Vertrieb has its deals instead
       expect(skins.has('pension')).toBe(true);
     });
   });
@@ -1744,7 +1744,7 @@ describe('engine', () => {
       state.powerUps.push({ id: 901, kind: 'milestone', x: state.player.x, y: state.player.y, milestone: 10 });
       update(state, createInput(), DT);
       expect(state.milestones).toEqual({ reached: 8, missed: 2, final: true });
-      expect(zoneResults(state)).toEqual({ satisfaction: null, stars: null, tickets: null, milestones: report, commits: null, cables: null });
+      expect(zoneResults(state)).toEqual({ satisfaction: null, stars: null, tickets: null, milestones: report, commits: null, cables: null, deals: null });
     });
 
     it('the team mate joins for 30 s where the resource was, drops down and lands; a second one fills it up again', () => {
@@ -2911,9 +2911,9 @@ describe('engine', () => {
         return { brown, spikes };
       };
       const operations = count(4);
-      const vertrieb = count(5); // the same decoys and spikes, with the default chance
-      expect(operations.brown).toBeGreaterThan(2 * vertrieb.brown);
-      expect(operations.spikes).toBeLessThan(1.4 * vertrieb.spikes);
+      const produktmanagement = count(6); // the same decoys and spikes, with the default chance
+      expect(operations.brown).toBeGreaterThan(2 * produktmanagement.brown);
+      expect(operations.spikes).toBeLessThan(1.4 * produktmanagement.spikes);
     });
 
     describe('RAID platform', () => {
@@ -3425,6 +3425,7 @@ describe('engine', () => {
           state.player.standingOn = null;
           state.player.hit = false;
           state.invulnerable = 10;
+          state.curve = 0; // no ride on a revenue curve of Vertrieb across the boundary
           state.player.y = state.cameraY + VIEW_HEIGHT * 0.3;
           state.player.vy = -JUMP_VELOCITY;
           update(state, createInput(), DT);

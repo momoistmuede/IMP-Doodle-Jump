@@ -57,6 +57,8 @@ export const SPRITES = {
   'platform-merge-left-violet': mergeHalf('left-violet'),
   'platform-merge-left-green': mergeHalf('left-green'),
   'platform-merge-right': mergeHalf('right'),
+  /** Price drop of Vertrieb: a red falling curve; how far it sank is written over it (vertriebArt.ts). */
+  'platform-slump': platform('slump'),
   spring: { file: 'spring.svg', x: 0, y: 0, width: 16, height: 12 },
   parachute: { file: 'parachute.svg', x: -32, y: -50, width: 64, height: 56 },
   heart: { file: 'heart.svg', x: 0, y: 0, width: 24, height: 24 },
@@ -101,6 +103,16 @@ export const SPRITES = {
   uplink: { file: 'uplink.svg', x: 0, y: 0, width: 24, height: 24 },
   /** UPS of Operations, a tower UPS: as a power-up and in the HUD while the player holds it. */
   ups: { file: 'ups.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Deal of Vertrieb, a handshake over a contract: as a power-up, in the HUD and in the funnel of its report. */
+  deal: { file: 'deal.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Big deal of Vertrieb: the handshake in gold, with a red seal. */
+  bigDeal: { file: 'big-deal.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Revenue curve of Vertrieb: as a power-up and in front of its bar in the HUD. */
+  curve: { file: 'curve.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** Business card of Vertrieb: as a power-up and in front of its bar in the HUD. */
+  card: { file: 'card.svg', x: 0, y: 0, width: 24, height: 24 },
+  /** The rival of Vertrieb, looking right; his box (RIVAL_WIDTH × RIVAL_HEIGHT) from its top middle. */
+  rival: { file: 'rival.svg', x: -18, y: -5, width: 36, height: 48 },
   /** The IMP logo on every imp's shirt, centred on the anchor point. */
   'imp-logo': { file: 'imp-logo-shirt.svg', x: -7, y: -3.5, width: 14, height: 7 },
   // Accessories of the skin (2.4), drawn at the anchor points of the pose (skin.ts).

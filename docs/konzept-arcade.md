@@ -511,13 +511,14 @@ Zonenwechsel gibt es einen deutlichen Sprung.
 | 3 | Projektmanagement | 2000–3000 m | Gantt-Diagramm auf Millimeterpapier: Vorgänge von Konzept bis Go-Live als Balken mit Pfeilen, Rauten für Meilensteine, eine rot gestrichelte „Heute“-Linie (fertig, `projektmanagement.png`) | **zerbröselnd** (bricht 1 s nach Landung), **vertikal bewegt**, **Kalender** (Meeting, 3 s festsitzen, 4.8) | Flieger-Imp, **Deadline-Imp** (hält eine tickende Uhr hoch) · folgt dem Spieler langsam, 2 Treffer | Treibend, Moll, 140 BPM |
 | 4 | Development | 3000–4000 m | Git-Graph auf dunklem Grund: farbige Branches (blau, rot, lila, grün) mit Commit-Kreisen, die sich in S-Kurven abspalten und wieder zusammenlaufen, gelbe Release-Tags (`v4.2.1`) und Commit-Messages (`fix: Barcode-Scanner Timeout`, `hotfix: Freitag 16:59`) (fertig, `development.png`) | **kurze** Plattformen (48 px), schneller bewegt, **Branch-Kurve** (fährt eine S-Kurve, 4.9), **Merge-Plattform** (zwei Hälften laufen zusammen, 4.10) | Deadline-Imp, **Bug-Imp** (Käferflügel und Fühler) · wirft Exceptions nach unten | Synth, 145 BPM |
 | 5 | Operations | 4000–5000 m | Serverrack auf dunklem Grund: Patchpanels `PP-01` bis `PP-06`, bunte Patchkabel (cyan, rot, grün, gelb, lila, weiß, orange) in Bögen, Kabelstränge an den Rackschienen links und rechts, grüne und orange LEDs über den Ports (fertig, `operations.png`) | Mix aller Typen, **Stachelplattform** (−1 Herz bei Landung, 4.4), **RAID-Plattform** (jede Landung kostet eine Festplatte, 4.11), **Kabel-Trampolin** (wirft höher, 4.12) | Alle vier Verhalten als Operations-Imps, z. B. **Pager-Imp** statt Telefon-Imp | Pulsierend, 150 BPM |
-| 6 | Vertrieb | 5000–6000 m | Messestand, Umsatzkurven, Pokalvitrine | Mix aller Typen inkl. Stacheln | Alle vier als Vertriebs-Imps, z. B. **Quartalsziel-Imp** statt Deadline-Imp | Upbeat, 155 BPM |
+| 6 | Vertrieb | 5000–6000 m | Vertriebs-Dashboard auf hellem Grund: Kachel „Umsatz 2026 (T€)“ mit steigender Kurve, gestrichelter Ziellinie und `+23 %`, „Abschlüsse pro Quartal“ als Balken Q1 bis Q4 (21, 30, 37, 54), „Umsatz nach Branche“ als Donut (Klinik-Labore, Pharma, Lebensmittel, Umwelt), „Sales-Funnel“ Leads → Termine → Angebote → Deals (fertig, `vertrieb.png`) | Mix aller Typen inkl. Stacheln, **Preisverfall** (sinkt, solange man draufsteht, 4.13), **Quartalssäule** (wächst von Q1 bis Q4, 4.14) | Alle vier als Vertriebs-Imps, z. B. **Quartalsziel-Imp** statt Deadline-Imp; dazu der **Konkurrent**, der Deals wegschnappt (4.15) | Upbeat, 155 BPM |
 | 7 | Produktmanagement | 6000–7000 m | Roadmap-Wand, Post-it-Cluster, Persona-Steckbriefe | Mix aller Typen inkl. Stacheln | Alle vier als Produkt-Imps, z. B. **Feature-Request-Imp** statt Flieger-Imp | Hektisch, 160 BPM |
 | 8 | Chefsessel | ab 7000 m (endlos) | Vorstandsetage über der Skyline, Holz und Gold. Im Hintergrund schwebt der Ledersessel, immer knapp außer Reichweite | Mix aller Typen inkl. Stacheln, dichter | Alle vier als Chef-Imps mit goldenen Hörnern, dichter | Triumphal, 165 BPM |
 
 Die Zonen 5–8 bringen die Stachelplattformen (4.4), Operations dazu seine RAID-Plattform und sein
-Kabel-Trampolin (4.11, 4.12); sonst bringen die Zonen 6–8 keine neue Spielmechanik, sondern ein neues
-Aussehen. Schwerer würden sie über die Werte in 4.2.
+Kabel-Trampolin (4.11, 4.12), der Vertrieb Preisverfall, Quartalssäule und den Konkurrenten (4.13–4.15);
+sonst bringen die Zonen 7–8 keine neue Spielmechanik, sondern ein neues Aussehen. Schwerer würden sie über
+die Werte in 4.2.
 
 **Hintergründe zunächst als Platzhalter:** Die Motive in der Tabelle sind das Ziel für später. Bis die Bilder
 fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
@@ -529,7 +530,7 @@ fertig sind, ist jeder Zonenhintergrund eine einzige, flächige Farbe:
 | 3 | Projektmanagement | `#f4f6f8` Papierweiß | Grundton des Gantt-Bilds, das darüber liegt |
 | 4 | Development | `#1e1e2e` Fast-Schwarz | Dunkler Editor |
 | 5 | Operations | `#111317` Rack-Schwarz | Grundton des Rack-Bilds, das darüber liegt |
-| 6 | Vertrieb | `#e8b04a` Ocker-Gold | Pokale, Umsatz |
+| 6 | Vertrieb | `#f1f5f9` Dashboard-Grau | Grundton des Dashboard-Bilds, das darüber liegt |
 | 7 | Produktmanagement | `#8e7cc3` Lila | Roadmap-Wand |
 | 8 | Chefsessel | `#4a2c1a` Dunkles Holz | Vorstandsetage |
 
@@ -547,7 +548,7 @@ Zonenwechsel:
 - An der Zonengrenze pausiert das Spiel kurz für die **Terminal-Animation** (4.6); nach der Hotline zeigt
   sie zuerst die Kundenzufriedenheit (5.5), nach Professional Service die Ticket-Bilanz (5.7), nach
   Projektmanagement die Meilensteine (5.11), nach Development die Commits (5.13), nach Operations die
-  Patchkabel (5.16). Danach geht es am Start der neuen Zone weiter.
+  Patchkabel (5.16), nach dem Vertrieb die Deals (5.19). Danach geht es am Start der neuen Zone weiter.
 - **Der Hintergrund der neuen Zone erscheint erst nach dem Terminal:** Bis sich das Fenster schließt, bleibt
   der alte stehen, auch wenn die Grenze schon im Bild ist. Während es sich schließt (0,35 s, der Spieler
   steht dann schon am Start der neuen Zone), blenden Farbe und Bild über. Beim Spielen zeigt der
@@ -606,7 +607,9 @@ Feste Regel, damit das Spiel immer schaffbar bleibt: Die „Kette“ aus erreich
 reine Köder. Verschwindende,
 zerbröselnde und RAID-Plattformen (4.11) dürfen Teil der Kette sein, aber nie allein: Neben jeder steht auf derselben
 Höhe eine normale Plattform als zweiter Weg. Sonst wäre die Kette nach dem Benutzen unterbrochen, und wer
-darunter zurückfällt, käme trotz übriger Herzen nie wieder nach oben. Die bestehenden
+darunter zurückfällt, käme trotz übriger Herzen nie wieder nach oben. Preisverfall und Quartalssäule
+(4.13, 4.14) tragen immer und dürfen allein stehen; die Kette rechnet von ihrer Ruhehöhe aus, also von der
+tiefsten Stellung der Quartalssäule (Q1) und von der Höhe, auf die der Preisverfall immer wieder steigt. Die bestehenden
 Erreichbarkeits-Tests in `engine.test.ts` werden pro Zone und an der Obergrenze ausgeführt, einer davon
 ohne die verschwindenden, zerbröselnden und RAID-Plattformen.
 
@@ -727,6 +730,10 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
    **Nur nach Operations: Patchkabel** (3,5 s): `OPERATIONS` / `GESCHAFFT!`, `27 / 30` zählt hoch, darunter
    `PORTS GEPATCHT` und das Patchpanel `PP-07` mit Kupfer-Ports und Uplink-Block, dessen Ports sich füllen
    (siehe 5.16, Sound „Bericht“); mit allen fünf Uplinks danach `SLA ERFÜLLT!` in Gold (Sound „SLA“).
+   **Nur nach dem Vertrieb: Deals** (3,5 s): `VERTRIEB` / `GESCHAFFT!`, `27 / 30` zählt hoch, darunter
+   `ABGESCHLOSSENE DEALS` und der Sales-Funnel aus dem Hintergrund, durch den die Deals bis in die Stufe
+   `DEALS` fallen (siehe 5.19, Sound „Bericht“); mit allen fünf Großaufträgen danach `QUOTE ERFÜLLT!` in
+   Gold (Sound „Quote“).
    Ohne ein Sammelstück, an dem man vorbeigekommen ist, entfällt die Stufe.
 3. **Terminal öffnet sich** (0,35 s): ein dunkles Fenster mit Titelleiste (drei Punkte, Titel
    `<name>@jump:~`) wächst aus der Bildmitte.
@@ -744,7 +751,7 @@ Erreicht der Spieler zum ersten Mal eine neue Zone, hält das Spiel kurz an (`ph
    nächste Stufe ist also erreichbar. Mit Raketenrucksack fliegt er von dort weiter, ebenso im Cheat-Modus.
 7. Danach Zonenbanner, Fanfare und Musik der neuen Zone (Ereignis `zoneEnter`).
 
-Ohne Bilanz dauert die Pause etwa 3–4 s, nach der Hotline, Professional Service, Projektmanagement, Development und Operations etwa 6–7 s. **Leertaste** oder **Enter**
+Ohne Bilanz dauert die Pause etwa 3–4 s, nach der Hotline, Professional Service, Projektmanagement, Development, Operations und dem Vertrieb etwa 6–7 s. **Leertaste** oder **Enter**
 überspringen sie (erst nach 0,5 s, damit ein Sprung an der Grenze nicht aus Versehen überspringt) und gehen
 direkt zum Schließen des Fensters; übersprungene Tasten klicken nicht.
 
@@ -945,6 +952,100 @@ Füßen nach und wirft höher.
   anderthalbmal so hoch wie ein normaler Sprung, Ereignis `trampoline`; die Landung lässt es schwingen; nur
   in Operations.
 
+### 4.13 Preisverfall (Vertrieb)
+
+Eine Plattform nur für den Vertrieb, das Gegenstück zur Umsatzkurve (5.21): eine Kachel mit fallender
+Kurve. Wer darauf steht, drückt den Preis.
+
+- **Typ:** `PlatformKind` bekommt `'slump'`. Ihre Ruhehöhe steht in `baseY`, wie bei der vertikal bewegten
+  Plattform die Mitte.
+- **Sinkt:** Solange jemand darauf steht (Spieler oder Teamkollege), sinkt sie mit `SLUMP_SPEED = 45 px/s`,
+  höchstens `SLUMP_DEPTH = 150 px` unter ihre Ruhehöhe, und wer darauf steht, sinkt mit. **Nie aus dem
+  Bild:** Sie hält 10 px über dem unteren Bildrand an, wer darauf steht, bleibt sichtbar und fällt nicht
+  heraus. Ereignis `slump` bei jeder Landung.
+- **Erholt sich:** Steht niemand darauf, steigt sie mit `SLUMP_RISE = 30 px/s` zurück auf ihre Ruhehöhe (aus
+  der vollen Tiefe in 5 s).
+- **Fair:** Die Kette rechnet von der Ruhehöhe aus (4.2); von dort ist der nächste Schritt erreichbar. Wer
+  gleich wieder abspringt (oder bei der Landung die Sprungtaste hält), verliert nichts. Wer stehen bleibt,
+  hat bei eingefrorener Schwierigkeit (Abstände bis 90 px) gut drei Sekunden, bis der nächste Schritt außer
+  Reichweite ist. Steckt man doch zu tief, hüpft man mit gehaltener Taste auf der Stelle: In jedem Sprung
+  steigt sie wieder ein Stück, weil dann niemand auf ihr steht.
+- **Erzeugung:** eine Sonderplattform der Kette nur für den Vertrieb. Der Vertrieb bekommt dafür statt
+  `ALL_SPECIALS` die Liste `['vanishing', 'crumbling', 'vertical', 'short', 'slump', 'slump', 'quarter',
+  'quarter']`: Preisverfall und Quartalssäule (4.14) stehen doppelt darin, wie die Plattformen von
+  Development und Operations. Sie trägt immer und darf allein stehen. Kein Power-up, keine Feder; neben
+  ihr keine Stacheln (sie bewegt sich).
+- **Darstellung:** `platform-slump.svg`: eine weiße Kachel wie im Dashboard des Hintergrunds, mit roter,
+  fallender Kurve und rotem Pfeil nach unten. Ist sie gesunken, zeigt eine gestrichelte graue Linie ihre
+  Ruhehöhe, und klein unter ihr steht, wie tief der Preis gefallen ist (`-12 %`, bei voller Tiefe `-23 %`,
+  passend zu den `+23 %` der Umsatzkurve im Bild); darüber würde die Figur es verdecken.
+- **Teamkollege und Claude Code (5.12, 5.15):** Sie lösen sie aus wie der Spieler und sinken mit.
+- **Sound:** „Preisverfall“: eine Posaune, die in zwei Stufen nach unten rutscht („wah-wah“), bei der
+  Landung.
+- **Tests:** sinkt beim Stehen bis zur Tiefe und nie aus dem Bild, der Spieler sinkt mit; steigt danach
+  zurück auf die Ruhehöhe; nur im Vertrieb; die Kette ist von der Ruhehöhe aus kletterbar.
+
+### 4.14 Quartalssäule (Vertrieb)
+
+Die zweite Plattform nur für den Vertrieb: ein Balken aus „Abschlüsse pro Quartal“, der von Quartal zu
+Quartal wächst.
+
+- **Typ:** `PlatformKind` bekommt `'quarter'`; `baseY` ist die Höhe in Q1, `phase` ihr Platz im Takt.
+- **Wächst in vier Stufen:** Jede Stufe steht `QUARTER_HOLD = 1,2 s`, dann wächst die Säule in
+  `QUARTER_GROW = 0,3 s` um `QUARTER_STEP = 30 px`: Q1 → Q2 → Q3 → Q4. Nach Q4 fällt sie in
+  `QUARTER_DROP = 0,4 s` zurück auf Q1 (neues Geschäftsjahr). Ein Takt dauert 6,1 s; wo sie darin steht,
+  kommt aus dem Seed, damit nicht alle im Gleichschritt wachsen. Wer darauf steht, wird mitgetragen, in Q4
+  90 px über Q1, und beim Zurückfallen wieder mit hinunter.
+- **Beschriftung:** Auf der Säule steht ihre Stufe `Q1` bis `Q4`, darunter im Balken klein der Wert wie im
+  Balkendiagramm des Bilds (`21`, `30`, `37`, `54`); darüber würde die Figur ihn verdecken.
+- **Fair:** Die Kette rechnet von Q1 aus, der tiefsten Stellung; höher getragen zu werden, ist nur ein
+  Bonus. Sie trägt immer und darf allein stehen. Kein Power-up, keine Feder.
+- **Darstellung:** gezeichnet: ein blauer Balken mit runden oberen Ecken, hell in Q1 und kräftiger mit jeder
+  Stufe wie die Balken im Bild, von der Oberkante (der Plattform, 68 px breit) bis 40 px unter die Höhe von
+  Q1, dort eine graue Grundlinie wie die Achse des Diagramms.
+- **Teamkollege und Claude Code (5.12, 5.15):** Sie stehen darauf und werden getragen. Claude Code sagt
+  voraus, wo sie stehen wird, wenn es landet (`platformAt`).
+- **Sound:** „Quartal“: Wächst sie, während der Spieler darauf steht, ein heller Ton, der mit jeder Stufe
+  höher wird; beim Zurückfallen ein kurzer Sweep nach unten. Ohne den Spieler bleibt sie still, sonst klänge
+  jede Säule im Bild.
+- **Tests:** wächst in vier Stufen um je 30 px und fällt nach Q4 zurück; trägt den Spieler mit; die Stufe
+  passt zur Höhe; nur im Vertrieb.
+
+### 4.15 Konkurrent (Vertrieb)
+
+Der Gegner des Vertriebs ist kein Imp, sondern ein Verkäufer der Konkurrenz: dunkler Anzug, rote
+Krawatte, Aktenkoffer, glatt gekämmte Haare und ein selbstzufriedenes Grinsen (`rival.svg`). Er will
+dieselben Deals.
+
+- **Modell:** eine eigene Liste `state.rivals` (kein `Monster`, er hat keinen Imp-Look je Zone): Lage,
+  Geschwindigkeit, die Plattform, auf der er steht, und wie lange er schon im Bild ist.
+- **Erscheint** nur im Vertrieb: mit `RIVAL_CHANCE = 7 %` pro Kettenschritt, auf dessen Plattform, wenn sie
+  normal ist, sich nicht bewegt und weder Feder noch Fundstück trägt (sonst hätte er den Deal sofort);
+  höchstens einer pro Bildschirmhöhe (600 px), nicht in den Rändern der Zone (4.1). Ein eigener Zufallsstrom pro Kettenschritt, die Imps bleiben, wie sie sind.
+- **Verhalten:** Er läuft auf seiner Plattform hin und her (`RIVAL_WALK = 45 px/s`). Ist er ganz im Bild
+  (unter dem Score-Overlay), wartet er erst `RIVAL_REACTION = 1 s`, damit man ihn kommen sieht. Dann springt
+  er nach jeder Landung und `RIVAL_PAUSE = 0,9 s` Stehen zum nächsten Deal im Bild, den er mit einem Sprung
+  erreicht (bis `RIVAL_REACH = 180 px` höher, bis 150 px tiefer, bis 200 px zur Seite): so, dass er durch
+  den Deal hindurch auf dessen Plattform landet. Ist kein Deal in Reichweite, springt er auf die
+  nächsthöhere normale Plattform in Reichweite, aber nie über den oberen Rand des Spielfelds: Er bleibt
+  immer im Bild und rennt dem Spieler nicht voraus.
+- **Schnappt weg:** Berührt er einen Deal oder Großauftrag (5.19, 5.20) vor dem Spieler, ist der Deal
+  **verloren**: `DEAL_LOST_PENALTY = −100`, der Score-Reiter wird rot und wackelt, aus ihm fällt
+  `DEAL VERLOREN -100`, über dem Konkurrenten steigt `MEINER!` auf. Was Visitenkarte, Umsatzkurve oder
+  Raketenrucksack schon anziehen, ist sicher.
+- **Kostet kein Herz:** Ihn zu berühren, tut nichts. Er schadet nur über die Minuspunkte. Ein Schuss oder
+  ein Sprung auf den Kopf erledigt ihn: `RIVAL_BONUS = +100`, Ereignis `kill` wie bei einem Imp, mit Popup.
+  Kugeln des Teamkollegen treffen ihn auch.
+- **Fällt** er unten aus dem Bild (nur, wenn seine Plattform verschwindet), ist er weg; auch der Cheat-Modus
+  holt ihn nicht zurück.
+- **Sound:** Er taucht auf: ein selbstzufriedenes Pfeifen, zwei Töne nach oben (Ereignis `rivalNear`, wie
+  das Knurren der Imps, 150 px bevor er ins Bild kommt). Schnappt er einen Deal: „Hehe“, zwei kurze
+  fallende Töne, dazu der Alarm des Score-Reiters (Ereignis `dealLost`). Erledigt: wie ein Imp.
+- **Tests:** wartet, bis er 1 s im Bild ist; springt zum Deal in Reichweite und schnappt ihn (−100,
+  `dealLost`, der Deal zählt als verloren); ein angezogener Deal ist sicher; ein Schuss und ein Sprung von
+  oben erledigen ihn (+100), Berühren kostet kein Herz; er springt nie über den oberen Rand; nur im
+  Vertrieb, höchstens einer pro Bildschirmhöhe.
+
 ## 5. Power-ups
 
 ### 5.1 Allgemeines Konzept
@@ -954,14 +1055,14 @@ durch Berührung. Es gibt zwei Arten:
 
 | Art | Wirkung | Power-ups |
 |---|---|---|
-| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 6), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement), Commit und Release-Tag (5.13, 5.14, nur Development), Patchkabel und Glasfaser-Uplink (5.16, 5.17, nur Operations) |
-| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service), Teamkollege (5.12, nur Projektmanagement), Claude Code (5.15, nur Development); später weitere (siehe Abschnitt 9) |
+| Sofort | Wirkt beim Einsammeln einmalig | Herz (5.2), Punkte (5.3, ab Zone 7), Stern (5.5, nur Hotline), Ticket und Prio-Ticket (5.7, 5.8, nur Professional Service), Meilenstein (5.11, nur Projektmanagement), Commit und Release-Tag (5.13, 5.14, nur Development), Patchkabel und Glasfaser-Uplink (5.16, 5.17, nur Operations), Deal und Großauftrag (5.19, 5.20, nur Vertrieb) |
+| Mit Dauer | Wirkt für einige Sekunden, Restzeit als Balken unter den Herzen (mit Symbol, untereinander) | Raketenrucksack (5.4), Werkzeugkoffer (5.9, nur Operations), Fernwartung (5.10, nur Professional Service), Teamkollege (5.12, nur Projektmanagement), Claude Code (5.15, nur Development), Umsatzkurve und Visitenkarte (5.21, 5.22, nur Vertrieb); später weitere (siehe Abschnitt 9) |
 | Auf Vorrat | Wirkt beim nächsten passenden Ereignis, bis dahin als Symbol im HUD | Rückruf-Telefon (5.6), USV (5.18, nur Operations) |
 
 Datenmodell:
 
 ```ts
-export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy' | 'agent' | 'tag' | 'commit' | 'ups' | 'uplink' | 'cable';
+export type PowerUpKind = 'jetpack' | 'heart' | 'callback' | 'points' | 'star' | 'toolbox' | 'laptop' | 'prio' | 'ticket' | 'milestone' | 'buddy' | 'agent' | 'tag' | 'commit' | 'ups' | 'uplink' | 'cable' | 'curve' | 'card' | 'bigDeal' | 'deal';
 
 export interface PowerUp {
   id: number;
@@ -982,6 +1083,8 @@ export interface PowerUp {
   hash?: string;
   /** Port des Patchkabels, z. B. "PP-03:12", aus dem Seed (5.16). */
   port?: string;
+  /** Branche des Kunden eines Deals, z. B. "PHARMA", aus dem Seed (5.19). */
+  sector?: string;
 }
 ```
 
@@ -989,21 +1092,22 @@ Erzeugt werden Power-ups in `generatePlatforms`, eingesammelt in einer neuen Fun
 `collectPowerUps(state)`. Jeder neue Typ braucht nur einen Eintrag in einer Tabelle (Größe, Spawn-Chance,
 Mindestabstand, Wirkung, Ereignis für den Sound), keine Änderung an der Spielschleife. Pro Kettenplattform
 entsteht höchstens ein Power-up. Die Prüfung läuft in der Reihenfolge Raketenrucksack, Herz,
-Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, Claude Code, Release-Tag, Commit, USV, Glasfaser-Uplink, Patchkabel, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
+Rückruf-Telefon, Punkte, Stern, Werkzeugkoffer, Remote-Laptop, Prio-Ticket, Ticket, Meilenstein, Ressource, Claude Code, Release-Tag, Commit, USV, Glasfaser-Uplink, Patchkabel, Umsatzkurve, Visitenkarte, Großauftrag, Deal, damit das seltene Power-up nicht vom häufigen verdrängt wird. Neue Typen kommen ans Ende, damit die Zufallszahlen der alten gleich bleiben (gleicher Seed, gleiche Map).
 
 **Feste Plätze:** Alles außer Herz, Raketenrucksack und Punkten kommt nicht per Zufall, sondern garantiert
 in fester Zahl (`FIXED_SPAWNS`): in der Hotline das Telefon dreimal und `STAR_COUNT = 15` Sterne, in
 Professional Service der Laptop zweimal, `TICKET_COUNT = 25` Tickets und `PRIO_COUNT = 5` Prio-Tickets, in
 Projektmanagement 10 Meilensteine und die Ressource zweimal, in Development `COMMIT_COUNT = 25` Commits,
 `TAG_COUNT = 5` Release-Tags und Claude Code zweimal, in Operations der Koffer und die USV zweimal,
-`CABLE_COUNT = 25` Patchkabel und `UPLINK_COUNT = 5` Glasfaser-Uplinks. So steht
-die Gesamtzahl der Sammelstücke schon am Anfang fest, und das HUD zählt `3/15`, `5/30`, `3/10`, `5/30`, `5/30`. Die Zone
+`CABLE_COUNT = 25` Patchkabel und `UPLINK_COUNT = 5` Glasfaser-Uplinks, im Vertrieb Umsatzkurve und
+Visitenkarte zweimal, `DEAL_COUNT = 25` Deals und `BIG_DEAL_COUNT = 5` Großaufträge. So steht
+die Gesamtzahl der Sammelstücke schon am Anfang fest, und das HUD zählt `3/15`, `5/30`, `3/10`, `5/30`, `5/30`, `5/30`. Die Zone
 (von `start` bis `span`) wird dafür in so viele gleich große Teile geteilt; in jedem wird es ab einer Höhe
 aus dem Seed fällig (`fixedHeights`, mit eigenem Zufallsstrom) und liegt dann auf der nächsten
 Kettenplattform, die ein Power-up tragen kann (auch die normale Plattform, die als zweiter Weg neben einer einmaligen liegt,
-4.2). Bis zum Ende seines Teils bleiben dafür 150 m Luft (`slack`; Sterne 20 m, Tickets, Commits und Patchkabel 10 m, Prio-Tickets,
-Meilensteine, Release-Tags und Uplinks 30 m), und die 50 m an den Zonengrenzen bleiben frei. Die Teile der Sterne, Tickets, Commits, Release-Tags,
-Patchkabel und Uplinks reichen von 50 m bis 850 m der Zone, die der Meilensteine von 0 bis 850 m (der Projektplan): So hat auch
+4.2). Bis zum Ende seines Teils bleiben dafür 150 m Luft (`slack`; Sterne 20 m, Tickets, Commits, Patchkabel und Deals 10 m, Prio-Tickets,
+Meilensteine, Release-Tags, Uplinks und Großaufträge 30 m), und die 50 m an den Zonengrenzen bleiben frei. Die Teile der Sterne, Tickets, Commits, Release-Tags,
+Patchkabel, Uplinks, Deals und Großaufträge reichen von 50 m bis 850 m der Zone, die der Meilensteine von 0 bis 850 m (der Projektplan): So hat auch
 ein spätes letztes Stück noch Platz vor dem Rand. Fällig ist eins, solange weniger gelegt sind, als bis zu
 dieser Höhe fällig waren (`powerUpsPlaced` zählt mit): Kommt eins spät, weil keine passende Plattform kam,
 verschluckt es nicht das nächste. Gleicher Seed, gleiche Plätze; auch der Weg zurück nach einem Sturz
@@ -1017,7 +1121,7 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
 | Power-up | Wirkung | Chance pro Kettenplattform | Mindestabstand | Ab Höhe |
 |---|---|---|---|---|
 | Herz | +1 Herz, bei vollen Leben +100 Punkte | 0,5–3 % (siehe 5.2) | 80 m | 0 m |
-| Punkte | +200 Punkte | 2 % | 30 m | 5000 m (ab Zone 6) |
+| Punkte | +200 Punkte | 2 % | 30 m | 6000 m (ab Zone 7, nur in Zonen mit `pointsSkin`, 5.3) |
 | Raketenrucksack | 3 s Flug nach oben | 0,4 % | 500 m | 300 m |
 | Rückruf-Telefon | Extra-Leben für einen Sturz (5.6); man trägt höchstens zwei, jedes weitere: +100 Punkte | fest dreimal, ab einer Höhe aus dem Seed | 150 m | 0 m, nur bis 1000 m |
 | Stern | +50 Punkte, ein zufriedener Kunde (5.5) | fest 15-mal, ab einer Höhe aus dem Seed | 20 m | 50 m, nur bis 850 m (spät bis 950 m) |
@@ -1033,6 +1137,10 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
 | USV | Überbrückt den nächsten Treffer (Imp, Exception, Stacheln) (5.18); man hält höchstens zwei, jede weitere: +100 Punkte | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 4000 m, nur bis 5000 m |
 | Glasfaser-Uplink | +150 Punkte, ein gepatchter Uplink-Port; verpasst −100 (5.17) | fest fünfmal, ab einer Höhe aus dem Seed | 30 m | 4050 m, nur bis 4850 m (spät bis 4950 m) |
 | Patchkabel | +50 Punkte, ein gepatchter Port (5.16) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 4050 m, nur bis 4850 m (spät bis 4950 m) |
+| Umsatzkurve | 2,5 s Turbo-Sprung auf einer steilen Kurve, sammelt alles im Abschnitt ein (5.21) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 5000 m, nur bis 6000 m |
+| Visitenkarte | 15 s Networking: Deals in der Nähe fliegen zur Figur (5.22) | fest zweimal, ab einer Höhe aus dem Seed | 150 m | 5000 m, nur bis 6000 m |
+| Großauftrag | +150 Punkte, ein abgeschlossener Deal; verpasst −100 (5.20) | fest fünfmal, ab einer Höhe aus dem Seed | 30 m | 5050 m, nur bis 5850 m (spät bis 5950 m) |
+| Deal | +50 Punkte, ein abgeschlossener Deal (5.19) | fest 25-mal, ab einer Höhe aus dem Seed | 10 m | 5050 m, nur bis 5850 m (spät bis 5950 m) |
 
 ### 5.2 Herz
 
@@ -1058,14 +1166,19 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
   allen Zonen gleich und steht als Startwert im Eintrag `points` der Power-up-Tabelle.
 - Spawn: 2 % pro Kettenplattform, mindestens 30 m Abstand zum letzten Punkte-Power-up. Es ist damit das
   häufigste Power-up und belohnt Spieler, die nicht nur stur nach oben springen.
-- **Erst ab Zone 6.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
+- **Erst ab Zone 7.** In der Hotline gibt es kein Punkte-Power-up (keinen Kreis mit der „1“); an seiner
   Stelle steht dort das Rückruf-Telefon (5.6). In Professional Service auch nicht (keinen Kreis mit der
   „2“): Dort sammelt man Tickets (5.7, 5.8), und der Remote-Laptop (5.10) ist das Fundstück der Zone. In
   Projektmanagement ebenso wenig (keinen Kreis mit der „3“): Dort sind es Meilensteine (5.11) und die
   Ressource (5.12). In Development auch nicht (keinen Kreis mit der „4“, der grüne Build entfällt): Dort
   sammelt man Commits und Release-Tags (5.13, 5.14), und Claude Code (5.15) ist das Fundstück der Zone. In
   Operations auch nicht (keine Uptime-LED, kein Kreis mit der „5“): Dort sind es Patchkabel und
-  Glasfaser-Uplinks (5.16, 5.17), dazu Werkzeugkoffer und USV (5.9, 5.18).
+  Glasfaser-Uplinks (5.16, 5.17), dazu Werkzeugkoffer und USV (5.9, 5.18). Im Vertrieb ebenso wenig (kein
+  Vertrag mit Münze, kein Kreis mit der „6“): Dort sind es Deals und Großaufträge (5.19, 5.20), dazu
+  Umsatzkurve und Visitenkarte (5.21, 5.22).
+- **Welche Zone es hat, steht an ihrem Eintrag in `ZONES`:** Es kommt nur in Zonen mit `pointsSkin`. Eine
+  Zone mit eigenem Sammelstück lässt `pointsSkin` und `pointsColor` einfach weg; die Chance der Zonen
+  davor und danach bleibt, wie sie ist.
 - **Jede Zone hat ein eigenes Motiv.** Es hängt wie beim Monster (4.3) an der Zone, in der das Power-up
   entsteht (`skin` aus `ZONES`). Die Wirkung ist überall gleich.
 - **Zunächst nur Platzhalter:** ein Kreis mit 24 Weltpixeln Durchmesser in der Platzhalterfarbe der Zone,
@@ -1080,14 +1193,14 @@ Commits, Patchkabel); das späteste Patchkabel lag über 100 Seeds bei 4858 m.
   | 3 | Projektmanagement | – (stattdessen Meilensteine und Ressource, 5.11, 5.12) | – | – |
   | 4 | Development | – (stattdessen Commits, Release-Tags und Claude Code, 5.13–5.15) | – | – |
   | 5 | Operations | – (stattdessen Patchkabel, Glasfaser-Uplinks und USV, 5.16–5.18) | – | – |
-  | 6 | Vertrieb | Unterschriebener Vertrag mit Münze | `contract` | `#1d3557` Marineblau |
+  | 6 | Vertrieb | – (stattdessen Deals, Großaufträge, Umsatzkurve und Visitenkarte, 5.19–5.22) | – | – |
   | 7 | Produktmanagement | Glühbirne (gute Idee) | `idea` | `#fefae0` Cremeweiß |
   | 8 | Chefsessel | Bonus-Scheck | `bonus-check` | `#ffd700` Gold |
 
   Die Platzhalterfarben heben sich vom Platzhalter-Hintergrund der jeweiligen Zone (4.1) ab. Beim
   Festlegen der Palette („Name und Stil“) werden sie wie die Hintergrundfarben auf die nächste
   Palettenfarbe gesetzt.
-- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service, Projektmanagement, Development und Operations haben keine.
+- `ZONES` bekommt dafür die Felder `pointsSkin` und `pointsColor`; Hotline, Professional Service, Projektmanagement, Development, Operations und Vertrieb haben keine.
 
 ### 5.4 Raketenrucksack
 
@@ -1680,6 +1793,121 @@ Stromversorgung, wie sie im Serverraum steht.
   weg, der nächste Treffer kostet eins; sie bleibt über die Zonengrenze; nur in Operations, genau zwei. Das
   Flackern beginnt sofort dunkel, hat zwei dunkle Phasen und ist nach 0,9 s vorbei.
 
+### 5.19 Deal (Vertrieb)
+
+Das Sammelstück des Vertriebs, wie Sterne, Tickets, Meilensteine, Commits und Patchkabel: jeder Deal ein
+abgeschlossenes Geschäft. Am Ende der Zone fallen sie durch den Sales-Funnel aus dem Hintergrund.
+
+- **Wirkung:** `DEAL_BONUS = +50` mit Popup, darunter klein die Branche des Kunden (`KLINIK-LABOR`,
+  `PHARMA`, `LEBENSMITTEL` oder `UMWELT`, `PowerUp.sector`), aus dem Seed mit den Anteilen des Donuts im
+  Hintergrund (42, 28, 18 und 12 %), wie der Port beim Patchkabel.
+- **Verpasst:** Ein Deal, der unten aus dem Bild verschwindet, ist **verpasst**. Er kostet nichts.
+  **Weggeschnappt** vom Konkurrenten (4.15) ist er **verloren** und kostet −100. `state.deals` führt jeden
+  Deal und Großauftrag (5.20) in der Reihenfolge, in der er liegt: abgeschlossen, verloren, verpasst oder
+  noch offen; im Cheat-Modus zurückgeholte gelten wieder als offen.
+- **Spawn:** nur im Vertrieb, fest `DEAL_COUNT = 25`, dazu die 5 Großaufträge, zusammen
+  `DEAL_TOTAL = 30`: einer in jedem Fünfundzwanzigstel von 5050 m bis 5850 m, wo genau aus dem Seed (feste
+  Plätze, 5.1), mindestens 10 m auseinander. Die Branche kommt aus einem eigenen Zufallsstrom
+  (`dealSector`), gleicher Seed, gleiche Branchen. Auch Raketenrucksack, Umsatzkurve, Visitenkarte,
+  Teamkollege und Claude Code sammeln sie ein.
+- **Darstellung:** `deal.svg` (24 × 24): zwei Hände im Handschlag, ein blauer und ein grauer Ärmel, über
+  einem kleinen weißen Vertrag mit Unterschriftszeile, in einem blauen Schein. Dunkle Konturen, damit er sich
+  vom hellen Dashboard abhebt.
+- **HUD:** Im Vertrieb steht unter den Herzen der Handschlag mit `5/30`, an der Stelle der Sterne:
+  abgeschlossen von allen 30, Großaufträge eingeschlossen.
+- **Bilanz bei 6000 m:** Was dann noch nicht eingesammelt ist, gilt als verpasst, Großaufträge mit Abzug
+  (5.20); danach ist der Stand fest (`final`). Die Pause (4.6) zeigt `VERTRIEB` / `GESCHAFFT!`, `27 / 30`
+  (zählt hoch) und `ABGESCHLOSSENE DEALS`, darunter den **Sales-Funnel** im Stil des Bilds: vier
+  Trichterstufen `LEADS`, `TERMINE`, `ANGEBOTE` und `DEALS`, nach unten schmaler und kräftiger blau. In
+  1,2 s laufen die Deals in der Reihenfolge, in der sie lagen, durch den Trichter: Die Stufen leuchten
+  nacheinander auf, ein Handschlag rutscht durch die Mitte nach unten, und in der Stufe `DEALS` füllt sich
+  für jeden Deal ein Feld (drei Reihen à zehn): abgeschlossen ein Handschlag (beim Großauftrag gold),
+  verloren ein rotes Kreuz, verpasst leer. Darunter die Legende `25 ABGESCHLOSSEN · 3 VERLOREN · 2 VERPASST`.
+  Mit allen fünf Großaufträgen kommt danach in Gold `QUOTE ERFÜLLT!` und setzt sich wie ein Stempel (wie
+  `SLA ERFÜLLT!`, 5.16).
+- **Game Over:** nur eine kompakte Zeile `27 / 30` mit dem Handschlag-Symbol aus dem HUD, ohne Grafik; der
+  Funnel bleibt der Pause vorbehalten. Wie bei den anderen Zonen nur, wenn man an einem Deal vorbeikam.
+- **Ereignisse:** `{ type: 'deal', x, y, points, sector }` beim Einsammeln, `{ type: 'dealLost', points,
+  x, y, snatched }` (weggeschnappt oder verpasster Großauftrag), `{ type: 'dealReport', report }` bei
+  6000 m (`report = { closed, total, big, items }`; `items` je Deal in der Reihenfolge der Höhe:
+  Großauftrag oder nicht, abgeschlossen, verloren, verpasst oder offen). Report, Legende und Stempel
+  rechnet `vertrieb.ts`, gezeichnet wird in `vertriebArt.ts`.
+- **Sound:** Einsammeln: zwei kurze Klatscher (Handschlag) und das helle „Ka-ching“ einer Kasse.
+  Bilanz: „Bericht“; mit allen Großaufträgen danach „Quote“: Stempel und Fanfare.
+- **Tests:** genau 25 Deals und 5 Großaufträge, nur im Vertrieb außerhalb der Ränder, über viele Seeds;
+  Branchen aus den vieren, gleicher Seed, gleiche Branchen; +50 mit Branche; unten aus dem Bild verpasst,
+  im Cheat-Modus zurückgeholt wieder offen. Die Bilanz entsteht einmal bei 6000 m und ändert sich danach
+  nicht mehr; überspringt der Cheat-Modus die Zone, wird sie still abgeschlossen.
+
+### 5.20 Großauftrag (Vertrieb)
+
+Das seltene Sammelstück zwischen den Deals, wie Prio-Ticket, Release-Tag und Uplink: ein großer Vertrag,
+der die Quote macht.
+
+- **Wirkung:** `BIG_DEAL_BONUS = +150` mit Popup, darunter `GROSSAUFTRAG`; zählt als abgeschlossener Deal
+  (einer der 30) und belegt ein goldenes Feld im Funnel.
+- **Verpasst: Deal verloren.** Verschwindet ein Großauftrag unten aus dem Bild, geht er an die Konkurrenz:
+  `DEAL_LOST_PENALTY = −100` vom `bonus`, wie Hotfix und Uplink down. Aus dem Score-Reiter fällt
+  `DEAL VERLOREN -100`, derselbe Grund wie beim weggeschnappten Deal, weil es dasselbe ist: Der Auftrag ist
+  weg. Der Cheat-Modus gibt die Punkte zurück, wenn er ihn zurückholt (einen weggeschnappten nicht, der ist
+  fort).
+- **Spawn:** fest `BIG_DEAL_COUNT = 5`, einer in jedem Fünftel von 5050 m bis 5850 m, wo genau aus dem
+  Seed, mindestens 30 m auseinander. Sind ein Deal und ein Großauftrag zugleich fällig, bekommt der
+  Großauftrag die Plattform.
+- **Darstellung:** `big-deal.svg`: derselbe Handschlag in Gold über einem Vertrag mit rotem Siegel, in
+  einem goldenen Schein, der langsam pulsiert.
+- **Claude Code** holt Großaufträge zuerst, wie Release-Tags und Uplinks (5.15).
+- **Sound:** Einsammeln: ein volleres „Ka-ching“ mit einem Akkord nach oben. Verloren (verpasst oder
+  weggeschnappt): eine kurze Posaune nach unten.
+- **Tests:** +150 beim Einsammeln; unten aus dem Bild −100 und genau ein `dealLost`; im Cheat-Modus
+  zurückgeholt gibt es die Punkte zurück; mit allen fünf meldet die Bilanz `QUOTE ERFÜLLT!`.
+
+### 5.21 Umsatzkurve (Vertrieb)
+
+Das Power-up mit Dauer des Vertriebs, das Gegenstück zum Preisverfall: die Figur reitet die steile
+Umsatzkurve aus dem Bild nach oben.
+
+- **Wirkung:** ein Turbo-Sprung von `CURVE_DURATION = 2,5 s`: Die Figur steigt immer schneller, von
+  `CURVE_SPEED_START = 450` auf `CURVE_SPEED_END = 1350 px/s`, zusammen etwa 225 m (der Raketenrucksack
+  schafft 270 m in 3 s). Lenkbar wie der Raketenrucksack; keine Plattformen, kein Springen, kein Schießen.
+- **Sammelt alles ein:** Wie beim Raketenrucksack (5.4) wird alles angezogen, was auf Höhe der Figur oder
+  knapp darüber kommt, über die ganze Breite: Deals, Großaufträge, Herzen. Unverwundbar wie auf dem
+  Rucksack: Imps, Exceptions und Stacheln können nichts.
+- **Spur:** Hinter der Figur zeichnet sich die Kurve im Stil des Charts: eine grüne Linie mit hellgrüner
+  Fläche darunter und weißen Datenpunkten mit grünem Rand, einer alle 0,25 s. Nach dem Ende verblasst sie
+  in 1 s. Beim Einsammeln steigt `UMSATZ +23 %` auf.
+- **Ende:** ein normaler Sprung und 1 s unverwundbar, wie nach dem Raketenrucksack. Kommt die Kurve
+  während eines Raketenrucksacks, fliegt erst der Rucksack zu Ende, dann geht es auf der Kurve weiter.
+- **Restzeit:** grüner Balken mit dem Kurven-Symbol unter den Herzen (5.1).
+- **Spawn:** nur im Vertrieb, fest zweimal, einmal in jeder Hälfte der Zone (feste Plätze, 5.1).
+- **Darstellung:** `curve.svg`: eine weiße Kachel mit grüner, steigender Kurve, Datenpunkten und grünem
+  Pfeil nach oben.
+- **Teamkollege und Claude Code:** Sammeln sie die Kurve ein, reitet der Spieler sie. Claude Code lenkt
+  dabei wie auf dem Raketenrucksack zum nächsten Ziel.
+- **Sound:** Einsammeln: „Ka-ching“ und ein schneller Lauf nach oben, der in einen steigenden Ton übergeht,
+  solange die Fahrt dauert; am Ende ein heller Akkord.
+- **Tests:** steigt in 2,5 s etwa 225 m, immer schneller; lenkbar; sammelt im Vorbeiflug ein; unverwundbar;
+  danach ein normaler Sprung; nur im Vertrieb, genau zwei.
+
+### 5.22 Visitenkarte (Vertrieb)
+
+Networking: Wer seine Karte verteilt, dem kommen die Deals entgegen. Der Magnet aus Abschnitt 9, aber nur
+für Deals.
+
+- **Wirkung:** `CARD_DURATION = 15 s` lang fliegen Deals und Großaufträge im Umkreis von
+  `CARD_RANGE = 140 px` um die Mitte der Figur zu ihr und werden eingesammelt, wie beim Magnet des
+  Raketenrucksacks. Andere Power-ups bleiben, wo sie sind. Eine zweite Karte füllt die Zeit wieder auf.
+- **Gegen den Konkurrenten:** Ein Deal, der schon fliegt, ist sicher (4.15).
+- **Restzeit:** blauer Balken mit dem Karten-Symbol unter den Herzen, blinkt in den letzten 3 s.
+- **Spawn:** nur im Vertrieb, fest zweimal, einmal in jeder Hälfte der Zone (feste Plätze, 5.1).
+- **Darstellung:** `card.svg`: eine weiße Visitenkarte mit blauem Streifen, Namenszeilen und kleinem
+  Logo. Beim Einsammeln steigt `NETWORKING` auf. Solange sie wirkt, zeigt ein gestrichelter Kreis um die
+  Figur die Reichweite, und drei kleine Karten kreisen um sie.
+- **Sound:** Einsammeln: die Karte schnippt aus dem Etui, ein „Pling“. Läuft ab: zwei fallende Töne wie
+  bei der Fernwartung.
+- **Tests:** zieht Deals im Umkreis an und sammelt sie ein, weiter entfernte und andere Power-ups nicht;
+  15 s, eine zweite füllt auf; nur im Vertrieb, genau zwei.
+
 ## 6. Sound
 
 Sound ist für das Spielgefühl zentral. Jede Aktion des Spielers und jedes wichtige Ereignis bekommt einen
@@ -1749,6 +1977,18 @@ eigenen, kurzen 8-Bit-Retro-Effekt, dazu ein Chiptune-Loop pro Zone (Klangvorgab
 | Absprung vom Kabel-Trampolin | „Twang“, gezupft nach oben | Statt „Bloop“ |
 | Festplatte fällt aus (RAID) | „Klonk“, Ton läuft nach unten aus | Auch die kritische letzte beim Absprung |
 | RAID-Rebuild | Einschub-Klick, Anlaufen, zwei helle Töne | Mit Werkzeugkoffer |
+| Deal eingesammelt | zwei Klatscher (Handschlag), helles Kassen-„Ka-ching“ | |
+| Großauftrag eingesammelt | volleres „Ka-ching“, Akkord nach oben | |
+| Deal verloren (weggeschnappt) | „Hehe“: zwei kurze fallende Töne | Dazu wird der Score-Reiter rot und wackelt |
+| Großauftrag verpasst | kurze Posaune nach unten | Dazu wird der Score-Reiter rot und wackelt |
+| Deal-Bilanz | wie Ticket-Bilanz; mit allen Großaufträgen danach „Quote“: Stempel und Fanfare | In der Pause nach dem Vertrieb |
+| Umsatzkurve eingesammelt | „Ka-ching“, schneller Lauf nach oben, dann ein steigender Ton | Der Ton steigt, solange die Fahrt dauert |
+| Umsatzkurve endet | heller Akkord | |
+| Visitenkarte eingesammelt | Karte schnippt, „Pling“ | |
+| Visitenkarte läuft ab | zwei fallende Töne | |
+| Konkurrent taucht auf | selbstzufriedenes Pfeifen, zwei Töne nach oben | Bevor er im Bild ist |
+| Landung auf Preisverfall | Posaune „wah-wah“ nach unten | |
+| Quartalssäule wächst / fällt zurück | heller Ton, mit jeder Stufe höher / Sweep nach unten | Nur, wenn der Spieler darauf steht |
 | Werkzeugkoffer eingesammelt | Klappern, Ratsche nach oben | |
 | Plattform repariert | zwei Ratschen-Klicks und „Kling“ | |
 | Werkzeugkoffer läuft ab | Deckel fällt zu | |
@@ -1842,13 +2082,22 @@ Zu jeder Etappe gehören: Engine-Tests (vitest) für die neue Logik, Aktualisier
 | Was bringt Development mit? | Branch-Kurve und Merge-Plattform als eigene Plattformen, Commits und Release-Tags als Sammelstücke mit Git-Graph als Bilanz, Claude Code als Power-up mit Dauer; dafür kein Punkte-Power-up (grüner Build) | 4.9, 4.10, 5.13–5.15 |
 | Was macht Claude Code? | 12 s Agent-Modus: Die Figur spielt sich selbst mit der Wegfindung des Teamkollegen, unverwundbar, Stürze kosten nichts; jede Taste oder Esc bricht ab | 5.15 |
 | Was bringt Operations mit? | RAID-Plattform und Kabel-Trampolin als eigene Plattformen, Patchkabel und Glasfaser-Uplinks als Sammelstücke mit Patchpanel (Kupfer-Ports und Uplink-Block) als Bilanz, die USV als Power-up auf Vorrat (mit Stromausfall-Flackern, wenn sie einen Treffer abfängt); der Werkzeugkoffer bleibt, mit gut doppelt so vielen braunen Plattformen zum Reparieren; dafür kein Punkte-Power-up (Uptime-LED) | 4.11, 4.12, 5.9, 5.16–5.18 |
-| Woran sieht man, wofür Punkte abgezogen werden? | Jeder Abzug fällt mit seinem Grund aus dem Score-Reiter: `ESKALIERT -100` (Prio-Ticket), `HOTFIX -100` (Release-Tag), `UPLINK DOWN -100` (Glasfaser-Uplink); gleiche im selben Moment als Summe | 5.8, 5.14, 5.17 |
+| Woran sieht man, wofür Punkte abgezogen werden? | Jeder Abzug fällt mit seinem Grund aus dem Score-Reiter: `ESKALIERT -100` (Prio-Ticket), `HOTFIX -100` (Release-Tag), `UPLINK DOWN -100` (Glasfaser-Uplink), `DEAL VERLOREN -100` (Großauftrag verpasst oder Deal weggeschnappt); gleiche im selben Moment als Summe | 5.8, 5.14, 5.17, 5.20 |
+| Was bringt der Vertrieb mit? | Preisverfall und Quartalssäule als eigene Plattformen, den Konkurrenten als Gegner, Deals und Großaufträge als Sammelstücke mit dem Sales-Funnel als Bilanz, Umsatzkurve (Turbo-Sprung) und Visitenkarte (Magnet für Deals) als Power-ups mit Dauer; dafür kein Punkte-Power-up (Vertrag mit Münze) | 4.13–4.15, 5.19–5.22 |
+| Wie viele Deals, was bringen sie? | Wie Patchkabel und Uplinks: 25 Deals (+50) und 5 Großaufträge (+150), zusammen 30; ein verpasster Großauftrag kostet −100. Die Branche unter dem Popup kommt aus dem Donut des Hintergrunds | 5.19, 5.20 |
+| Wie schadet der Konkurrent? | Nur über Punkte: Jeder Deal, den er wegschnappt, kostet −100 wie ein verpasster Großauftrag, ein Herz kostet er nie. Er wird erst nach 1 s im Bild aktiv, bleibt im Bild, und ein Schuss oder ein Sprung auf den Kopf erledigt ihn (+100). 7 % pro Kettenschritt, höchstens einer pro Bildschirmhöhe | 4.15 |
+| Wie unterscheidet sich die Umsatzkurve vom Raketenrucksack? | Kürzer (2,5 s, etwa 225 m statt 3 s und 270 m) und beschleunigend wie die Kurve im Chart, mit Spur im Chart-Stil; Unverwundbarkeit, Magnet und Lenken wie beim Rucksack | 5.21 |
+| Wie stark ist die Visitenkarte? | 15 s wie Fernwartung und Claude Code, Reichweite 140 px (gut drei Figurbreiten), nur Deals und Großaufträge, damit sie das Sammelstück der Zone betrifft und nicht alles | 5.22 |
+| Wie tief sinkt der Preisverfall? | 45 px/s, höchstens 150 px und nie aus dem Bild; zurück mit 30 px/s. Die Kette rechnet von der Ruhehöhe, wer gleich weiterspringt, verliert nichts | 4.13 |
+| Wie wächst die Quartalssäule? | Vier Stufen Q1–Q4 zu je 30 px, 1,2 s pro Stufe, dann zurück auf Q1; die Kette rechnet von Q1 | 4.14 |
+| Woran hängt, ob eine Zone das Punkte-Power-up hat? | An `pointsSkin` in ihrem Eintrag in `ZONES`: Zonen mit eigenem Sammelstück lassen es weg. So ändert jede Zone nur ihre eigene Zeile | 5.3 |
 | Stacheln, obwohl die Schwierigkeit eingefroren ist? | Ja, ab Operations mit dessen Startanteil (30 % der Köder), in den Zonen 6–8 nicht mehr; sie ersetzen brechende Köder und liegen nie im Weg | 4.2, 4.4 |
 
 ## 9. Spätere Erweiterungen (nicht Teil dieses Konzepts)
 
-- **Weitere Power-ups mit Dauer:** Propellerhut, Schild, Doppelschuss, Magnet. Das Modell aus 5.1 und der
-  Restzeit-Balken des Raketenrucksacks (5.4) sind dafür vorbereitet.
+- **Weitere Power-ups mit Dauer:** Propellerhut, Schild, Doppelschuss. Das Modell aus 5.1 und der
+  Restzeit-Balken des Raketenrucksacks (5.4) sind dafür vorbereitet. Den **Magnet** gibt es inzwischen: als
+  Visitenkarte im Vertrieb (5.22), nur für Deals.
 - **Loop-System:** Nach dem Produktmanagement beginnen die Zonen 2–7 von vorn, schneller und mit Hinweis
   „LOOP 2“. Alternative zum endlosen Chefsessel, falls der sich auf Dauer zu gleichförmig anfühlt.
 - **Touch-Steuerung:** Buttons für links, rechts, springen und schießen im freigehaltenen unteren Bereich.
